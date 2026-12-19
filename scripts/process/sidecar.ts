@@ -19,7 +19,8 @@ export async function ensureSidecar(source: PhotoSource): Promise<'created' | 'k
     // missing: fall through and create it
   }
   let exif: ExifDefaults = {};
-  for (const file of source.kind === 'hdr' ? [source.sdr, source.hdr] : [source.sdr]) {
+  const files = source.kind === 'hdr' ? [source.sdr, source.hdr] : [source.sdr];
+  for (const file of files) {
     try {
       exif = await readExifDefaults(file);
     } catch (e) {
@@ -31,7 +32,7 @@ export async function ensureSidecar(source: PhotoSource): Promise<'created' | 'k
     }
     if (Object.keys(exif).length) break;
   }
-  if (!Object.keys(exif).length) console.warn(`${source.slug}: no EXIF found, sidecar has default values`);
+  if (!Object.keys(exif).length) console.warn(`${source.slug}: no EXIF found in ${files.join(', ')}, sidecar has default values`);
   await writeFile(path, sidecarYaml(source.slug, exif), { flag: 'wx' });
   return 'created';
 }

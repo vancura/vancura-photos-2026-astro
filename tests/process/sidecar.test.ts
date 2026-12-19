@@ -2,7 +2,6 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import exifr from 'exifr';
 import { afterEach, expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { PhotoMetaSchema } from '../../src/content/schema';
@@ -41,15 +40,11 @@ test('sidecar without exif uses today and parses', () => {
   expect(m.draft).toBe(false);
 });
 
-test('readExifDefaults reads camera and never GPS', async () => {
+test('readExifDefaults reads camera', async () => {
   const f = join(await tmp(), 'a.jpg');
   await exifJpeg(f);
   const e = await readExifDefaults(f);
   expect(e.camera).toBe('FUJIFILM GFX100 II');
-  expect(JSON.stringify(e)).not.toMatch(/gps|latitude|longitude/i);
-  // the fixture really carries GPS, so dropping it is meaningful
-  const raw = await exifr.parse(await readFile(f), { gps: true });
-  expect(raw.latitude).toBeCloseTo(50.083, 2);
 });
 
 test('existing photo.yaml is never overwritten', async () => {
@@ -68,14 +63,41 @@ test('missing photo.yaml is created from exif, tolerating unreadable exif', asyn
   expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).camera).toBe('FUJIFILM GFX100 II');
 });
 
-test('exif-less or unparseable file writes defaults and warns naming slug and file', async () => {
+test('unparseable file writes defaults and warns naming slug and file', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const dir = await tmp();
+    const sdr = join(dir, 'sdr.jpg');
+    await writeFile(sdr, 'not an image');
+    expect(await ensureSidecar({ slug: 't', dir, kind: 'sdr', sdr })).toBe('created');
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^t: .*sdr\.jpg/));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test('valid image without any EXIF writes defaults and warns naming slug and file', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const dir = await tmp();
+    const sdr = join(dir, 'sdr.jpg');
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } }).jpeg().toFile(sdr);
+    expect(await ensureSidecar({ slug: 'plain', dir, kind: 'sdr', sdr })).toBe('created');
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^plain: no EXIF found in .*sdr\.jpg/));
+    expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).title).toBe('plain');
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test('GPS in the source never reaches the written photo.yaml', async () => {
   const dir = await tmp();
   const sdr = join(dir, 'sdr.jpg');
-  await writeFile(sdr, 'not an image');
-  expect(await ensureSidecar({ slug: 't', dir, kind: 'sdr', sdr })).toBe('created');
-  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^t: .*sdr\.jpg/));
-  warn.mockRestore();
+  await exifJpeg(sdr);
+  await ensureSidecar({ slug: 'geo', dir, kind: 'sdr', sdr });
+  const text = await readFile(join(dir, 'photo.yaml'), 'utf8');
+  expect(text).toContain('FUJIFILM GFX100 II'); // EXIF was read, so the absence below is meaningful
+  expect(text).not.toMatch(/50\.08|14\.41|gps|latitude|longitude/i);
 });
 
 test('unreadable source throws naming slug and file and writes nothing', async () => {
