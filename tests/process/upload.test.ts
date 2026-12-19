@@ -97,10 +97,20 @@ test('marking a photo draft removes its files and entry', async () => {
   expect(store.removed.sort()).toEqual(['b-480-aaaaaaaa.jpg', 'b-og-bbbbbbbb.jpg']);
 });
 
-test('no store (--no-upload) still writes out dir and manifest', async () => {
+test('no store writes out dir and a preview manifest, not the repo manifest', async () => {
   const o = await setup(['a']);
   await run({ ...o, store: null, render: fakeRender([]) });
   expect(await readFile(join(o.outDir, 'a', 'a-480-aaaaaaaa.jpg'), 'utf8')).toBe('480');
+  expect((JSON.parse(await readFile(join(o.outDir, 'manifest.json'), 'utf8')) as Manifest).photos).toHaveLength(1);
+  await expect(readFile(o.manifestPath)).rejects.toThrow();
+});
+
+test('a no-upload run followed by a real run uploads the files', async () => {
+  const o = await setup(['a']);
+  await run({ ...o, store: null, render: fakeRender([]) });
+  const log: string[] = [];
+  await run({ ...o, store: fakeStore(log), render: fakeRender([]) });
+  expect(log.filter((l) => l.startsWith('put'))).toHaveLength(2);
 });
 
 test('scan errors stop the run before anything else', async () => {

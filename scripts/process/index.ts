@@ -84,7 +84,11 @@ export async function run(opts: RunOptions): Promise<void> {
   }
 
   const next: Manifest = { version: 1, photos: [...kept, ...fresh].sort((a, b) => a.slug.localeCompare(b.slug)) };
-  await writeFile(opts.manifestPath, `${JSON.stringify(next, null, 2)}\n`);
+  // without a store nothing is uploaded, so the repo manifest must not learn about these files
+  const target = opts.store ? opts.manifestPath : join(opts.outDir, 'manifest.json');
+  await mkdir(opts.outDir, { recursive: true });
+  await writeFile(target, `${JSON.stringify(next, null, 2)}\n`);
+  if (!opts.store) console.log(`no upload: preview manifest written to ${target}, repo manifest untouched`);
   const stale = staleNames(prev, next);
   if (stale.length) await opts.store?.remove(stale);
   console.log(`${fresh.length} rendered, ${kept.length} unchanged, ${stale.length} stale files removed`);
