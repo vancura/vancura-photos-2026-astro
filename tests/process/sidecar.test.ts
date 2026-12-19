@@ -2,7 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { afterEach, expect, test } from 'vitest';
+import exifr from 'exifr';
+import { afterEach, expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { PhotoMetaSchema } from '../../src/content/schema';
 import { readExifDefaults } from '../../scripts/process/exif';
@@ -22,7 +23,7 @@ async function exifJpeg(file: string): Promise<void> {
   await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
     .withExif({
       IFD0: { Make: 'FUJIFILM', Model: 'GFX100 II' },
-      IFD2: { GPSLatitudeRef: 'N', GPSLatitude: '50/1 5/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '14/1 25/1 0/1' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '50/1 5/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '14/1 25/1 0/1' },
     })
     .jpeg()
     .toFile(file);
@@ -46,6 +47,9 @@ test('readExifDefaults reads camera and never GPS', async () => {
   const e = await readExifDefaults(f);
   expect(e.camera).toBe('FUJIFILM GFX100 II');
   expect(JSON.stringify(e)).not.toMatch(/gps|latitude|longitude/i);
+  // the fixture really carries GPS, so dropping it is meaningful
+  const raw = await exifr.parse(await readFile(f), { gps: true });
+  expect(raw.latitude).toBeCloseTo(50.083, 2);
 });
 
 test('existing photo.yaml is never overwritten', async () => {
@@ -62,7 +66,21 @@ test('missing photo.yaml is created from exif, tolerating unreadable exif', asyn
   await exifJpeg(sdr);
   expect(await ensureSidecar({ slug: 's', dir, kind: 'sdr', sdr })).toBe('created');
   expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).camera).toBe('FUJIFILM GFX100 II');
-  const dir2 = await tmp();
-  await writeFile(join(dir2, 'sdr.jpg'), 'not an image');
-  expect(await ensureSidecar({ slug: 't', dir: dir2, kind: 'sdr', sdr: join(dir2, 'sdr.jpg') })).toBe('created');
+});
+
+test('exif-less or unparseable file writes defaults and warns naming slug and file', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const dir = await tmp();
+  const sdr = join(dir, 'sdr.jpg');
+  await writeFile(sdr, 'not an image');
+  expect(await ensureSidecar({ slug: 't', dir, kind: 'sdr', sdr })).toBe('created');
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^t: .*sdr\.jpg/));
+  warn.mockRestore();
+});
+
+test('unreadable source throws naming slug and file and writes nothing', async () => {
+  const dir = await tmp();
+  const sdr = join(dir, 'missing.jpg');
+  await expect(ensureSidecar({ slug: 'gone', dir, kind: 'sdr', sdr })).rejects.toThrow(/gone: cannot read .*missing\.jpg/);
+  await expect(readFile(join(dir, 'photo.yaml'))).rejects.toThrow();
 });

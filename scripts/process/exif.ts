@@ -11,9 +11,22 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Thrown when the file was read but its EXIF block could not be parsed. */
+export class ExifParseError extends Error {
+  override name = 'ExifParseError';
+}
+
 export async function readExifDefaults(file: string): Promise<ExifDefaults> {
-  // pick + gps:false: GPS tags are never parsed.
-  const t = await exifr.parse(await readFile(file), { pick, gps: false });
+  // I/O errors propagate. The whole file is read because exifr's path overload fails with
+  // 'The "options" argument must be of type object' on current Node (its fs.open call is outdated).
+  const buf = await readFile(file);
+  let t: Record<string, unknown> | undefined;
+  try {
+    // pick + gps:false: GPS tags are never parsed.
+    t = await exifr.parse(buf, { pick, gps: false });
+  } catch (e) {
+    throw new ExifParseError(e instanceof Error ? e.message : String(e), { cause: e });
+  }
   if (!t) return {};
   const make = str(t.Make);
   const model = str(t.Model);

@@ -1,7 +1,8 @@
 import { access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
-import { readExifDefaults, type ExifDefaults } from './exif';
+import { ContentError } from '../../src/content/load';
+import { ExifParseError, readExifDefaults, type ExifDefaults } from './exif';
 import type { PhotoSource } from './scan';
 
 export function sidecarYaml(slug: string, exif: ExifDefaults): string {
@@ -21,11 +22,16 @@ export async function ensureSidecar(source: PhotoSource): Promise<'created' | 'k
   for (const file of source.kind === 'hdr' ? [source.sdr, source.hdr] : [source.sdr]) {
     try {
       exif = await readExifDefaults(file);
-    } catch {
-      continue; // unreadable EXIF only costs prefill; the owner edits the YAML anyway
+    } catch (e) {
+      if (!(e instanceof ExifParseError)) {
+        throw new ContentError(`${source.slug}: cannot read ${file} (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+      }
+      console.warn(`${source.slug}: unparseable EXIF in ${file}, using defaults (${e.message})`);
+      continue;
     }
     if (Object.keys(exif).length) break;
   }
+  if (!Object.keys(exif).length) console.warn(`${source.slug}: no EXIF found, sidecar has default values`);
   await writeFile(path, sidecarYaml(source.slug, exif), { flag: 'wx' });
   return 'created';
 }
