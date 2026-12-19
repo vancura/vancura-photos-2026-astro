@@ -1,0 +1,25 @@
+--- a/lib/include/ultrahdr/gainmapmath.h	2026-12-19 10:06:00.410790274 +0100
++++ b/lib/include/ultrahdr/gainmapmath.h	2026-12-19 10:43:28.969147317 +0100
+@@ -546,8 +546,8 @@
+ 
+ ////////////////////////////////////////////////////////////////////////////////
+ // common utils
+-static const float kHdrOffset = 1e-7f;
+-static const float kSdrOffset = 1e-7f;
++static const float kHdrOffset = 1.0f / 64.0f;
++static const float kSdrOffset = 1.0f / 64.0f;
+ 
+ static inline float clipNegatives(float value) { return (value < 0.0f) ? 0.0f : value; }
+ 
+--- a/lib/src/gainmapmath.cpp	2026-12-19 10:06:00.411808859 +0100
++++ b/lib/src/gainmapmath.cpp	2026-12-19 10:44:03.854093154 +0100
+@@ -771,7 +771,8 @@
+ }
+ 
+ float computeGain(float sdr, float hdr) {
+-  float gain = log2((hdr + kHdrOffset) / (sdr + kSdrOffset));
++  // offsets are in SDR-white units (as written to the metadata); sdr and hdr arrive in nits
++  float gain = log2((hdr + kHdrOffset * kSdrWhiteNits) / (sdr + kSdrOffset * kSdrWhiteNits));
+   if (sdr < 2.f / 255.0f) {
+     // If sdr is zero and hdr is non zero, it can result in very large gain values. In compression -
+     // decompression process, if the same sdr pixel increases to 1, the hdr recovered pixel will

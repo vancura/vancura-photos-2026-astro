@@ -5,28 +5,44 @@ Date: 2026-12-19. Test photo: `_DSC0169` (Prague, night interior, 3903x5918), ex
 sky; its banding-prone area is the smooth dark wall gradient behind the people (fractions x 0.22-0.45, y 0.08-0.35 of
 the frame), which is a harsher test than a bright sky for 8-bit quantisation.
 
-Status: Steps 1-4 done. **Step 5 (owner visual check) is pending owner sign-off** - see the end of this file. JPEG
-quality is the only open value.
+Status: all steps done. **Step 5 was signed off by the owner on 2026-12-19: quality 90**, and the fix candidates
+(per-photo peak and min boost, plus the 1/64 offsets patch) match Lightroom on a Pro Display XDR. See "Command line"
+below and the end of this file.
 
 ## Summary for Tasks 3 and 5
 
 | What | Value |
 | --- | --- |
-| Encoder | `ultrahdr_app` from libultrahdr v2.0.2 **plus upstream fix 2472ff7a**, built with `-DUHDR_WRITE_XMP=ON` (see Step 1). The Homebrew bottle is not usable as is. |
+| Encoder | `ultrahdr_app` from libultrahdr v2.0.2 **plus upstream fix 2472ff7a plus `scripts/patches/offsets-1-64.patch`** (offsets 1/64, as Lightroom), built with `-DUHDR_WRITE_XMP=ON` (see Step 1). The Homebrew bottle is not usable as is. |
 | HDR source | PNG, 16-bit RGB, **Display P3 primaries (not Rec. 2020)**, PQ transfer, full range |
 | SDR source | TIFF, 16-bit RGB, Display P3 ICC (sRGB transfer curve) |
 | sharp read | `sharp(f).pipelineColourspace('rgb16').toColourspace('rgb16').keepIccProfile().resize({ width }).raw({ depth: 'ushort' })` |
 | HDR raw | RGBA1010102 (`-a 5`), PQ (`-t 2`), P3 (`-C 1`), full range (`-R 1`) |
 | SDR raw | RGBA8888 (`-b 3`), P3 (`-c 1`), 8-bit with TPDF dither |
 | Gain map | full resolution (`-s 1`), multi-channel (`-M 1`), best-quality preset (`-D 1`), gamma 1 (default) |
-| Peak / boost | `-L 10000` (gives `hdrCapacityMax` 49.2611, identical to Lightroom's), `-k 0.25`, no `-K` |
-| Quality | `-q Q -Q Q`, Q pending owner: candidates 85, 90, 95 |
+| Peak / boost | per photo: `-L PEAK -K PEAK/203 -k KMIN` (below), the same for every width of a photo |
+| Quality | `-q 90 -Q 90` (owner, 2026-12-19) |
 
-Command line (Q is the JPEG quality for base and gain map, W x H the resized size):
+Command line (W x H the resized size; quality 90 for base and gain map):
 
 ```
-ultrahdr_app -m 0 -p hdr.raw -y sdr.raw -a 5 -b 3 -w W -h H -C 1 -c 1 -t 2 -R 1 -s 1 -M 1 -D 1 -q Q -Q Q -k 0.25 -L 10000 -z out.jpg
+ultrahdr_app -m 0 -p hdr.raw -y sdr.raw -a 5 -b 3 -w W -h H -C 1 -c 1 -t 2 -R 1 -s 1 -M 1 -D 1 -q 90 -Q 90 -k KMIN -K PEAK/203 -L PEAK -z out.jpg
 ```
+
+Two values per photo, computed once (`scripts/process/scaling.ts`) and reused for every width, so all widths of a photo
+share one gain-map scaling:
+
+- `PEAK` = the HDR PNG's `XMP-hdr:CCVMaxLuminanceNits` (PNG iTXt, stored as `hdr_metadata:ccv_max_luminance_nits`); if
+  the tag is missing, the measured peak of the full-resolution PNG in nits. Clamped to [203, 10000]. Sky photo 5898,
+  night photo 10000. This is what Lightroom does: the capacity is the photo's own peak, not 10000.
+- `KMIN` = `min(0.25, 0.01% quantile of (hdr + 1/64) / (sdr + 1/64))` over all samples and channels of the encoder's own
+  inputs (RGBA1010102 PQ and the dithered RGBA8888) at the largest rendered width (<= 3840), in SDR-white units. Sky
+  about 0.043, night 0.25. The sky's red channel goes to zero in the HDR rendition, so it must not be clamped by the
+  old fixed 0.25 floor; the night wall needs the floor.
+- The patch (`scripts/patches/offsets-1-64.patch`, applied by `scripts/build-ultrahdr.sh`) sets libultrahdr's offsets to
+  1/64 in SDR-white units (stock: 1e-7), which bounds those ratios. `assertUltrahdrHealthy()` encodes a tiny image and
+  fails if the written `hdrgm:OffsetSDR` is not 0.015625, so an unpatched binary is detected. Spike evidence:
+  `spikes/pipeline/brightness-findings.md`.
 
 ## Step 1: tools and build
 
@@ -68,6 +84,7 @@ git clone https://github.com/google/libultrahdr.git src
 cd src
 git checkout v2.0.2            # e5f5a022fe96fc4dc2ee35c19f733a50df807abe
 git cherry-pick -n 2472ff7a    # 2472ff7ad1f204f802495980c61b6a8c12fc1df0, applies cleanly
+git apply scripts/patches/offsets-1-64.patch   # added 2026-12-19: Lightroom's 1/64 offsets (see Command line)
 cd ..
 cmake -S src -B out-xmp -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DUHDR_BUILD_TESTS=OFF \
   -DUHDR_BUILD_EXAMPLES=ON -DUHDR_WRITE_XMP=ON -DCMAKE_PREFIX_PATH="$(brew --prefix jpeg-turbo)"
@@ -208,7 +225,8 @@ libultrahdr converts it to YCbCr 4:4:4 itself (base JPEG is 4:4:4, like Lightroo
 
 ### Peak brightness and boost (matching Lightroom)
 
-- `-L 10000`: `hdrCapacityMax` = 10000 / 203 = 49.2611, identical to Lightroom's. It is also libultrahdr's default
+- (Superseded by "Command line" above: `-L`, `-K` and `-k` are per photo now; the reasoning below holds for a photo
+  peaking at 10000.) `-L 10000`: `hdrCapacityMax` = 10000 / 203 = 49.2611, identical to Lightroom's. It is also libultrahdr's default
   for PQ (output md5-identical without it); passing it pins the value. A browser on a display with headroom H applies
   the weight log2(H) / log2(49.26), so with equal capacity values our file and Lightroom's ramp up the same way.
 - `-k 0.25` (min content boost floor, -2 stops): without it libultrahdr's min boost comes out at 5e-5 / 0.044 / 0.024
@@ -262,9 +280,12 @@ Findings:
 - This is a noisy night photo, so its files are large. Quality should be judged on more photos than this one, in
   particular a clean sky (spec: "tuned against a test set of the owner's most banding-prone photos").
 
-## Step 5: owner check (pending owner sign-off)
+## Step 5: owner check (signed off 2026-12-19)
 
-Not done yet. Files in `spikes/pipeline/out/` (gitignored), all 2560 wide:
+**Signed off by the owner on 2026-12-19: quality 90 (`-q 90 -Q 90`). The fix candidates (keys 5 and 6: per-photo peak,
+min boost, 1/64 offsets) bring the facade and sky back to match Lightroom's file (key 1) on a Pro Display XDR.**
+
+What was compared. Files in `spikes/pipeline/out/` (gitignored), all 2560 wide:
 
 1. `reference-lightroom-2560.jpg` - Lightroom's own gain-map JPEG, resized with sharp `keepGainMap()` (q95)
 2. `candidate-2560-q85.jpg`

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
-import { ULTRAHDR_FLAGS } from './config';
+import { encoderFlags, type GainMapScaling } from './scaling';
 
 const run = promisify(execFile);
 const HINT = 'run scripts/build-ultrahdr.sh (or set ULTRAHDR_APP to a patched ultrahdr_app, see docs/spikes/pipeline.md)';
@@ -27,6 +27,7 @@ export async function encodeGainMap(input: {
   sdr: Uint8Array;
   width: number;
   height: number;
+  scaling: GainMapScaling;
 }): Promise<Buffer> {
   const bin = await binary();
   const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
@@ -34,7 +35,7 @@ export async function encodeGainMap(input: {
     const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [string, string, string];
     await Promise.all([writeFile(hdrPath, input.hdr), writeFile(sdrPath, input.sdr)]);
     const args = [
-      ...ULTRAHDR_FLAGS,
+      ...encoderFlags(input.scaling),
       '-p', hdrPath,
       '-y', sdrPath,
       '-w', String(input.width),
@@ -53,7 +54,13 @@ export async function encodeGainMap(input: {
   }
 }
 
-/** Fails if the binary has the NEON wide-gamut colour bug (stock v2.0.2 returns red 245). Call once per run. */
+const PROBE_PEAK = 5898; // any peak below 10000 works: the self-test also checks it reaches the metadata
+const OFFSET_1_64 = 1 / 64;
+
+/**
+ * Fails if the binary lacks the NEON wide-gamut colour fix (stock v2.0.2 returns red 245) or the 1/64 offsets patch
+ * (stock writes OffsetSDR 1e-7). Call once per run.
+ */
 export async function assertUltrahdrHealthy(): Promise<void> {
   const size = 64;
   const sdr = new Uint8Array(size * size * 4);
@@ -62,10 +69,14 @@ export async function assertUltrahdrHealthy(): Promise<void> {
     sdr.set([255, 0, 0, 255], i * 4);
     hdr.writeUInt32LE(((1023 & 0x3ff) | (3 * 2 ** 30)) >>> 0, i * 4); // HDR red at PQ code 1023
   }
-  const jpg = await encodeGainMap({ hdr, sdr, width: size, height: size });
+  const jpg = await encodeGainMap({ hdr, sdr, width: size, height: size, scaling: { peak: PROBE_PEAK, kmin: 0.25 } });
   const { data } = await sharp(jpg).keepIccProfile().raw().toBuffer({ resolveWithObject: true });
   const red = data[0] ?? 0;
   if (red < 250) {
     throw new Error(`ultrahdr_app self-test failed: P3 red decoded as ${red}, expected >= 250 (colour bug in stock v2.0.2): ${HINT}`);
+  }
+  const offset = Number(/hdrgm:OffsetSDR="([^"]+)"/.exec(jpg.toString('latin1'))?.[1]);
+  if (!(Math.abs(offset - OFFSET_1_64) < 1e-6)) {
+    throw new Error(`ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`);
   }
 }

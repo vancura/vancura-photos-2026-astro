@@ -26,7 +26,7 @@ test('a missing ultrahdr_app fails fast and points at the build script', async (
   const saved = process.env['ULTRAHDR_APP'];
   process.env['ULTRAHDR_APP'] = '/nonexistent/ultrahdr_app';
   try {
-    await expect(encodeGainMap({ hdr: Buffer.alloc(4), sdr: new Uint8Array(4), width: 1, height: 1 })).rejects.toThrow(
+    await expect(encodeGainMap({ hdr: Buffer.alloc(4), sdr: new Uint8Array(4), width: 1, height: 1, scaling: { peak: 10000, kmin: 0.25 } })).rejects.toThrow(
       /build-ultrahdr\.sh/,
     );
   } finally {

@@ -5,7 +5,7 @@ import type { RenderedFile } from './render';
 import type { PhotoSource } from './scan';
 
 /** Bump to force a full re-render of every photo. */
-export const PIPELINE_VERSION = 1;
+export const PIPELINE_VERSION = 2; // 2: per-photo -L/-K/-k, 1/64 offsets, quality 90
 export const IMAGE_ORIGIN = 'https://img.vancura.photos/';
 
 export async function inputHash(source: PhotoSource, meta: PhotoMeta): Promise<string> {

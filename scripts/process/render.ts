@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import type { PhotoMeta } from '../../src/content/schema';
 import { ContentError } from '../../src/content/load';
+import { readFile } from 'node:fs/promises';
 import { JPEG_QUALITY, OG_SIZE } from './config';
 import { attachIcc, readIccCicp, readIccColorants } from './icc';
 import { ladderFor } from './ladder';
@@ -10,6 +11,7 @@ import { packHdrRaw } from './pack';
 import { quantize16To8 } from './dither';
 import type { PhotoSource } from './scan';
 import { thumbhashOf } from './thumbhash';
+import { measurePeakNits, minBoost, peakFromXmp, ratioQuantile, resolvePeak, type GainMapScaling } from './scaling';
 import { encodeGainMap } from './ultrahdr';
 
 export type RenderedFile = { name: string; width: number | 'og'; bytes: Buffer };
@@ -65,6 +67,30 @@ async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<
   }
 }
 
+const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
+  const rgba = new Uint8Array(pixels * 4);
+  for (let i = 0; i < pixels; i++) {
+    rgba.set(rgb8.subarray(i * 3, i * 3 + 3), i * 4);
+    rgba[i * 4 + 3] = 255;
+  }
+  return rgba;
+};
+
+/**
+ * -L / -K / -k for one photo, shared by every width so all of them scale the gain map alike. PEAK is the PNG's own
+ * content peak (else measured at full resolution); KMIN comes from the inputs the encoder gets at the largest rung.
+ */
+export async function gainMapScaling(source: Extract<PhotoSource, { kind: 'hdr' }>, srcWidth: number, top: number): Promise<GainMapScaling> {
+  try {
+    const peak = await resolvePeak(peakFromXmp(await readFile(source.hdr)), async () => measurePeakNits((await read16(source.hdr, srcWidth)).rgb16));
+    const [hdr, sdr] = await Promise.all([read16(source.hdr, top), read16(source.sdr, top)]);
+    const rgba = toRgba(quantize16To8(sdr.rgb16, top), sdr.width * sdr.height);
+    return { peak, kmin: minBoost(ratioQuantile(packHdrRaw(hdr.rgb16, hdr.width, hdr.height), rgba)) };
+  } catch (e) {
+    throw new ContentError(`${source.slug}: cannot derive gain-map scaling (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+  }
+}
+
 export async function renderPhoto(
   source: PhotoSource,
   meta: PhotoMeta,
@@ -85,19 +111,21 @@ export async function renderPhoto(
   let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
 
   const ladder = ladderFor(srcWidth);
+  const scaling = source.kind === 'hdr' ? await gainMapScaling(source, srcWidth, ladder.at(-1) ?? srcWidth) : undefined;
   for (const w of ladder) {
     const sdr = await read16(source.sdr, w);
     const sdr8 = quantize16To8(sdr.rgb16, w);
     let jpeg: Buffer;
-    if (source.kind === 'hdr') {
+    if (source.kind === 'hdr' && scaling) {
       const hdr = await read16(source.hdr, w);
       if (hdr.width !== sdr.width || hdr.height !== sdr.height) throw new Error(`${source.slug}: size mismatch at ${w}`);
-      const rgba = new Uint8Array(sdr.width * sdr.height * 4);
-      for (let i = 0; i < sdr.width * sdr.height; i++) {
-        rgba.set(sdr8.subarray(i * 3, i * 3 + 3), i * 4);
-        rgba[i * 4 + 3] = 255;
-      }
-      jpeg = await encodeGainMap({ hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height), sdr: rgba, width: sdr.width, height: sdr.height });
+      jpeg = await encodeGainMap({
+        hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height),
+        sdr: toRgba(sdr8, sdr.width * sdr.height),
+        width: sdr.width,
+        height: sdr.height,
+        scaling,
+      });
     } else {
       const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
         .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
