@@ -11,3 +11,4 @@ photos/**/*.tif
 photos/**/*.tiff
 photos/**/*.jpg
 photos/**/*.jpeg
+/tools/

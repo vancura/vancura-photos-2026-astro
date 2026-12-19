@@ -1,0 +1,109 @@
+import { readFile } from 'node:fs/promises';
+import exifr from 'exifr';
+import sharp from 'sharp';
+import { beforeAll, expect, test } from 'vitest';
+import { ContentError } from '../../src/content/load';
+import type { PhotoMeta } from '../../src/content/schema';
+import { readIccCicp } from '../../scripts/process/icc';
+import { renderOg } from '../../scripts/process/og';
+import { displayP3, renderPhoto } from '../../scripts/process/render';
+import { assertUltrahdrHealthy, encodeGainMap } from '../../scripts/process/ultrahdr';
+import { fixtureHdrPair, fixtureSdrJpgWithGps, iccText, p3PqIcc } from './fixtures';
+
+const meta = { focus: [0.5, 0.5] } as PhotoMeta;
+const hasGainMap = (b: Buffer) => b.includes(Buffer.from('hdrgm'));
+const GPS = { gps: true } as const;
+
+beforeAll(async () => {
+  await assertUltrahdrHealthy();
+});
+
+test('ultrahdr_app passes the P3 red self-test', async () => {
+  await expect(assertUltrahdrHealthy()).resolves.toBeUndefined();
+});
+
+test('a missing ultrahdr_app fails fast and points at the build script', async () => {
+  const saved = process.env['ULTRAHDR_APP'];
+  process.env['ULTRAHDR_APP'] = '/nonexistent/ultrahdr_app';
+  try {
+    await expect(encodeGainMap({ hdr: Buffer.alloc(4), sdr: new Uint8Array(4), width: 1, height: 1 })).rejects.toThrow(
+      /build-ultrahdr\.sh/,
+    );
+  } finally {
+    if (saved === undefined) delete process.env['ULTRAHDR_APP'];
+    else process.env['ULTRAHDR_APP'] = saved;
+  }
+});
+
+test('cicp is read from an ICC profile', async () => {
+  expect(readIccCicp(await p3PqIcc())).toEqual([12, 16, 0, 1]);
+  expect(readIccCicp(undefined)).toBeUndefined();
+});
+
+test('hdr source yields every ladder width with a gain map, P3 ICC, no EXIF', async () => {
+  const { files, width, height, thumbhash } = await renderPhoto(await fixtureHdrPair(3000, 2000), meta);
+  expect([width, height]).toEqual([3000, 2000]);
+  expect(thumbhash).toMatch(/^[A-Za-z0-9+/]+=*$/);
+  const sizes = files.filter((f) => f.width !== 'og');
+  expect(sizes.map((f) => f.width)).toEqual([480, 960, 1600, 2560, 3000]);
+  for (const f of sizes) {
+    const m = await sharp(f.bytes).metadata();
+    expect(m.width).toBe(f.width);
+    expect(m.exif).toBeUndefined();
+    expect(iccText(m.icc)).toMatch(/Display P3/);
+    expect(hasGainMap(f.bytes)).toBe(true);
+    expect(f.name).toMatch(new RegExp(`^fixture-${f.width}-[0-9a-f]{8}\\.jpg$`));
+  }
+}, 60_000);
+
+test('sdr source yields plain JPEGs without gain map, and no GPS survives', async () => {
+  const source = await fixtureSdrJpgWithGps(1800, 1200);
+  expect((await exifr.parse(await readFile(source.sdr), GPS))?.latitude).toBeTypeOf('number'); // the fixture does carry GPS
+  const { files } = await renderPhoto(source, meta);
+  const sizes = files.filter((f) => f.width !== 'og');
+  expect(sizes.map((f) => f.width)).toEqual([480, 960, 1600, 1800]);
+  for (const f of files) {
+    const m = await sharp(f.bytes).metadata();
+    expect(m.exif).toBeUndefined();
+    expect(m.icc).toEqual(await displayP3()); // sharp's compact P3 profile (sRGB transfer), described as "sP3C"
+    expect(hasGainMap(f.bytes)).toBe(false);
+    expect((await exifr.parse(f.bytes, GPS))?.latitude).toBeUndefined();
+  }
+}, 60_000);
+
+test('no GPS bytes in hdr outputs either', async () => {
+  const { files } = await renderPhoto(await fixtureHdrPair(1000, 700), meta);
+  for (const f of files) expect((await exifr.parse(f.bytes, GPS))?.latitude).toBeUndefined();
+}, 60_000);
+
+test('og is 1200x630 and has no gain map', async () => {
+  const { files } = await renderPhoto(await fixtureHdrPair(2000, 1000), meta);
+  const og = files.filter((f) => f.width === 'og');
+  expect(og).toHaveLength(1);
+  const m = await sharp(og[0]?.bytes).metadata();
+  expect([m.width, m.height]).toEqual([1200, 630]);
+  expect(hasGainMap(og[0]?.bytes ?? Buffer.alloc(0))).toBe(false);
+  expect(og[0]?.name).toMatch(/^fixture-og-[0-9a-f]{8}\.jpg$/);
+});
+
+test('og crop follows the focus point', async () => {
+  const w = 2000;
+  const h = 1000;
+  const rgb = new Uint8Array(w * h * 3);
+  for (let i = 0; i < w * h; i++) rgb.fill(Math.round(((i % w) / w) * 255), i * 3, i * 3 + 3); // horizontal ramp
+  const firstPixel = async (fx: number) =>
+    (await sharp(await renderOg(rgb, w, h, [fx, 0.5])).raw().toBuffer())[0] ?? 0;
+  expect(await firstPixel(1)).toBeGreaterThan((await firstPixel(0)) + 10);
+});
+
+test('an hdr.png that is not P3 PQ full range is rejected, naming the slug', async () => {
+  const source = await fixtureHdrPair(600, 400, [9, 16, 0, 1]);
+  await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
+  await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture.*12,16,0,1/);
+});
+
+test('fixtures are really 16 bit', async () => {
+  const s = await fixtureHdrPair(64, 64);
+  expect((await sharp(s.hdr).metadata()).depth).toBe('ushort');
+  expect((await sharp(s.sdr).metadata()).depth).toBe('ushort');
+});
