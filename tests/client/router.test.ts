@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { historyStep, urlFor, viewFromPath } from '../../src/client/router';
+import { historyStep, initialState, urlFor, viewFromPath } from '../../src/client/router';
 import type { HistoryState, View } from '../../src/client/router';
 
 const st = (kind: 'photo' | 'grid', openedFromGrid = false): HistoryState => ({
@@ -55,5 +55,22 @@ describe('loadPhotos', () => {
     await expect(loadPhotos()).rejects.toThrow(/photos\.json/);
     await expect(loadPhotos()).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('initialState', () => {
+  test('reload keeps openedFromGrid when the stored view matches the page', () => {
+    const stored = st('photo', true);
+    expect(initialState(stored, { kind: 'photo', slug: 'a' })).toBe(stored);
+  });
+  test('mismatched stored state falls back', () => {
+    expect(initialState(st('photo', true), photo('b'))).toEqual({ view: photo('b'), openedFromGrid: false });
+    expect(initialState(st('grid'), photo('a'))).toEqual({ view: photo('a'), openedFromGrid: false });
+  });
+  test('malformed stored state falls back', () => {
+    const fresh = { view: photo('a'), openedFromGrid: false };
+    for (const bad of [null, undefined, 'x', {}, { view: { kind: 'photo' }, openedFromGrid: true }, { view: { kind: 'nope' }, openedFromGrid: true }, { view: { kind: 'grid' }, openedFromGrid: 'yes' }]) {
+      expect(initialState(bad, photo('a'))).toEqual(fresh);
+    }
   });
 });

@@ -1,10 +1,8 @@
-import { historyStep, urlFor, viewFromPath } from './router';
+import { historyStep, initialState, isHistoryState as isState, urlFor, viewFromPath } from './router';
 import type { HistoryState, View } from './router';
 
 // Filled in by the viewer (Task 9) and grid (Task 12).
 export const mount: Record<View['kind'], (view: View) => void> = { photo: () => {}, grid: () => {} };
-
-const isState = (s: unknown): s is HistoryState => typeof s === 'object' && s !== null && 'view' in s && 'openedFromGrid' in s;
 
 const pageView = (): View | null => {
   const el = document.querySelector<HTMLElement>('main[data-view]');
@@ -42,7 +40,7 @@ window.addEventListener('popstate', (e) => {
 
 const initial = pageView();
 if (initial) {
-  const state: HistoryState = { view: initial, openedFromGrid: false };
-  history.replaceState(state, ''); // tag the entry so Back to it (even at "/") knows its view
+  const state = initialState(history.state, initial);
+  if (state !== history.state) history.replaceState(state, ''); // tag the entry so Back to it (even at "/") knows its view
   show(state);
 }

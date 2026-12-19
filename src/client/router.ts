@@ -18,3 +18,18 @@ export function viewFromPath(path: string): View | null {
   const m = /^\/photos\/([^/]+)\/?$/.exec(path);
   return m?.[1] ? { kind: 'photo', slug: decodeURIComponent(m[1]) } : null;
 }
+
+export function isHistoryState(s: unknown): s is HistoryState {
+  if (typeof s !== 'object' || s === null) return false;
+  const { view, openedFromGrid } = s as Record<string, unknown>;
+  if (typeof openedFromGrid !== 'boolean' || typeof view !== 'object' || view === null) return false;
+  const { kind, slug } = view as Record<string, unknown>;
+  return kind === 'grid' || (kind === 'photo' && typeof slug === 'string');
+}
+
+// Reload keeps the stored state when it describes this page; otherwise start fresh.
+export function initialState(existing: unknown, pageView: View): HistoryState {
+  return isHistoryState(existing) && sameView(existing.view, pageView)
+    ? existing
+    : { view: pageView, openedFromGrid: false };
+}
