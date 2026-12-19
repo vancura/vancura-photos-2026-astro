@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import exifr from 'exifr';
 import sharp from 'sharp';
 import { afterEach, expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
@@ -45,6 +46,7 @@ test('readExifDefaults reads camera', async () => {
   await exifJpeg(f);
   const e = await readExifDefaults(f);
   expect(e.camera).toBe('FUJIFILM GFX100 II');
+  expect(JSON.stringify(e)).not.toMatch(/gps|latitude|longitude/i);
 });
 
 test('existing photo.yaml is never overwritten', async () => {
@@ -94,6 +96,8 @@ test('GPS in the source never reaches the written photo.yaml', async () => {
   const dir = await tmp();
   const sdr = join(dir, 'sdr.jpg');
   await exifJpeg(sdr);
+  const raw = await exifr.parse(await readFile(sdr), { gps: true });
+  expect(raw.latitude).toBeCloseTo(50.083, 2); // fixture really carries GPS
   await ensureSidecar({ slug: 'geo', dir, kind: 'sdr', sdr });
   const text = await readFile(join(dir, 'photo.yaml'), 'utf8');
   expect(text).toContain('FUJIFILM GFX100 II'); // EXIF was read, so the absence below is meaningful
