@@ -3,6 +3,9 @@ import type { ClientPhoto } from '../../lib/client-photo';
 import { navigate } from '../app';
 import { loadPhotos } from '../data';
 import { isHistoryState, urlFor } from '../router';
+import { FIT_TOGGLE_MS, setRect, toggleFit } from './fit-toggle';
+import { classifyGesture, zoneAt } from './gestures';
+import type { Intent } from './gestures';
 import { fitRect, pickSource } from './geometry';
 import type { Rect } from './geometry';
 import { loadOrder, navMode, neighbours } from './nav';
@@ -15,6 +18,17 @@ export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void
 export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageElement | null; index: number | null };
 
 const SLIDE_MS = 300;
+
+/** Fired on the viewer root by a swipe up; the panels (Task 13) listen for it. */
+export const SHOW_PANELS_EVENT = 'viewer:show-panels';
+
+// Pointer input on these belongs to them, not to the photo.
+const NOT_VIEWER = 'a, button, input, textarea, select, [data-panel]';
+
+const editable = (t: Element | null): boolean =>
+  t !== null && (t.closest('input, textarea, select') !== null || (t instanceof HTMLElement && t.isContentEditable));
+
+const pointerKind = (t: string): 'mouse' | 'touch' | 'pen' => (t === 'touch' || t === 'pen' ? t : 'mouse');
 
 const placeholder = (b64: string): string =>
   b64 ? `url(${thumbHashToDataURL(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))})` : 'none';
@@ -52,12 +66,20 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   live.className = 'sr-only';
   live.setAttribute('aria-live', 'polite');
   let anim: Animation | null = null;
+  let mode: 'fill' | 'fit' = 'fill';
+  let fitting = false;
+  let drag: { id: number; x: number; y: number; t: number; type: 'mouse' | 'touch' | 'pen'; offset: number } | null = null;
+
+  const rectFor = (index: number, m: 'fill' | 'fit'): Rect => {
+    const p = photo(index);
+    return fitRect(p, { width: root.clientWidth, height: root.clientHeight }, m, p.focus);
+  };
 
   function layout(slot: Slot): Rect | null {
     if (slot.index === null) return null;
-    const p = photo(slot.index);
-    const r = fitRect(p, { width: root.clientWidth, height: root.clientHeight }, 'fill', p.focus);
-    Object.assign(slot.frame.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
+    slot.frame.getAnimations().forEach((a) => a.cancel()); // a running fit toggle gives way to the new geometry
+    const r = rectFor(slot.index, mode);
+    setRect(slot.frame, r);
     return r;
   }
 
@@ -75,6 +97,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     const p = photo(index);
     slot.frame.style.backgroundImage = placeholder(p.thumbhash);
     const img = adopted ?? document.createElement('img');
+    img.draggable = false; // a mouse drag swipes; it must not start a native image drag
     slot.img = img;
     slot.frame.append(img);
     if (adopted) return; // the static page's image, already loaded and shown
@@ -114,22 +137,27 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     track.classList.remove('animating');
   }
 
-  function goTo(index: number, mode: 'animate' | 'jump'): void {
+  // Slides the track from `from` back home; no-op under reduced motion.
+  function slideHome(from: string): void {
+    if (reducedMotion.matches) return;
+    track.classList.add('animating');
+    anim = track.animate([{ transform: `translate3d(${from}, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }], {
+      duration: SLIDE_MS,
+      easing: 'ease-out',
+    });
+    anim.onfinish = stop;
+  }
+
+  // `offsetPx`: where a drag left the track, so the slide continues from under the finger.
+  function goTo(index: number, how: 'animate' | 'jump', offsetPx = 0): void {
     if (index === current || index < 0 || index >= photos.length) return;
     const direction = index > current ? 1 : -1;
-    const slide = mode === 'animate' && Math.abs(index - current) === 1;
+    const slide = how === 'animate' && Math.abs(index - current) === 1;
     stop();
     current = index;
     render(index, direction);
-    if (slide) {
-      // Slots already sit at their new places: start the track one width back and slide it home.
-      track.classList.add('animating');
-      anim = track.animate(
-        [{ transform: `translate3d(${direction * 100}%, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-        { duration: SLIDE_MS, easing: 'ease-out' },
-      );
-      anim.onfinish = stop;
-    }
+    // Slots already sit at their new places: start the track one width back and slide it home.
+    if (slide) slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
     const p = photo(index);
     renderPanels(root, p);
     document.title = `${p.title} - vancura.photos`;
@@ -137,21 +165,100 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     void navigate({ kind: 'photo', slug: p.slug });
   }
 
+  function toGrid(): void {
+    // shortcut: a full load of /photos when not opened from the grid, until the client grid (Task 12) exists.
+    if (isHistoryState(history.state) && history.state.openedFromGrid) void navigate({ kind: 'grid' });
+    else location.assign('/photos');
+  }
+
+  // Fill <-> fit for the current photo (animated); the other slots and later photos follow the new mode.
+  function toggleMode(): void {
+    const slot = slots.find((s) => s.index === current);
+    if (fitting || !slot) return;
+    const from = rectFor(current, mode);
+    mode = mode === 'fill' ? 'fit' : 'fill';
+    root.dataset['mode'] = mode;
+    for (const s of slots) if (s !== slot) layout(s);
+    fitting = true;
+    toggleFit(slot.frame, from, rectFor(current, mode), reducedMotion.matches ? 0 : FIT_TOGGLE_MS)
+      .catch((e: unknown) => console.error('viewer: fill/fit toggle failed', e))
+      .finally(() => (fitting = false));
+  }
+
+  function act(intent: Intent, offsetPx: number): void {
+    const { prev, next } = neighbours(current, photos.length);
+    let target: number | null = null;
+    if (intent.kind === 'tap' && intent.zone !== 'centre') target = intent.zone === 'left' ? prev : next;
+    if (intent.kind === 'swipe' && intent.dir === 'left') target = next;
+    if (intent.kind === 'swipe' && intent.dir === 'right') target = prev;
+    if (target !== null) return goTo(target, 'animate', offsetPx);
+    if (offsetPx !== 0) slideHome(`${offsetPx}px`); // spring back
+    if (intent.kind === 'tap' && intent.zone === 'centre') toggleMode();
+    if (intent.kind === 'swipe' && intent.dir === 'down') toGrid();
+    if (intent.kind === 'swipe' && intent.dir === 'up') root.dispatchEvent(new CustomEvent(SHOW_PANELS_EVENT));
+  }
+
+  // The root is fixed at inset 0, so clientX is already a position within it.
+  function updateCursor(x: number): void {
+    const { prev, next } = neighbours(current, photos.length);
+    const zone = zoneAt(x / root.clientWidth);
+    track.style.cursor = zone === 'left' && prev !== null ? 'w-resize' : zone === 'right' && next !== null ? 'e-resize' : '';
+  }
+
+  function onPointerDown(e: PointerEvent): void {
+    if (!e.isPrimary || e.button !== 0) return;
+    if (e.target instanceof Element && e.target.closest(NOT_VIEWER)) return;
+    stop();
+    root.setPointerCapture(e.pointerId); // keep getting the moves and the release outside the window
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, type: pointerKind(e.pointerType), offset: 0 };
+  }
+
+  function onPointerMove(e: PointerEvent): void {
+    if (!drag) {
+      if (e.pointerType === 'mouse') updateCursor(e.clientX);
+      return;
+    }
+    if (e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    drag.offset = Math.abs(dx) > Math.abs(e.clientY - drag.y) ? dx : 0; // the photo follows horizontal drags only
+    track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
+  }
+
+  function onPointerEnd(e: PointerEvent): void {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    track.style.transform = '';
+    if (e.type === 'pointercancel') {
+      if (d.offset !== 0) slideHome(`${d.offset}px`);
+      return;
+    }
+    const g = { startX: d.x, dx: e.clientX - d.x, dy: e.clientY - d.y, dtMs: e.timeStamp - d.t };
+    act(classifyGesture({ ...g, width: root.clientWidth, height: root.clientHeight, pointerType: d.type }), d.offset);
+    if (d.type === 'mouse') updateCursor(e.clientX);
+  }
+
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (editable(target)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
-      // shortcut: a full load of /photos when not opened from the grid, until the client grid (Task 12) exists.
-      if (isHistoryState(history.state) && history.state.openedFromGrid) void navigate({ kind: 'grid' });
-      else location.assign('/photos');
+      toGrid();
+      return;
+    }
+    if (e.key === ' ' || e.key === 'f' || e.key === 'F') {
+      if (target?.closest('a, button')) return; // Space activates them
+      e.preventDefault();
+      if (!e.repeat) toggleMode();
       return;
     }
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     const { prev, next } = neighbours(current, photos.length);
-    const target = e.key === 'ArrowRight' ? next : prev;
-    if (target === null) return;
-    goTo(target, navMode({ animating: anim !== null, repeat: e.repeat, reducedMotion: reducedMotion.matches }));
+    const to = e.key === 'ArrowRight' ? next : prev;
+    if (to === null) return;
+    goTo(to, navMode({ animating: anim !== null, repeat: e.repeat, reducedMotion: reducedMotion.matches }));
   }
 
   // shortcut: re-lays out but does not re-pick the source size; fine until a viewport grows past the loaded width.
@@ -163,14 +270,24 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   root.append(live);
   assign(first, current, root.querySelector<HTMLImageElement>(':scope > img'));
   render(current, 1);
+  root.dataset['mode'] = mode;
   addEventListener('keydown', onKey);
   addEventListener('resize', onResize);
+  root.addEventListener('pointerdown', onPointerDown);
+  root.addEventListener('pointermove', onPointerMove);
+  root.addEventListener('pointerup', onPointerEnd);
+  root.addEventListener('pointercancel', onPointerEnd);
 
   return {
     goTo,
     destroy() {
       removeEventListener('keydown', onKey);
       removeEventListener('resize', onResize);
+      root.removeEventListener('pointerdown', onPointerDown);
+      root.removeEventListener('pointermove', onPointerMove);
+      root.removeEventListener('pointerup', onPointerEnd);
+      root.removeEventListener('pointercancel', onPointerEnd);
+      delete root.dataset['mode'];
       stop();
       for (const s of slots) assign(s, null);
       track.remove();
