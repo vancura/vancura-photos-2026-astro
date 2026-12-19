@@ -107,3 +107,9 @@ test('fixtures are really 16 bit', async () => {
   expect((await sharp(s.hdr).metadata()).depth).toBe('ushort');
   expect((await sharp(s.sdr).metadata()).depth).toBe('ushort');
 });
+
+test.each(['none', 'srgb'] as const)('an sdr.jpg that is %s instead of Display P3 is rejected, naming slug and file', async (profile) => {
+  const source = await fixtureSdrJpgWithGps(600, 400, profile);
+  await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
+  await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture: sdr\.jpg.*Display P3/);
+});

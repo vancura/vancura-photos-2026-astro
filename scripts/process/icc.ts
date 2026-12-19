@@ -21,3 +21,20 @@ export function attachIcc(jpeg: Buffer, icc: Buffer): Buffer {
   const at = jpeg[2] === 0xff && jpeg[3] === 0xe0 ? 4 + jpeg.readUInt16BE(4) : 2;
   return Buffer.concat([jpeg.subarray(0, at), head, seg, jpeg.subarray(at)]);
 }
+
+/** The rXYZ, gXYZ, bXYZ colorants of an ICC profile as nine numbers, or undefined if any is missing. */
+export function readIccColorants(icc: Buffer | undefined): number[] | undefined {
+  if (!icc || icc.length < 132) return undefined;
+  const count = icc.readUInt32BE(128);
+  const found = new Map<string, number[]>();
+  for (let i = 0; i < count; i++) {
+    const at = 132 + i * 12;
+    if (at + 12 > icc.length) return undefined;
+    const sig = icc.toString('latin1', at, at + 4);
+    const off = icc.readUInt32BE(at + 4);
+    if (!['rXYZ', 'gXYZ', 'bXYZ'].includes(sig) || off + 20 > icc.length) continue;
+    found.set(sig, [8, 12, 16].map((d) => icc.readInt32BE(off + d) / 65536));
+  }
+  const all = ['rXYZ', 'gXYZ', 'bXYZ'].flatMap((k) => found.get(k) ?? []);
+  return all.length === 9 ? all : undefined;
+}

@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import type { PhotoMeta } from '../../src/content/schema';
 import { ContentError } from '../../src/content/load';
 import { JPEG_QUALITY, OG_SIZE } from './config';
-import { attachIcc, readIccCicp } from './icc';
+import { attachIcc, readIccCicp, readIccColorants } from './icc';
 import { ladderFor } from './ladder';
 import { outputName } from './names';
 import { renderOg } from './og';
@@ -44,6 +44,19 @@ async function read16(file: string, width: number): Promise<Rung> {
   return { rgb16: new Uint16Array(copy), width: info.width, height: info.height };
 }
 
+/** The SDR file must already be Display P3: it is tagged as such without conversion, so anything else would ship wrong colours. */
+async function checkSdr(slug: string, file: string, p3: Buffer): Promise<void> {
+  const { icc } = await sharp(file).metadata();
+  const have = readIccColorants(icc);
+  const want = readIccColorants(p3);
+  if (!have || !want || have.some((v, i) => Math.abs(v - (want[i] ?? 0)) > 0.002)) {
+    const name = file.split('/').at(-1);
+    throw new ContentError(
+      `${slug}: ${name} is not tagged Display P3 (${have ? 'different primaries' : 'no usable ICC profile'}); export it as Display P3`,
+    );
+  }
+}
+
 async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<void> {
   const { icc } = await sharp(source.hdr).metadata();
   const cicp = readIccCicp(icc)?.join(',');
@@ -56,6 +69,8 @@ export async function renderPhoto(
   source: PhotoSource,
   meta: PhotoMeta,
 ): Promise<{ files: RenderedFile[]; width: number; height: number; thumbhash: string }> {
+  const icc = await displayP3();
+  await checkSdr(source.slug, source.sdr, icc);
   if (source.kind === 'hdr') await checkHdr(source);
   const { width: srcWidth = 0, height: srcHeight = 0 } = await sharp(source.sdr).metadata();
   if (source.kind === 'hdr') {
@@ -65,7 +80,6 @@ export async function renderPhoto(
     }
   }
 
-  const icc = await displayP3();
   const files: RenderedFile[] = [];
   let thumbhash = '';
   let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
