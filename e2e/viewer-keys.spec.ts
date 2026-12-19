@@ -1,0 +1,108 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+
+// Image origin is not reachable in tests: serve the fixture JPEG for the slug in the URL.
+test.beforeEach(async ({ page }) => {
+  await page.route('https://img.vancura.photos/**', async (route) => {
+    const slug = /img\.vancura\.photos\/(.+)-(?:\d+|og)-[0-9a-f]{8}\.jpg$/.exec(route.request().url())?.[1];
+    if (!slug) return route.abort();
+    return route.fulfill({ contentType: 'image/jpeg', body: await readFile(`tests/fixtures/e2e/img/${slug}.jpg`) });
+  });
+});
+
+// The viewer mounts after load and /photos.json; its live region marks it as ready.
+async function open(page: Page, slug: string) {
+  await page.goto(`/photos/${slug}`);
+  await expect(page.locator('[aria-live=polite]')).toBeAttached();
+}
+
+test('ArrowRight moves to the next photo and replaces history', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  const length = await page.evaluate(() => history.length);
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await expect(page.getByRole('heading', { name: 'Ridge panorama' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'A long mountain ridge under a flat sky' })).toBeVisible();
+  await expect(page.locator('[data-panel=blurb], [data-panel=camera]')).toHaveCount(0);
+  await expect(page).toHaveTitle('Ridge panorama - vancura.photos');
+  expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
+test('held ArrowRight jumps without animating', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.keyboard.down('ArrowRight');
+  expect(await page.locator('.animating').count()).toBe(1); // a single press slides
+  await page.keyboard.down('ArrowRight'); // repeat: true
+  expect(await page.locator('.animating').count()).toBe(0);
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/plain-room$/);
+  // Only the current photo and its neighbour keep a src: harbour-dusk was dropped.
+  await expect(page.locator('img[src*="harbour-dusk"]')).toHaveCount(0);
+});
+
+test('ArrowLeft on the first photo does nothing', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.animating')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
+});
+
+test('Esc opens the grid', async ({ page }) => {
+  await open(page, 'ridge-pano');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/photos$/);
+});
+
+test('photo change is announced', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Ridge panorama');
+});
+
+test('popstate to another photo jumps to it', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  // An entry for another photo in this document, as a reload-then-Back can leave behind.
+  await page.evaluate(() =>
+    history.pushState({ view: { kind: 'photo', slug: 'plain-room' }, openedFromGrid: false }, '', '/photos/plain-room'),
+  );
+  await page.goBack();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/photos\/plain-room$/);
+  await expect(page.getByRole('heading', { name: 'Plain room' })).toBeVisible();
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Plain room');
+});
+
+test('reduced motion never animates', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'harbour-dusk');
+  await page.keyboard.down('ArrowRight');
+  expect(await page.locator('.animating').count()).toBe(0);
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+});
+
+test('the viewer takes over without moving the photo', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  let release = (): void => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/photos.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/photos/harbour-dusk');
+  const img = page.getByRole('img', { name: 'Boats moored in a harbour at dusk' });
+  const pos = () =>
+    img.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+  const before = await pos(); // static page: object-fit cover, focus 0.3 0.5
+  release();
+  await expect(page.locator('[aria-live=polite]')).toBeAttached();
+  const after = await pos();
+  // The client frame is the cover rect itself: 3000x2000 in 800x800 -> 1200x800 at x = (800 - 1200) * 0.3.
+  expect(before).toMatchObject({ x: 0, y: 0, width: 800, height: 800 });
+  expect(after).toMatchObject({ x: -120, y: 0, width: 1200, height: 800 });
+});

@@ -1,11 +1,8 @@
 import { Lexer, Marked, type Token } from 'marked';
 import type { Photo } from '../content/load';
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-
-export function formatDate(iso: string): string {
-  return dateFormat.format(new Date(`${iso}T00:00:00Z`));
-}
+// In its own module so the client can format dates without bundling marked.
+export { formatDate } from './date';
 
 export function cameraLines(p: Photo): string[] {
   const comp = p.exposure_comp;

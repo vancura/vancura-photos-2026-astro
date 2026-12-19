@@ -1,8 +1,14 @@
 import { historyStep, initialState, isHistoryState as isState, urlFor, viewFromPath } from './router';
 import type { HistoryState, View } from './router';
+import { showPhoto } from './viewer/viewer';
 
-// Filled in by the viewer (Task 9) and grid (Task 12).
-export const mount: Record<View['kind'], (view: View) => void> = { photo: () => {}, grid: () => {} };
+// grid is filled in by Task 12.
+export const mount: Record<View['kind'], (view: View) => void> = {
+  photo: (view) => {
+    if (view.kind === 'photo') showPhoto(view.slug);
+  },
+  grid: () => {},
+};
 
 const pageView = (): View | null => {
   const el = document.querySelector<HTMLElement>('main[data-view]');
