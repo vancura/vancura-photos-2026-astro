@@ -1,6 +1,6 @@
 .DS_Store
 .superpowers/
-spikes/
+/spikes/
 node_modules
 dist
 .astro

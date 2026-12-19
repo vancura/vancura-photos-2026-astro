@@ -93,7 +93,7 @@ Nothing in this spec needs a server at runtime.
 site/                                (git repo)
   photos/
     2024-lofoten-dawn/               (folder name = slug = URL)
-      hdr.png                        gitignored - Lightroom HDR export, 16-bit PNG (PQ, Rec. 2020)
+      hdr.png                        gitignored - Lightroom HDR export, 16-bit PNG (PQ, Display P3; ICC cicp 12/16/0/1)
       sdr.tif                        gitignored - Lightroom SDR export, 16-bit TIFF, Display P3
       photo.yaml                     in git
     2023-prague-fog/
@@ -156,7 +156,7 @@ fields (`focus`) change (content hash).
 For each photo:
 
 1. Validate the folder and `photo.yaml` (create the YAML if missing, see above).
-2. Decode sources at 16 bits per channel. HDR: PQ-encoded Rec. 2020 PNG. SDR: Display P3 TIFF.
+2. Decode sources at 16 bits per channel. HDR: PQ-encoded Display P3 PNG (reject any other cicp). SDR: Display P3 TIFF.
 3. For each width in the ladder (480, 960, 1600, 2560, 3840; never upscale beyond the source width):
    - Resize both renditions at 16 bits.
    - Quantise the SDR rendition to 8 bits with dithering (this is where banding is prevented).
