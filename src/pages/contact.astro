@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import { CONTACT } from '../lib/contact';
+---
+
+<Base title="Contact - vancura.photos" description="Get in touch with vancura.photos." canonicalPath="/contact">
+  <main class="page">
+    <nav><a href="/photos">Photos</a></nav>
+    <h1>Contact</h1>
+    <p>
+      <a data-mail data-scheme="mail" data-user={CONTACT.user} data-domain={CONTACT.domain} href="/contact">Email (enable JavaScript)</a>
+    </p>
+    <ul>
+      {CONTACT.profiles.map((p) => <li><a href={p.url} rel="me">{p.name}</a></li>)}
+    </ul>
+  </main>
+  <script>
+    document.querySelectorAll<HTMLAnchorElement>('a[data-mail]').forEach((a) => {
+      const address = `${a.dataset['user']}@${a.dataset['domain']}`;
+      a.href = `${a.dataset['scheme']}to:${address}`; // scheme in a data attribute: the minifier would fold a literal
+      a.textContent = address;
+    });
+  </script>
+</Base>

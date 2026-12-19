@@ -1,6 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import type { ZodType } from 'zod';
 import {
@@ -26,7 +25,7 @@ export interface SitePaths {
 }
 
 export function sitePaths(): SitePaths {
-  const root = process.env['SITE_CONTENT_DIR'] ?? fileURLToPath(new URL('../../', import.meta.url));
+  const root = process.env['SITE_CONTENT_DIR'] ?? process.cwd(); // not import.meta.url: bundled into dist/ by astro build
   return { photosDir: join(root, 'photos'), manifestPath: join(root, 'manifest.json'), albumsPath: join(root, 'albums.yaml') };
 }
 

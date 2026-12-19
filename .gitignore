@@ -12,3 +12,5 @@ photos/**/*.tiff
 photos/**/*.jpg
 photos/**/*.jpeg
 /tools/
+/test-results/
+/playwright-report/

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "photos": [
+    {
+      "slug": "harbour-dusk",
+      "width": 3000,
+      "height": 2000,
+      "hdr": false,
+      "thumbhash": "08UBBYB4eHiIh4d/d4eIhXeIUGoI",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/harbour-dusk-480-aaaaaaaa.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/harbour-dusk-960-aaaaaaaa.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/harbour-dusk-1600-aaaaaaaa.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/harbour-dusk-og-aaaaaaaa.jpg",
+      "inputHash": "h"
+    },
+    {
+      "slug": "ridge-pano",
+      "width": 3000,
+      "height": 300,
+      "hdr": false,
+      "thumbhash": "lUkCAYBpeXd+iAd4j3emlgQ=",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/ridge-pano-480-aaaaaaaa.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/ridge-pano-960-aaaaaaaa.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/ridge-pano-1600-aaaaaaaa.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/ridge-pano-og-aaaaaaaa.jpg",
+      "inputHash": "h"
+    },
+    {
+      "slug": "plain-room",
+      "width": 2000,
+      "height": 3000,
+      "hdr": false,
+      "thumbhash": "DwgCBQB3eXiICIiHeHd3lwAAAAAA",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/plain-room-480-aaaaaaaa.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/plain-room-960-aaaaaaaa.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/plain-room-1600-aaaaaaaa.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/plain-room-og-aaaaaaaa.jpg",
+      "inputHash": "h"
+    }
+  ]
+}

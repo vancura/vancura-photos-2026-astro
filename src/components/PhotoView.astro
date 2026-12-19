@@ -1,0 +1,35 @@
+---
+import type { Photo } from '../content/load';
+import { blurbToHtml, cameraLines, formatDate } from '../lib/text';
+import { placeholderUrl, srcset } from '../lib/site';
+
+interface Props {
+  photo: Photo;
+}
+const { photo } = Astro.props;
+const camera = cameraLines(photo);
+const [fx, fy] = photo.focus;
+const sorted = [...photo.sources].sort((a, b) => a.w - b.w);
+const fallback = sorted.at(-1)?.url;
+const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbhash)});` : '';
+---
+
+<main data-view="photo" data-slug={photo.slug}>
+  <img
+    src={fallback}
+    srcset={srcset(photo.sources)}
+    sizes="100vw"
+    alt={photo.alt}
+    width={photo.width}
+    height={photo.height}
+    fetchpriority="high"
+    style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
+  />
+  <header data-panel="title">
+    <h1>{photo.title}</h1>
+    <time datetime={photo.date}>{formatDate(photo.date)}</time>
+    <nav><a href="/photos">Photos</a></nav>
+  </header>
+  {photo.blurb && <div data-panel="blurb" set:html={blurbToHtml(photo.blurb)} />}
+  {camera.length > 0 && <div data-panel="camera">{camera.join('\n')}</div>}
+</main>

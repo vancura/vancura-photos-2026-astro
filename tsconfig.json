@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strictest",
   "compilerOptions": { "types": ["node"] },
-  "include": [".astro/types.d.ts", "src/**/*", "tests/**/*"],
+  "include": [".astro/types.d.ts", "src/**/*", "tests/**/*", "e2e/**/*", "playwright.config.ts"],
   "exclude": ["dist", "spikes"]
 }

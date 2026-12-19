@@ -1,1 +1,24 @@
-<h1>vancura.photos</h1>
+---
+import PhotoView from '../components/PhotoView.astro';
+import Base from '../layouts/Base.astro';
+import { loadPhotos, srcset } from '../lib/site';
+import { describe } from '../lib/text';
+
+const photo = (await loadPhotos())[0];
+---
+
+{
+  photo ? (
+    <Base title={`${photo.title} - vancura.photos`} description={describe(photo)} canonicalPath="/" ogImage={photo.og}>
+      <link slot="head" rel="preload" as="image" imagesrcset={srcset(photo.sources)} imagesizes="100vw" />
+      <PhotoView photo={photo} />
+    </Base>
+  ) : (
+    <Base title="vancura.photos" description="Photography by Vaclav Vancura." canonicalPath="/">
+      <main class="page">
+        <h1>vancura.photos</h1>
+        <p>No photos yet.</p>
+      </main>
+    </Base>
+  )
+}

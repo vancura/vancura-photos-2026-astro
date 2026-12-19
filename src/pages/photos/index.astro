@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import { loadPhotos, placeholderUrl, srcset } from '../../lib/site';
+
+const photos = await loadPhotos();
+---
+
+<Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">
+  <header class="grid-header">
+    <a href="/">vancura.photos</a>
+    <a href="/contact">Contact</a>
+  </header>
+  <main class="grid" data-view="grid">
+    {
+      photos.map((p, i) => (
+        <a
+          href={`/photos/${p.slug}`}
+          style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:#222'}`}
+        >
+          <img
+            srcset={srcset(p.sources.filter((s) => s.w <= 960))}
+            sizes="(min-width: 640px) 33vw, 50vw"
+            alt={p.alt}
+            width={p.width}
+            height={p.height}
+            loading={i < 6 ? 'eager' : 'lazy'}
+          />
+        </a>
+      ))
+    }
+  </main>
+</Base>
