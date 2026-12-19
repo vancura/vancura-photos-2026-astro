@@ -6,7 +6,8 @@ import type { PhotoSource } from './scan';
 
 /** Bump to force a full re-render of every photo. */
 export const PIPELINE_VERSION = 2; // 2: per-photo -L/-K/-k, 1/64 offsets, quality 90
-export const IMAGE_ORIGIN = 'https://img.vancura.photos/';
+/** Overridable (IMAGE_ORIGIN, with trailing slash) only for local previews; production uses the default. */
+export const IMAGE_ORIGIN = process.env['IMAGE_ORIGIN'] ?? 'https://img.vancura.photos/';
 
 export async function inputHash(source: PhotoSource, meta: PhotoMeta): Promise<string> {
   const h = createHash('sha256');

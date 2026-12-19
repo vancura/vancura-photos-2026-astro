@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Manifest } from '../../src/content/schema';
-import { staleNames, toEntry } from '../../scripts/process/manifest';
+import { IMAGE_ORIGIN, staleNames, toEntry } from '../../scripts/process/manifest';
 import { r2Store } from '../../scripts/process/upload';
 
 const entry = (slug: string, names: string[]) => ({
@@ -46,4 +46,8 @@ test('toEntry builds urls and sorts sources by width', () => {
 
 test('missing R2 env names every missing variable', () => {
   expect(() => r2Store({})).toThrow(/R2_ACCOUNT_ID.*R2_ACCESS_KEY_ID.*R2_SECRET_ACCESS_KEY.*R2_BUCKET/s);
+});
+
+test('IMAGE_ORIGIN defaults to the production image host', () => {
+  expect(IMAGE_ORIGIN).toBe('https://img.vancura.photos/');
 });
