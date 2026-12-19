@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 import { ContentError, sitePaths } from '../../src/content/load';
 import { ManifestSchema, PhotoMetaSchema, type Manifest, type ManifestEntry, type PhotoMeta } from '../../src/content/schema';
-import { inputHash, staleNames, toEntry } from './manifest';
+import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, inputHash, staleNames, toEntry } from './manifest';
 import { renderPhoto } from './render';
 import { scanPhotos, type PhotoSource } from './scan';
 import { ensureSidecar } from './sidecar';
@@ -39,6 +39,9 @@ async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
 }
 
 export async function run(opts: RunOptions): Promise<void> {
+  if (opts.store && IMAGE_ORIGIN !== DEFAULT_IMAGE_ORIGIN) {
+    throw new Error(`IMAGE_ORIGIN is set to ${IMAGE_ORIGIN}: a non-default origin needs --no-upload`);
+  }
   const render = opts.render ?? renderPhoto;
   const { sources, errors } = await scanPhotos(opts.photosDir);
   if (errors.length) throw new ContentError(`scan failed:\n${errors.join('\n')}`);

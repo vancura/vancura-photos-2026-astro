@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Manifest } from '../../src/content/schema';
-import { IMAGE_ORIGIN, staleNames, toEntry } from '../../scripts/process/manifest';
+import { DEFAULT_IMAGE_ORIGIN, resolveImageOrigin, staleNames, toEntry } from '../../scripts/process/manifest';
 import { r2Store } from '../../scripts/process/upload';
 
 const entry = (slug: string, names: string[]) => ({
@@ -48,6 +48,21 @@ test('missing R2 env names every missing variable', () => {
   expect(() => r2Store({})).toThrow(/R2_ACCOUNT_ID.*R2_ACCESS_KEY_ID.*R2_SECRET_ACCESS_KEY.*R2_BUCKET/s);
 });
 
-test('IMAGE_ORIGIN defaults to the production image host', () => {
-  expect(IMAGE_ORIGIN).toBe('https://img.vancura.photos/');
+test('image origin defaults to the production host when unset', () => {
+  expect(resolveImageOrigin({})).toBe(DEFAULT_IMAGE_ORIGIN);
+  expect(DEFAULT_IMAGE_ORIGIN).toBe('https://img.vancura.photos/');
+});
+
+test('image origin accepts an http(s) URL with trailing slash', () => {
+  expect(resolveImageOrigin({ IMAGE_ORIGIN: 'http://192.168.1.5:4401/' })).toBe('http://192.168.1.5:4401/');
+});
+
+test.each(['', 'http://192.168.1.5:8080', 'ftp://host/', 'garbage'])('image origin %j is rejected', (v) => {
+  expect(() => resolveImageOrigin({ IMAGE_ORIGIN: v })).toThrow(/IMAGE_ORIGIN/);
+});
+
+test('staleNames is independent of the origin', () => {
+  const lan = m(['a-480-1.jpg']);
+  lan.photos[0]!.sources[0]!.url = 'http://10.0.0.1:4401/a-480-1.jpg';
+  expect(staleNames(lan, m(['a-480-2.jpg']))).toEqual(['a-480-1.jpg']);
 });

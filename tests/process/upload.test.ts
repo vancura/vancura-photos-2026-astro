@@ -137,3 +137,17 @@ test('a render failure names the slug and writes no manifest', async () => {
   await expect(run({ ...o, store: null, render: boom })).rejects.toThrow(/^a: encoder died/);
   await expect(readFile(o.manifestPath)).rejects.toThrow();
 });
+
+test('a non-default image origin with a store is rejected before any upload', async () => {
+  vi.stubEnv('IMAGE_ORIGIN', 'http://192.168.1.5:4401/');
+  vi.resetModules();
+  try {
+    const { run: runLan } = await import('../../scripts/process/index');
+    const o = await setup(['a']);
+    const log: string[] = [];
+    await expect(runLan({ ...o, store: fakeStore(log), render: fakeRender([]) })).rejects.toThrow(/--no-upload/);
+    expect(log).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
