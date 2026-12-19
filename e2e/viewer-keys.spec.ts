@@ -106,3 +106,15 @@ test('the viewer takes over without moving the photo', async ({ page }) => {
   expect(before).toMatchObject({ x: 0, y: 0, width: 800, height: 800 });
   expect(after).toMatchObject({ x: -120, y: 0, width: 1200, height: 800 });
 });
+
+test('only the current slot is exposed to assistive tech', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.keyboard.press('ArrowRight'); // ridge-pano, with both neighbours loaded
+  await expect(page.locator('.viewer-slot img[src]')).toHaveCount(3);
+  await expect(page.locator('.viewer-slot:not([inert])')).toHaveCount(1);
+  // Chrome's own accessibility tree (Playwright's role engine does not model inert).
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  const images = nodes.filter((n) => !n.ignored && n.role?.value === 'image').map((n) => n.name?.value);
+  expect(images).toEqual(['A long mountain ridge under a flat sky']);
+});

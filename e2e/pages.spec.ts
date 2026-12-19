@@ -72,3 +72,10 @@ test('contact mailto is not in the HTML source', async ({ request, page }) => {
   await page.goto('/contact');
   await expect(page.locator('a[data-mail]')).toHaveAttribute('href', `mailto:${email}`);
 });
+
+test('entry photo sizes cover the viewport, and the home preload matches', async ({ page }) => {
+  await page.goto('/');
+  // harbour-dusk is 3000x2000: cover width is max(100vw, 150vh).
+  await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toHaveAttribute('sizes', 'max(100vw, 150.00vh)');
+  await expect(page.locator('link[rel=preload][as=image]')).toHaveAttribute('imagesizes', 'max(100vw, 150.00vh)');
+});

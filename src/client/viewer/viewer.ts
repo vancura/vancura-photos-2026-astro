@@ -104,6 +104,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
       if (slot) assign(slot, i);
     }
     for (const s of free) if (s.index !== null) assign(s, null);
+    for (const s of slots) s.el.inert = s.index !== index; // off-screen neighbours stay out of the a11y tree
     for (const s of slots) s.el.style.transform = `translate3d(${((s.index ?? index) - index) * 100}%, 0, 0)`;
   }
 

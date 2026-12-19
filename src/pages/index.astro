@@ -1,7 +1,7 @@
 ---
 import PhotoView from '../components/PhotoView.astro';
 import Base from '../layouts/Base.astro';
-import { loadPhotos, srcset } from '../lib/site';
+import { coverSizes, loadPhotos, srcset } from '../lib/site';
 import { describe } from '../lib/text';
 
 const photo = (await loadPhotos())[0];
@@ -10,7 +10,7 @@ const photo = (await loadPhotos())[0];
 {
   photo ? (
     <Base title={`${photo.title} - vancura.photos`} description={describe(photo)} canonicalPath="/" ogImage={photo.og}>
-      <link slot="head" rel="preload" as="image" imagesrcset={srcset(photo.sources)} imagesizes="100vw" />
+      <link slot="head" rel="preload" as="image" imagesrcset={srcset(photo.sources)} imagesizes={coverSizes(photo)} />
       <PhotoView photo={photo} />
     </Base>
   ) : (
