@@ -1,0 +1,116 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { parse } from 'yaml';
+import { ContentError, sitePaths } from '../../src/content/load';
+import { ManifestSchema, PhotoMetaSchema, type Manifest, type ManifestEntry, type PhotoMeta } from '../../src/content/schema';
+import { inputHash, staleNames, toEntry } from './manifest';
+import { renderPhoto } from './render';
+import { scanPhotos, type PhotoSource } from './scan';
+import { ensureSidecar } from './sidecar';
+import { assertUltrahdrHealthy } from './ultrahdr';
+import { r2Store, type ObjectStore } from './upload';
+
+export type RunOptions = {
+  photosDir: string;
+  manifestPath: string;
+  outDir: string;
+  store: ObjectStore | null;
+  render?: typeof renderPhoto;
+};
+
+async function readManifest(path: string): Promise<Manifest> {
+  try {
+    return ManifestSchema.parse(JSON.parse(await readFile(path, 'utf8')));
+  } catch (e) {
+    if (e instanceof Error && 'code' in e && e.code === 'ENOENT') return { version: 1, photos: [] };
+    throw new ContentError(`${path}: cannot read manifest (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+  }
+}
+
+async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
+  const file = join(source.dir, 'photo.yaml');
+  try {
+    return PhotoMetaSchema.parse(parse(await readFile(file, 'utf8')));
+  } catch (e) {
+    throw new ContentError(`${source.slug}: invalid ${file} (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+  }
+}
+
+export async function run(opts: RunOptions): Promise<void> {
+  const render = opts.render ?? renderPhoto;
+  const { sources, errors } = await scanPhotos(opts.photosDir);
+  if (errors.length) throw new ContentError(`scan failed:\n${errors.join('\n')}`);
+
+  const prev = await readManifest(opts.manifestPath);
+  const prevBySlug = new Map(prev.photos.map((e) => [e.slug, e]));
+
+  // read every sidecar before any render or upload so a bad one stops the run early
+  const work: { source: PhotoSource; meta: PhotoMeta }[] = [];
+  for (const source of sources) {
+    if ((await ensureSidecar(source)) === 'created') console.log(`${source.slug}: created photo.yaml - fill in title and alt`);
+    work.push({ source, meta: await readMeta(source) });
+  }
+
+  const kept: ManifestEntry[] = [];
+  const todo: { source: PhotoSource; meta: PhotoMeta; hash: string }[] = [];
+  for (const { source, meta } of work) {
+    if (meta.draft) continue;
+    const hash = await inputHash(source, meta);
+    const old = prevBySlug.get(source.slug);
+    if (old?.inputHash === hash) kept.push(old);
+    else todo.push({ source, meta, hash });
+  }
+
+  const fresh: ManifestEntry[] = [];
+  if (todo.length) {
+    await assertUltrahdrHealthy();
+    for (const { source, meta, hash } of todo) {
+      console.log(`${source.slug}: rendering`);
+      try {
+        const rendered = await render(source, meta);
+        const dir = join(opts.outDir, source.slug);
+        await mkdir(dir, { recursive: true });
+        for (const f of rendered.files) {
+          await writeFile(join(dir, f.name), f.bytes);
+          await opts.store?.put(f.name, f.bytes);
+        }
+        fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
+      } catch (e) {
+        throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+      }
+    }
+  }
+
+  const next: Manifest = { version: 1, photos: [...kept, ...fresh].sort((a, b) => a.slug.localeCompare(b.slug)) };
+  await writeFile(opts.manifestPath, `${JSON.stringify(next, null, 2)}\n`);
+  const stale = staleNames(prev, next);
+  if (stale.length) await opts.store?.remove(stale);
+  console.log(`${fresh.length} rendered, ${kept.length} unchanged, ${stale.length} stale files removed`);
+}
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({
+    options: {
+      'no-upload': { type: 'boolean', default: false },
+      photos: { type: 'string' },
+      manifest: { type: 'string' },
+      out: { type: 'string', default: '.out' },
+    },
+  });
+  const paths = sitePaths();
+  await run({
+    photosDir: values.photos ?? paths.photosDir,
+    manifestPath: values.manifest ?? paths.manifestPath,
+    outDir: values.out,
+    store: values['no-upload'] ? null : r2Store(process.env),
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}
