@@ -31,13 +31,13 @@ export function sitePaths(): SitePaths {
 }
 
 async function readParsed<T>(file: string, schema: ZodType<T>, parseText: (text: string) => unknown): Promise<T> {
-  let text: string;
+  let data: unknown;
   try {
-    text = await readFile(file, 'utf8');
+    data = parseText(await readFile(file, 'utf8'));
   } catch (e) {
-    throw new ContentError(`${file}: cannot read (${e instanceof Error ? e.message : String(e)})`);
+    throw new ContentError(`${file}: cannot read or parse (${e instanceof Error ? e.message : String(e)})`, { cause: e });
   }
-  const result = schema.safeParse(parseText(text));
+  const result = schema.safeParse(data);
   if (!result.success) throw new ContentError(`${file}: ${result.error.message}`);
   return result.data;
 }
@@ -47,7 +47,13 @@ export async function loadSite(paths: SitePaths): Promise<{ photos: Photo[]; alb
   const albums = await readParsed(paths.albumsPath, AlbumsSchema, (t) => parse(t) ?? []);
   const entries = new Map(manifest.photos.map((e) => [e.slug, e]));
 
-  const dirs = (await readdir(paths.photosDir, { withFileTypes: true })).filter((d) => d.isDirectory());
+  let dirents;
+  try {
+    dirents = await readdir(paths.photosDir, { withFileTypes: true });
+  } catch (e) {
+    throw new ContentError(`${paths.photosDir}: cannot read photos directory`, { cause: e });
+  }
+  const dirs = dirents.filter((d) => d.isDirectory());
   const photos: Photo[] = [];
   const draftSlugs = new Set<string>();
   for (const dir of dirs) {
