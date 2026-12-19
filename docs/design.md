@@ -1,0 +1,335 @@
+# vancura.photos rebuild - design
+
+Date: 2026-12-19
+Status: approved 2026-12-19
+
+All photos are exported again from Lightroom for this site, as HDR PNG + SDR TIFF pairs (or SDR-only), so no legacy
+input formats need support.
+
+## Intent
+
+Replace the current Framer-hosted vancura.photos with a self-built site that:
+
+- shows photos exactly the way the owner (a designer and photographer) imagines, including HDR,
+- costs close to nothing to run (Cloudflare, where the owner already hosts other sites),
+- is easy to maintain: adding a photo means dropping files in a folder and running one command,
+- removes the gradient banding that Framer's HDR conversion sometimes produces.
+
+The owner accepts that HDR shows only where browsers support it (Chromium, WebKit on macOS/iOS/iPadOS). Firefox and
+SDR displays get a clean SDR rendition that the owner tuned in Lightroom.
+
+## Goals
+
+- Full-screen photo viewer with fill (cover, cropped around a focal point) and fit (letterboxed) modes.
+- Fast, smooth navigation between photos (mouse, touch, keyboard), with preloading.
+- Grid of all photos in a justified layout, lazy-loaded, with ratio-correct placeholders.
+- HDR via gain-map JPEG, with the SDR base built from the owner's own SDR export.
+- Per-photo URLs, working Back button, share previews (Open Graph).
+- Accessible: keyboard, screen readers, reduced motion.
+- Black theme only.
+- Albums ready in the data model from day one (photo can be in several albums, album defines order); album UI in phase 2.
+
+## Non-goals (phase 1)
+
+- Album UI (data model and loader only).
+- Migrating the current Framer site. The new site launches with freshly exported photos; old URLs (`/`, `/berlin`)
+  are not redirected. Traffic today is negligible.
+- Light theme.
+- Pinch-to-zoom into a photo beyond "fit".
+- CMS or browser-based admin. Content is files on disk.
+- Contact form. Contact is a mailto link plus profile links.
+- Server-side or on-request image resizing.
+- Download protection. Noise overlays were considered and rejected (see Approaches).
+
+## Anti-goals (a failure even if it works)
+
+- Source files (`hdr.png`, `sdr.tif`) reachable from the web. Served files are re-encoded, metadata-stripped and capped
+  at 3840 px; for a source that is 3840 px wide or less, the largest served file is at source resolution, and that is
+  accepted (decided while writing this doc).
+- GPS or other location data in any served file.
+- Visible banding in gradients on HDR or SDR displays.
+- Monthly cost that approaches Framer's.
+- Navigation that feels slow: animations blocking rapid keyboard browsing, or spinners between neighbouring photos.
+- Dark panel backgrounds over photos.
+
+## Constraints
+
+- Browser HDR support: Chromium (Chrome 116+) and WebKit (Safari 18+, iOS/iPadOS 18+) render ISO 21496-1 / Ultra HDR
+  gain-map JPEGs. Firefox renders the SDR base only, with no announced date for HDR images.
+- AVIF and JPEG XL are not used for HDR: libvips keeps gain maps only for JPEG output, and JPEG XL is in Chrome only
+  since 155 (October 2026) and not in Firefox.
+- Cloudflare Workers cannot run libvips/libultrahdr. All image processing happens locally on the owner's Mac.
+- iOS Safari kills tabs that use too much image memory. A decoded 6000x4000 image is about 96 MB (more in HDR), and
+  there is no cross-browser API to read device memory (`navigator.deviceMemory` is Chromium-only).
+- Package manager: pnpm. TypeScript strict.
+
+## Approaches considered
+
+### Image pipeline (decided: B)
+
+- **A. One Lightroom gain-map JPEG per photo, resized with libvips `thumbnail`.** Simplest, one export. Rejected as
+  primary: the master is 8-bit and every size is compressed twice, so banding already in the export stays.
+- **B. HDR PNG + SDR TIFF pair per photo; the pipeline builds the gain map per size with libultrahdr.** Picked. Both
+  renditions are resized at 16 bits, quantised once (with dithering), and compressed once. The SDR base is exactly the
+  owner's Lightroom SDR rendition. Cost: two exports per photo (two Lightroom export presets in one pass) and more
+  pipeline code.
+- **C. Lightroom AVIF/JXL gain-map master.** No source banding, but no tooling keeps gain maps through resizing for
+  these formats. Rejected as the most fragile.
+
+### Noise overlay (rejected)
+
+A blue-noise tile over the photo (CSS blend mode) to mask banding and block right-click saving. Rejected: blend modes
+over HDR content risk forcing SDR compositing or clipping highlights, and it only hides banding that approach B removes
+at the source.
+
+### Site framework (decided: Astro)
+
+Static Astro site (the owner has written many Astro sites by hand), with the viewer and grid as client-side TypeScript.
+Nothing in this spec needs a server at runtime.
+
+## Content layout
+
+```
+site/                                (git repo)
+  photos/
+    2024-lofoten-dawn/               (folder name = slug = URL)
+      hdr.png                        gitignored - Lightroom HDR export, 16-bit PNG (PQ, Rec. 2020)
+      sdr.tif                        gitignored - Lightroom SDR export, 16-bit TIFF, Display P3
+      photo.yaml                     in git
+    2023-prague-fog/
+      sdr.tif                        gitignored - SDR-only photo (e.g. from Capture One)
+      photo.yaml
+  albums.yaml                        in git (phase 1: may be empty)
+  manifest.json                      in git, generated by the pipeline
+  src/                               Astro site
+  scripts/process/                   local image pipeline
+```
+
+`.gitignore` excludes `photos/**/*.png`, `photos/**/*.tif`, `photos/**/*.tiff`, `photos/**/*.jpg`,
+`photos/**/*.jpeg`, plus the local output directory. Originals never leave the owner's disk; backing them up is the
+owner's job.
+
+A photo folder is valid with either `hdr.png` + `sdr.tif` (HDR photo) or `sdr.tif` alone (SDR photo). Anything else is
+a pipeline error that names the folder. (SDR-only photos may also arrive as a JPEG; the pipeline accepts `sdr.jpg` as
+an SDR-only source.)
+
+### photo.yaml
+
+```yaml
+title: Dawn over Reine
+date: 2024-03-02           # photo date, shown top left; also the default sort key
+alt: Snow-covered peaks reflected in a still fjord at dawn
+blurb: |                   # optional, shown bottom left; Markdown allowed (inline only)
+  Shot from the bridge at 6 am ...
+focus: [0.62, 0.40]        # focal point, fractions of width/height; default [0.5, 0.5]
+camera: Fujifilm GFX100 II # all camera fields optional; shown bottom right when present
+lens: GF 45mm F2.8 R WR
+shutter: 1/250
+aperture: 5.6
+iso: 100
+exposure_comp: -0.7
+draft: false               # true = skipped by the pipeline and the build: no page, no images, no URL
+```
+
+- On first run for a folder with no `photo.yaml`, the pipeline creates one, pre-filled from the source file's EXIF
+  (camera fields and date only) with `title` set to the slug and `alt` empty. After that the YAML is the owner's and is
+  never overwritten. The YAML always wins over EXIF.
+- Schema-validated (zod) at pipeline time and at site build. `alt` must be non-empty for a photo to be published; an
+  empty `alt` fails the build with the folder name.
+
+### albums.yaml (phase 1: data only)
+
+```yaml
+- slug: lofoten
+  title: Lofoten
+  cover: 2024-lofoten-dawn
+  photos: [2024-lofoten-dawn, 2024-lofoten-hamnoy]   # order inside the album
+```
+
+A photo can appear in any number of albums. The "all photos" order is by `date`, newest first.
+
+## Image pipeline (local, `pnpm run process`)
+
+Runs on the owner's Mac. Incremental: a photo is reprocessed only when a source file or its processing-relevant YAML
+fields (`focus`) change (content hash).
+
+For each photo:
+
+1. Validate the folder and `photo.yaml` (create the YAML if missing, see above).
+2. Decode sources at 16 bits per channel. HDR: PQ-encoded Rec. 2020 PNG. SDR: Display P3 TIFF.
+3. For each width in the ladder (480, 960, 1600, 2560, 3840; never upscale beyond the source width):
+   - Resize both renditions at 16 bits.
+   - Quantise the SDR rendition to 8 bits with dithering (this is where banding is prevented).
+   - HDR photos: encode with libultrahdr (API-1: raw HDR intent + raw SDR intent), gain map at full resolution,
+     SDR base tagged Display P3. SDR photos: plain JPEG, Display P3 ICC.
+   - No EXIF, XMP or GPS in the output. Only the ICC profile and gain-map metadata.
+   - Filename includes a content hash: `<slug>-<w>-<hash>.jpg`.
+4. Generate one Open Graph image: 1200x630 SDR JPEG, cropped around `focus`.
+5. Compute a thumbhash from the SDR rendition.
+6. Upload new files to R2 (S3-compatible API); delete files no longer referenced by the manifest.
+7. Write `manifest.json`.
+
+Tools: Node script (TypeScript, pnpm), sharp for decoding, resizing, colour conversion and thumbhash input; libultrahdr
+(its `ultrahdr_app` CLI or a binding) for gain-map encoding. JPEG quality starts at 90 for base and gain map and is
+tuned against a test set of the owner's most banding-prone photos.
+
+### manifest.json (per photo)
+
+```json
+{
+  "slug": "2024-lofoten-dawn",
+  "width": 8192, "height": 5464,
+  "hdr": true,
+  "thumbhash": "base64...",
+  "sources": [{ "w": 480, "url": "https://img.vancura.photos/2024-lofoten-dawn-480-ab12cd.jpg" }],
+  "og": "https://img.vancura.photos/2024-lofoten-dawn-og-ab12cd.jpg"
+}
+```
+
+Metadata from `photo.yaml` is not copied into the manifest; the site build reads both and joins them by slug.
+
+## Hosting
+
+- Site: static Astro build on Cloudflare (Pages or Workers static assets). The build reads only YAML and
+  `manifest.json`, so it is small and fast.
+- DNS for vancura.photos is already on Cloudflare.
+- Images: public R2 bucket on a custom domain (proposal: `img.vancura.photos`), `Cache-Control: public,
+  max-age=31536000, immutable` (safe because filenames are content-hashed). R2 has free egress.
+- Expected size: ~300 photos x 5 widths x ~1 MB average, about 1.5-3 GB, within R2's free storage tier (verify current
+  limits).
+
+## Routes
+
+| URL | Shows |
+|---|---|
+| `/` | Viewer, starting at the newest photo (by `date`, drafts excluded) |
+| `/photos` | Grid of all photos (album strip on top in phase 2) |
+| `/photos/<slug>` | Viewer at that photo |
+| `/contact` | Contact page |
+| `/rss.xml` | RSS feed |
+| `/sitemap-index.xml` | Sitemap (`@astrojs/sitemap`) |
+| `/albums/<slug>` and `/albums/<slug>/<photo>` | Phase 2 |
+
+The viewer and grid run in one client-side app on top of static pages, so moving between photos and the grid updates
+the URL with the History API without a page load. Every URL also works as a direct entry (pre-rendered HTML with the
+right image, title, Open Graph tags).
+
+Back button behaviour: moving between photos replaces the history entry (Back does not step through every photo seen);
+opening the grid from a photo, or a photo from the grid, pushes an entry.
+
+## Viewer
+
+### Display
+
+- Fill mode (default): `object-fit: cover`, `object-position` from `focus`.
+- Fit mode: `object-fit: contain` on black.
+- Toggle between them in 300 ms, animated with transforms (FLIP), not by animating `object-fit`.
+- `prefers-reduced-motion: reduce`: every animation in the site becomes instant.
+
+### Input
+
+| Action | Mouse | Touch | Keyboard |
+|---|---|---|---|
+| Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
+| Toggle fill / fit | Click the centre | Tap the centre | Space or F |
+| Open grid | Grid button in the panel | Swipe down | Esc |
+| Toggle info panels | - | Swipe up (show) / tap the panel area (hide) | I |
+
+- Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`,
+  jumps instantly (no animation), and cancels the in-flight load of photos being skipped.
+- The viewer sets `touch-action: none` and `overscroll-behavior: none` so browser pull-to-refresh and toolbars don't
+  take the gestures.
+- Mouse cursor shows the edge zones (e.g. a left/right arrow cursor) so they are discoverable.
+
+### Loading and memory
+
+- Image size chosen with `srcset`/`sizes` for the current viewport and devicePixelRatio, capped at 3840 px.
+- Exactly three slots are decoded: previous, current, next. Load the next photo in the direction of travel first, then
+  the one behind. Photos further away have their `src` removed.
+- `img.decode()` completes before a slot is revealed or slid in. If the user navigates faster than decoding, show the
+  thumbhash placeholder (scaled to the right ratio), never a spinner.
+- Homepage photo: `<link rel="preload" as="image" imagesrcset=...>` plus an inline thumbhash placeholder for LCP.
+
+### Info panels
+
+- Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML.
+- No backgrounds. Text is white with a subtle shadow. On HDR displays the text is drawn brighter than SDR white by
+  clipping a tiny all-white HDR gain-map image to the text (`background-clip: text`); this is a spike, with plain
+  white + shadow as the fallback.
+- Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
+
+## Grid
+
+- Justified layout computed with Flickr's `justified-layout` package from the stored ratios; target row height around
+  240 px desktop / 160 px phone (tunable). Recomputed on resize.
+- Every tile renders immediately as a placeholder of the right size (thumbhash, or grey if missing). Images load lazily
+  (`loading="lazy"`, `srcset` picking 480 or 960 by tile size and DPR). Virtualise rows if the grid grows past a few
+  hundred photos.
+- Dimming: tiles are slightly darker until hovered or focused.
+  - HDR displays (`@media (dynamic-range: high)`): non-active tiles use `dynamic-range-limit: standard` plus the dim;
+    the active tile goes to `no-limit` with a cross-fade. Spike: check `dynamic-range-limit` support and whether it
+    transitions; fallback is the SDR behaviour.
+  - SDR displays: active tile goes from dimmed to normal brightness.
+  - Touch-only devices (`@media (hover: none)`): no dimming at all.
+- Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
+  order; Up/Down move to the tile in the adjacent row whose horizontal centre is nearest. Enter opens the photo.
+- Opening a photo from the grid and returning animate with same-document View Transitions (shared element from tile to
+  full screen). A brightness change at the end of the transition on HDR displays is accepted.
+- Returning to the grid restores the scroll position and focuses the tile of the photo just viewed.
+
+## RSS and sitemap
+
+- RSS 2.0 feed at `/rss.xml` via `@astrojs/rss`, linked from every page with `<link rel="alternate">`.
+- One item per published photo, newest first: title, `date` as `pubDate`, link to `/photos/<slug>`, and a description
+  containing the 1600 px JPEG (`<img>` with `alt`) followed by the blurb. Readers without HDR support show the SDR
+  base.
+- Sitemap lists `/`, `/photos`, every photo page and `/contact`.
+- Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
+  description (photo title, then the blurb's first sentence).
+- The owner verifies the site in Google Search Console with a DNS TXT record on Cloudflare (no code) and submits the
+  sitemap there.
+
+## Contact
+
+Minimal black page: a mailto link (assembled by script to keep it away from scrapers) and links to the owner's
+profiles. Reachable from the grid header.
+
+## Accessibility
+
+- `alt` required per photo.
+- Photo changes in the viewer are announced through an `aria-live="polite"` region (title).
+- Focus moves into the viewer when it opens and back to the originating tile when it closes.
+- All functions reachable by keyboard; touch gestures have a visible equivalent (edge zones, grid button).
+- Reduced motion respected everywhere.
+
+## Testing and checks
+
+- Unit tests (Vitest) for pure logic: YAML schema, manifest generation, rapid-navigation rule, preload slot choice,
+  grid Up/Down nearest-tile choice, history push/replace rules.
+- Playwright end-to-end for the critical flows: direct entry to a photo URL, navigate by keyboard, open grid with Esc,
+  open a photo from the grid, Back button.
+- Lighthouse (mobile) on `/`, `/photos` and one photo page; target performance score 90+ and LCP under 2.5 s on the
+  Lighthouse mobile profile.
+- Manual HDR check on real hardware (MacBook Pro / iPhone, Chrome and Safari), plus Firefox for the SDR path.
+- Pipeline check: a fixture photo pair, asserting outputs have a gain map, Display P3 ICC, no EXIF/GPS, correct widths.
+
+## Spikes before committing to the design details
+
+1. HDR text via `background-clip: text` with an HDR white image (Chrome, Safari).
+2. `dynamic-range-limit` support and transitions (Chrome, Safari).
+3. libultrahdr API-1 from 16-bit sources at each width: confirm gain map, P3 base, no banding on the test set.
+4. Lightroom export: confirm the HDR PNG's transfer function and primaries, and that the SDR TIFF uses the Basic
+   panel's SDR Rendition settings.
+
+HDR brightness reference for tuning (decided while writing this doc): the photo as Lightroom shows it in HDR on the
+owner's HDR Mac display, compared side by side in Chrome and Safari on the same display. libultrahdr's target peak
+brightness and maximum gain-map boost are set to match Lightroom's own gain-map JPEG export of the same photo, not
+libultrahdr's PQ defaults.
+
+## Left to the builder
+
+- Exact animation easing and snap thresholds for swipes.
+- How the client app is structured inside Astro (one island vs. plain script), and routing implementation.
+- Exact JPEG quality and dithering method, within the banding goal.
+- Thumbhash library choice, R2 upload tool, virtualisation threshold.
+- Visual design of the grid header, grid button and contact page (owner reviews).
