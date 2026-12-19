@@ -1,0 +1,48 @@
+import { historyStep, urlFor, viewFromPath } from './router';
+import type { HistoryState, View } from './router';
+
+// Filled in by the viewer (Task 9) and grid (Task 12).
+export const mount: Record<View['kind'], (view: View) => void> = { photo: () => {}, grid: () => {} };
+
+const isState = (s: unknown): s is HistoryState => typeof s === 'object' && s !== null && 'view' in s && 'openedFromGrid' in s;
+
+const pageView = (): View | null => {
+  const el = document.querySelector<HTMLElement>('main[data-view]');
+  if (el?.dataset['view'] === 'grid') return { kind: 'grid' };
+  const slug = el?.dataset['slug'];
+  return slug ? { kind: 'photo', slug } : null;
+};
+
+let current: HistoryState | null = null;
+
+function show(state: HistoryState): void {
+  current = state;
+  mount[state.view.kind](state.view);
+}
+
+export async function navigate(to: View, _opts: { transition?: boolean } = {}): Promise<void> {
+  const step = historyStep(current, to);
+  if (step === 'back') return history.back(); // popstate renders it
+  const state: HistoryState = {
+    view: to,
+    openedFromGrid: current?.view.kind === 'grid' && to.kind === 'photo' ? true : step === 'replace' && (current?.openedFromGrid ?? false),
+  };
+  history[step === 'push' ? 'pushState' : 'replaceState'](state, '', urlFor(to));
+  show(state);
+}
+
+window.addEventListener('popstate', (e) => {
+  const view = isState(e.state) ? e.state.view : viewFromPath(location.pathname);
+  if (!view) return;
+  const page = pageView();
+  // Target markup is not on this page yet (until Tasks 9/12 render it): load it.
+  if (page?.kind !== view.kind) return location.assign(location.href);
+  show(isState(e.state) ? e.state : { view, openedFromGrid: false });
+});
+
+const initial = pageView();
+if (initial) {
+  const state: HistoryState = { view: initial, openedFromGrid: false };
+  history.replaceState(state, ''); // tag the entry so Back to it (even at "/") knows its view
+  show(state);
+}
