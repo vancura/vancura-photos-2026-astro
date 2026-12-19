@@ -1,0 +1,4 @@
+- slug: trip
+  title: Trip
+  cover: a-photo
+  photos: [a-photo, c-draft]
