@@ -11,10 +11,12 @@ Cloudflare R2 bucket served from `img.vancura.photos`.
    - `sdr.tif` - the same photo as a 16-bit TIFF in Display P3 (the SDR look as you tuned it).
    - A photo without HDR needs only `sdr.tif` (or `sdr.jpg`).
    The details and the reasons are in `docs/spikes/pipeline.md`.
-3. Run `pnpm run process`. The first run writes `photos/<slug>/photo.yaml` with defaults read from the EXIF data. Edit
-   it: `title`, `alt` (required, describes the photo for screen readers), and optionally `blurb`, `date`, `focus`.
-   Set `draft: true` to keep a photo off the site.
-4. Run `pnpm run process` again to render and upload it, then commit `photos/<slug>/photo.yaml` and `manifest.json`.
+3. Run `pnpm run process --no-upload`. This needs no R2 settings. It writes `photos/<slug>/photo.yaml` with defaults
+   read from the EXIF data (and renders into `.out/`, with its own `.out/manifest.json`, not the committed one).
+4. Edit `photo.yaml`: `title`, `alt` (required, describes the photo for screen readers), and optionally `blurb`,
+   `date`, `focus`. Set `draft: true` to keep a photo off the site.
+5. Run `pnpm run process` (needs the `.env` variables below). It renders, uploads to R2 and updates the committed
+   `manifest.json`. Commit `photos/<slug>/photo.yaml` and `manifest.json`, then run `pnpm run deploy`.
    The source images (`.png`, `.tif`, `.jpg`) are gitignored and never uploaded.
 
 ## Tools needed once per machine
