@@ -62,6 +62,22 @@ pnpm run build      # static site into dist/
 pnpm run favicons   # regenerate favicon.ico and apple-touch-icon.png from public/favicon.svg
 ```
 
+### Continuous integration
+
+`.github/workflows/test.yml` runs `check`, `test` and `test:e2e` on GitHub Actions on every push to `main` and on every
+pull request. A push to another branch with no open pull request does not run it. It uses `macos-latest` so the encoder
+tests run against a real `ultrahdr_app`, built by `scripts/build-ultrahdr.sh` and cached until that script or its
+patches change. Only the esbuild and workerd install scripts are allowed to run (`pnpm-workspace.yaml`); pnpm 12 fails
+the install if another dependency asks for one.
+
+Work goes straight to `main`; pull requests are not required, and `main` has no branch protection on purpose. A red run
+after a push blocks nothing - it only marks the commit and sends an email. Use a branch and a pull request when you want
+the tests green before a change lands: encoder settings (which also mean bumping `PIPELINE_VERSION`), the viewer's drag
+and navigation code, and dependency upgrades.
+
+Deploys are separate: `pnpm run deploy` runs locally and never looks at CI. Check that the latest run is green first
+(`gh run list --limit 1`, or the Actions tab on GitHub).
+
 ## Deploy
 
 ```
