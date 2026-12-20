@@ -62,7 +62,12 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focus
       const a = tiles[i];
       const img = imgs[i];
       if (!a || !img) return;
-      Object.assign(a.style, { top: `${b.top}px`, left: `${b.left}px`, width: `${b.width}px`, height: `${b.height}px` });
+      Object.assign(a.style, {
+        top: `${b.top}px`,
+        left: `${b.left}px`,
+        width: `${b.width}px`,
+        height: `${b.height}px`,
+      });
       img.sizes = `${Math.ceil(b.width)}px`; // srcset picks the source for the tile's real width
     });
   }
@@ -91,7 +96,8 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focus
 
   // Enter on a focused tile arrives here as a click too. Modified clicks keep the browser's new-tab behaviour.
   function onClick(e: MouseEvent): void {
-    const slug = e.target instanceof Element ? e.target.closest<HTMLElement>('a[data-slug]')?.dataset['slug'] : undefined;
+    const slug =
+      e.target instanceof Element ? e.target.closest<HTMLElement>('a[data-slug]')?.dataset['slug'] : undefined;
     if (!slug || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
     void navigate({ kind: 'photo', slug }, { transition: true });

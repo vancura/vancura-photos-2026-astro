@@ -1,18 +1,18 @@
 /* Info panels: no background, white text with a shadow; positions never overlap down to 320 px wide. */
-[data-view='photo'] [data-panel] {
+[data-view="photo"] [data-panel] {
   margin: 0;
   padding: 1rem;
   color: #fff;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
   pointer-events: auto;
 }
-[data-view='photo'][data-panels='hidden'] [data-panel='blurb'],
-[data-view='photo'][data-panels='hidden'] [data-panel='camera'] {
+[data-view="photo"][data-panels="hidden"] [data-panel="blurb"],
+[data-view="photo"][data-panels="hidden"] [data-panel="camera"] {
   visibility: hidden;
 }
 /* Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped (as .sr-only);
    the link shows itself when a keyboard user focuses it. */
-[data-view='photo'][data-panels='hidden'] [data-panel='title'] {
+[data-view="photo"][data-panels="hidden"] [data-panel="title"] {
   width: 1px;
   height: 1px;
   padding: 0;
@@ -20,29 +20,29 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-[data-view='photo'][data-panels='hidden'] [data-panel='title']:has(a:focus-visible) {
+[data-view="photo"][data-panels="hidden"] [data-panel="title"]:has(a:focus-visible) {
   width: auto;
   height: auto;
   padding: 1rem;
   overflow: visible;
   clip-path: none;
 }
-[data-panel='title'] {
+[data-panel="title"] {
   position: absolute;
   top: 0;
   left: 0;
   max-width: 40rem;
   box-sizing: border-box;
 }
-[data-panel='title'] h1 {
+[data-panel="title"] h1 {
   display: grid; /* both spans share one cell: the shadow layer sits behind the text */
   margin: 0;
   font-size: 1.25rem;
 }
-[data-panel='title'] h1 > span {
+[data-panel="title"] h1 > span {
   grid-area: 1 / 1;
 }
-[data-panel='title'] h1 > [aria-hidden] {
+[data-panel="title"] h1 > [aria-hidden] {
   display: none;
 }
 .grid-button {
@@ -60,14 +60,14 @@
   justify-content: space-between;
   pointer-events: none; /* only the panels take input, the photo stays tappable around them */
 }
-[data-panel='blurb'] {
+[data-panel="blurb"] {
   max-width: 40rem;
   max-height: min(30vh, 12rem);
   overflow-y: auto;
   touch-action: pan-y; /* the viewer root is touch-action: none; a long blurb must still scroll */
   overscroll-behavior: contain;
 }
-[data-panel='camera'] {
+[data-panel="camera"] {
   margin-left: auto;
   text-align: right;
   white-space: pre-wrap;
@@ -81,10 +81,10 @@
 
 /* HDR text (docs/spikes/browser.md): the photo-white image clipped to the glyphs, shadow on a layer behind. */
 @media (dynamic-range: high) {
-  [data-panel='title'] h1 > span {
+  [data-panel="title"] h1 > span {
     padding: 0.15em 0 0.25em; /* the clip box must cover descenders */
   }
-  [data-panel='title'] h1 > [aria-hidden] {
+  [data-panel="title"] h1 > [aria-hidden] {
     display: block;
     color: transparent;
     text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);

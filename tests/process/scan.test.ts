@@ -20,7 +20,9 @@ async function makePhotos(layout: Record<string, string[]>): Promise<string> {
 }
 
 test('ignores Finder and Lightroom leftovers', async () => {
-  const dir = await makePhotos({ 'a-photo': ['hdr.png', 'sdr.tif', '.DS_Store', 'sdr.tif.xmp', 'Icon\r', 'photo.yaml'] });
+  const dir = await makePhotos({
+    'a-photo': ['hdr.png', 'sdr.tif', '.DS_Store', 'sdr.tif.xmp', 'Icon\r', 'photo.yaml'],
+  });
   const { sources, errors } = await scanPhotos(dir);
   expect(errors).toEqual([]);
   expect(sources).toMatchObject([{ slug: 'a-photo', kind: 'hdr' }]);
@@ -44,7 +46,7 @@ test('sdr.tif plus sdr.jpg, unknown files and bad slugs are errors', async () =>
   const dir = await makePhotos({
     both: ['sdr.tif', 'sdr.jpg'],
     unknown: ['sdr.tif', 'extra.png'],
-    'Bad_Slug': ['sdr.tif'],
+    Bad_Slug: ['sdr.tif'],
     empty: [],
   });
   const { sources, errors } = await scanPhotos(dir);

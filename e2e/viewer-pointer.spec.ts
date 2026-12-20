@@ -27,10 +27,13 @@ const box = (page: Page) =>
 const settled = (page: Page) => page.waitForFunction(() => document.getAnimations().length === 0);
 const mode = (page: Page) => page.locator('main[data-view=photo]').getAttribute('data-mode');
 const cursorAt = (page: Page, x: number, y: number) =>
-  page.evaluate(([px, py]) => {
-    const el = document.elementFromPoint(px ?? 0, py ?? 0);
-    return el ? getComputedStyle(el).cursor : null;
-  }, [x, y]);
+  page.evaluate(
+    ([px, py]) => {
+      const el = document.elementFromPoint(px ?? 0, py ?? 0);
+      return el ? getComputedStyle(el).cursor : null;
+    },
+    [x, y],
+  );
 
 test('click centre toggles fit and back', async ({ page }) => {
   await open(page, 'harbour-dusk');
@@ -151,7 +154,9 @@ test.describe('touch', () => {
   test('touch swipe up asks for the panels', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await page.evaluate(() => {
-      document.querySelector('main')?.addEventListener('viewer:show-panels', () => document.body.setAttribute('data-shown', ''));
+      document
+        .querySelector('main')
+        ?.addEventListener('viewer:show-panels', () => document.body.setAttribute('data-shown', ''));
     });
     await swipe(page, [W / 2, H * 0.8], [W / 2, H * 0.3]);
     await expect(page.locator('body[data-shown]')).toBeAttached();

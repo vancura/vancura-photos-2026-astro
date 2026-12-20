@@ -71,11 +71,19 @@ export async function removeFixtures(): Promise<void> {
   await Promise.all(made.splice(0).map((d) => rm(d, { recursive: true, force: true })));
 }
 
-export async function fixtureHdrPair(w: number, h: number, cicp?: readonly number[]): Promise<Extract<PhotoSource, { kind: 'hdr' }>> {
+export async function fixtureHdrPair(
+  w: number,
+  h: number,
+  cicp?: readonly number[],
+): Promise<Extract<PhotoSource, { kind: 'hdr' }>> {
   const dir = await makeDir();
   const png = await raw16(w, h, 0.8).toColourspace('rgb16').png({ compressionLevel: 1 }).toBuffer();
   await writeFile(join(dir, 'hdr.png'), pngWithIcc(png, await p3PqIcc(cicp)));
-  await raw16(w, h, 0.6).toColourspace('rgb16').withIccProfile('p3').tiff({ compression: 'deflate' }).toFile(join(dir, 'sdr.tif'));
+  await raw16(w, h, 0.6)
+    .toColourspace('rgb16')
+    .withIccProfile('p3')
+    .tiff({ compression: 'deflate' })
+    .toFile(join(dir, 'sdr.tif'));
   return { slug: 'fixture', dir, kind: 'hdr', hdr: join(dir, 'hdr.png'), sdr: join(dir, 'sdr.tif') };
 }
 
@@ -87,10 +95,21 @@ export async function fixtureSdrJpgWithGps(
   const dir = await makeDir();
   const jpg = await raw16(w, h, 0.6)
     .toColourspace('srgb')
-    .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '50/1 5/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '14/1 25/1 0/1' } })
+    .withExif({
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '50/1 5/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '14/1 25/1 0/1' },
+    })
     .jpeg({ quality: 95 })
     .toBuffer();
-  const icc = profile === 'p3' ? await displayP3() : (await sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } }).withIccProfile('srgb').jpeg().toBuffer().then((b) => sharp(b).metadata())).icc;
+  const icc =
+    profile === 'p3'
+      ? await displayP3()
+      : (
+          await sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } })
+            .withIccProfile('srgb')
+            .jpeg()
+            .toBuffer()
+            .then((b) => sharp(b).metadata())
+        ).icc;
   await writeFile(join(dir, 'sdr.jpg'), profile === 'none' || !icc ? jpg : attachIcc(jpg, icc));
   return { slug: 'fixture', dir, kind: 'sdr', sdr: join(dir, 'sdr.jpg') };
 }

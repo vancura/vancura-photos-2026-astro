@@ -6,7 +6,16 @@ export type ExifDefaults = Partial<
   Pick<PhotoMeta, 'date' | 'camera' | 'lens' | 'shutter' | 'aperture' | 'iso' | 'exposure_comp'>
 >;
 
-const pick = ['Make', 'Model', 'LensModel', 'ExposureTime', 'FNumber', 'ISO', 'ExposureCompensation', 'DateTimeOriginal'];
+const pick = [
+  'Make',
+  'Model',
+  'LensModel',
+  'ExposureTime',
+  'FNumber',
+  'ISO',
+  'ExposureCompensation',
+  'DateTimeOriginal',
+];
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -32,8 +41,12 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   const model = str(t.Model);
   const time = num(t.ExposureTime);
   const d: unknown = t.DateTimeOriginal;
-  const date = d instanceof Date && !Number.isNaN(d.getTime()) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : undefined;
-  const camera = model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
+  const date =
+    d instanceof Date && !Number.isNaN(d.getTime())
+      ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+      : undefined;
+  const camera =
+    model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
   const lens = str(t.LensModel);
   const shutter = time === undefined || time <= 0 ? undefined : time < 1 ? `1/${Math.round(1 / time)}` : String(time);
   const aperture = num(t.FNumber);

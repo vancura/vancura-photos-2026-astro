@@ -28,7 +28,9 @@ export function blurbToHtml(blurb: string): string {
 }
 
 function plain(tokens: Token[]): string {
-  return tokens.map((t) => ('tokens' in t && t.tokens ? plain(t.tokens) : 'text' in t ? String(t.text) : t.raw)).join('');
+  return tokens
+    .map((t) => ('tokens' in t && t.tokens ? plain(t.tokens) : 'text' in t ? String(t.text) : t.raw))
+    .join('');
 }
 
 export function describe(p: Photo): string {

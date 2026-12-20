@@ -76,7 +76,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   let anim: Animation | null = null;
   let mode: 'fill' | 'fit' = 'fill';
   let fitting = false;
-  let drag: { id: number; x: number; y: number; t: number; type: 'mouse' | 'touch' | 'pen'; offset: number } | null = null;
+  let drag: { id: number; x: number; y: number; t: number; type: 'mouse' | 'touch' | 'pen'; offset: number } | null =
+    null;
 
   const rectFor = (index: number, m: 'fill' | 'fit'): Rect => {
     const p = photo(index);
@@ -85,7 +86,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
   function layout(slot: Slot): Rect | null {
     if (slot.index === null) return null;
-    slot.frame.getAnimations().forEach((a) => a.cancel()); // a running fit toggle gives way to the new geometry
+    for (const a of slot.frame.getAnimations()) a.cancel(); // a running fit toggle gives way to the new geometry
     const r = rectFor(slot.index, mode);
     setRect(slot.frame, r);
     return r;
@@ -111,7 +112,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     slot.frame.append(img);
     if (adopted) {
       // the static page's image, already loaded and shown, unless it failed to load
-      if (adopted.complete && adopted.naturalWidth === 0) fail(slot, adopted, adopted.currentSrc, new Error('the entry image did not load'));
+      if (adopted.complete && adopted.naturalWidth === 0)
+        fail(slot, adopted, adopted.currentSrc, new Error('the entry image did not load'));
       return;
     }
     img.alt = p.alt;
@@ -252,7 +254,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   function updateCursor(x: number): void {
     const { prev, next } = neighbours(current, photos.length);
     const zone = zoneAt(x / root.clientWidth);
-    track.style.cursor = zone === 'left' && prev !== null ? 'w-resize' : zone === 'right' && next !== null ? 'e-resize' : '';
+    track.style.cursor =
+      zone === 'left' && prev !== null ? 'w-resize' : zone === 'right' && next !== null ? 'e-resize' : '';
   }
 
   function onPointerDown(e: PointerEvent): void {
@@ -323,7 +326,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   root.prepend(track);
   root.append(live);
   // The static page's image, unless it shows another photo (or was dropped by an earlier viewer).
-  assign(first, current, root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null);
+  assign(
+    first,
+    current,
+    root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null,
+  );
   render(current, 1);
   showInfo(current); // a root made by app.ts starts with empty panels
   root.dataset['mode'] = mode;
@@ -366,7 +373,9 @@ async function start(slug: string): Promise<{ handle: ViewerHandle; photos: Clie
   if (!root) throw new Error('viewer: no photo markup on this page');
   // Once the entry image has decoded, so /photos.json never competes with it (LCP); a failed one must not block the viewer.
   const entry = root.querySelector<HTMLImageElement>(':scope > img');
-  await entry?.decode().catch((e: unknown) => console.error('viewer: the entry image did not load, mounting anyway', e));
+  await entry
+    ?.decode()
+    .catch((e: unknown) => console.error('viewer: the entry image did not load, mounting anyway', e));
   const photos = await loadPhotos();
   if (!photos.some((p) => p.slug === slug)) throw new Error(`viewer: ${slug} is not in /photos.json`);
   return { handle: mountViewer(root, photos, slug), photos };

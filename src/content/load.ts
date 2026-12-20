@@ -26,7 +26,11 @@ export interface SitePaths {
 
 export function sitePaths(): SitePaths {
   const root = process.env['SITE_CONTENT_DIR'] ?? process.cwd(); // not import.meta.url: bundled into dist/ by astro build
-  return { photosDir: join(root, 'photos'), manifestPath: join(root, 'manifest.json'), albumsPath: join(root, 'albums.yaml') };
+  return {
+    photosDir: join(root, 'photos'),
+    manifestPath: join(root, 'manifest.json'),
+    albumsPath: join(root, 'albums.yaml'),
+  };
 }
 
 async function readParsed<T>(file: string, schema: ZodType<T>, parseText: (text: string) => unknown): Promise<T> {
@@ -34,7 +38,9 @@ async function readParsed<T>(file: string, schema: ZodType<T>, parseText: (text:
   try {
     data = parseText(await readFile(file, 'utf8'));
   } catch (e) {
-    throw new ContentError(`${file}: cannot read or parse (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+    throw new ContentError(`${file}: cannot read or parse (${e instanceof Error ? e.message : String(e)})`, {
+      cause: e,
+    });
   }
   const result = schema.safeParse(data);
   if (!result.success) throw new ContentError(`${file}: ${result.error.message}`);
@@ -58,7 +64,9 @@ export async function loadSite(paths: SitePaths): Promise<{ photos: Photo[]; alb
   for (const dir of dirs) {
     const slug = dir.name;
     if (!SLUG_RE.test(slug)) throw new ContentError(`photos/${slug}: folder name must match ${SLUG_RE}`);
-    const { draft, ...meta } = await readParsed(join(paths.photosDir, slug, 'photo.yaml'), PhotoMetaSchema, (t) => parse(t));
+    const { draft, ...meta } = await readParsed(join(paths.photosDir, slug, 'photo.yaml'), PhotoMetaSchema, (t) =>
+      parse(t),
+    );
     if (draft) {
       draftSlugs.add(slug);
       continue;

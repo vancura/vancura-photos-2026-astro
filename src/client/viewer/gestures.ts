@@ -6,9 +6,7 @@ export const EDGE_FRACTION = 0.2;
 
 export type Zone = 'left' | 'centre' | 'right';
 export type Intent =
-  | { kind: 'tap'; zone: Zone }
-  | { kind: 'swipe'; dir: 'left' | 'right' | 'up' | 'down' }
-  | { kind: 'none' };
+  { kind: 'tap'; zone: Zone } | { kind: 'swipe'; dir: 'left' | 'right' | 'up' | 'down' } | { kind: 'none' };
 
 /** Which tap zone a horizontal position (0 = left edge, 1 = right edge) falls in. */
 export const zoneAt = (fraction: number): Zone =>

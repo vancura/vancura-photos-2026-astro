@@ -4,7 +4,8 @@ import { loadPhotos, pickSource, placeholderUrl, srcset } from '../../lib/site';
 
 const photos = await loadPhotos();
 // Before the client lays the grid out (and without JS), a tile is about ratio x row height wide, as in the flex CSS.
-const sizes = (r: number) => `(min-width: 640px) min(100vw, ${Math.round(r * 240)}px), min(100vw, ${Math.round(r * 160)}px)`;
+const sizes = (r: number) =>
+  `(min-width: 640px) min(100vw, ${Math.round(r * 240)}px), min(100vw, ${Math.round(r * 160)}px)`;
 ---
 
 <Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">

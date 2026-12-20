@@ -117,7 +117,8 @@ test('hidden panels keep the title heading and a focusable grid link', async ({ 
   const link = page.getByRole('link', { name: 'All photos' });
   await expect(link).toHaveCount(1);
   expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
-  for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press('Tab');
   await expect(link).toBeFocused();
   expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeGreaterThan(10);
   await page.keyboard.press('i');

@@ -33,7 +33,10 @@ export function readIccColorants(icc: Buffer | undefined): number[] | undefined 
     const sig = icc.toString('latin1', at, at + 4);
     const off = icc.readUInt32BE(at + 4);
     if (!['rXYZ', 'gXYZ', 'bXYZ'].includes(sig) || off + 20 > icc.length) continue;
-    found.set(sig, [8, 12, 16].map((d) => icc.readInt32BE(off + d) / 65536));
+    found.set(
+      sig,
+      [8, 12, 16].map((d) => icc.readInt32BE(off + d) / 65536),
+    );
   }
   const all = ['rXYZ', 'gXYZ', 'bXYZ'].flatMap((k) => found.get(k) ?? []);
   return all.length === 9 ? all : undefined;

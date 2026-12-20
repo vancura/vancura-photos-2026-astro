@@ -28,9 +28,15 @@ test('a missing ultrahdr_app fails fast and points at the build script', async (
   const saved = process.env['ULTRAHDR_APP'];
   process.env['ULTRAHDR_APP'] = '/nonexistent/ultrahdr_app';
   try {
-    await expect(encodeGainMap({ hdr: Buffer.alloc(4), sdr: new Uint8Array(4), width: 1, height: 1, scaling: { peak: 10000, kmin: 0.25 } })).rejects.toThrow(
-      /build-ultrahdr\.sh/,
-    );
+    await expect(
+      encodeGainMap({
+        hdr: Buffer.alloc(4),
+        sdr: new Uint8Array(4),
+        width: 1,
+        height: 1,
+        scaling: { peak: 10000, kmin: 0.25 },
+      }),
+    ).rejects.toThrow(/build-ultrahdr\.sh/);
   } finally {
     if (saved === undefined) delete process.env['ULTRAHDR_APP'];
     else process.env['ULTRAHDR_APP'] = saved;
@@ -94,7 +100,11 @@ test('og crop follows the focus point', async () => {
   const rgb = new Uint8Array(w * h * 3);
   for (let i = 0; i < w * h; i++) rgb.fill(Math.round(((i % w) / w) * 255), i * 3, i * 3 + 3); // horizontal ramp
   const firstPixel = async (fx: number) =>
-    (await sharp(await renderOg(rgb, w, h, [fx, 0.5])).raw().toBuffer())[0] ?? 0;
+    (
+      await sharp(await renderOg(rgb, w, h, [fx, 0.5]))
+        .raw()
+        .toBuffer()
+    )[0] ?? 0;
   expect(await firstPixel(1)).toBeGreaterThan((await firstPixel(0)) + 10);
 });
 
@@ -110,11 +120,14 @@ test('fixtures are really 16 bit', async () => {
   expect((await sharp(s.sdr).metadata()).depth).toBe('ushort');
 });
 
-test.each(['none', 'srgb'] as const)('an sdr.jpg that is %s instead of Display P3 is rejected, naming slug and file', async (profile) => {
-  const source = await fixtureSdrJpgWithGps(600, 400, profile);
-  await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
-  await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture: sdr\.jpg.*Display P3/);
-});
+test.each(['none', 'srgb'] as const)(
+  'an sdr.jpg that is %s instead of Display P3 is rejected, naming slug and file',
+  async (profile) => {
+    const source = await fixtureSdrJpgWithGps(600, 400, profile);
+    await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
+    await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture: sdr\.jpg.*Display P3/);
+  },
+);
 
 test('an sdr.jpg with an EXIF orientation is rendered upright', async () => {
   const source = await fixtureSdrJpgWithGps(1800, 1200);

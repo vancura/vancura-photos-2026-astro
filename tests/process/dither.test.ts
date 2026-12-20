@@ -18,7 +18,10 @@ test('dithering is deterministic per seed', () => {
 });
 
 test('dithering stays within 0..255 at the extremes', () => {
-  const out = quantize16To8(Uint16Array.from({ length: 1000 }, (_, i) => (i % 2 ? 65535 : 0)), 3);
+  const out = quantize16To8(
+    Uint16Array.from({ length: 1000 }, (_, i) => (i % 2 ? 65535 : 0)),
+    3,
+  );
   expect(Math.min(...out)).toBeGreaterThanOrEqual(0);
   expect(Math.max(...out)).toBeLessThanOrEqual(255);
   expect(out[0]).toBeLessThanOrEqual(1);

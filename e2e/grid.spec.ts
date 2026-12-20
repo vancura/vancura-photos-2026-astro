@@ -12,7 +12,8 @@ test.beforeEach(async ({ page }) => {
 
 // At 1280 px the fixture lays out as three rows: harbour-dusk, ridge-pano, plain-room.
 const tiles = (page: Page) => page.locator('[data-layout=justified] > a');
-const focusedSlug = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset['slug']);
+const focusedSlug = (page: Page) =>
+  page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset['slug']);
 // A property on window survives only while the document does: proves a navigation stayed in place.
 const mark = (page: Page) => page.evaluate(() => Object.assign(window, { sameDocument: true }));
 const sameDocument = (page: Page) => page.evaluate(() => 'sameDocument' in window);
@@ -115,7 +116,8 @@ test('opening and closing a photo animate the shared photo, except under reduced
       return t;
     };
   });
-  const counts = () => page.evaluate(() => (window as unknown as { counts: { started: number; shared: number } }).counts);
+  const counts = () =>
+    page.evaluate(() => (window as unknown as { counts: { started: number; shared: number } }).counts);
   await openGrid(page);
   await tiles(page).first().click();
   await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
@@ -125,11 +127,11 @@ test('opening and closing a photo animate the shared photo, except under reduced
   await expect.poll(counts).toEqual({ started: 2, shared: 2 });
   await page.waitForFunction(() => document.getAnimations().length === 0);
   // The name is only lent to the tile for the transition.
-  expect(await tiles(page).locator('img').evaluateAll((imgs) => imgs.map((i) => getComputedStyle(i).viewTransitionName))).toEqual([
-    'none',
-    'none',
-    'none',
-  ]);
+  expect(
+    await tiles(page)
+      .locator('img')
+      .evaluateAll((imgs) => imgs.map((i) => getComputedStyle(i).viewTransitionName)),
+  ).toEqual(['none', 'none', 'none']);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await tiles(page).first().click();
@@ -171,7 +173,10 @@ for (const [width, height] of [
     await page.waitForTimeout(100);
     const result = await page.evaluate(() => {
       const { shift } = window as unknown as { shift: { sum: number; firstImg: Element | null } };
-      return { sum: shift.sum, same: shift.firstImg !== null && shift.firstImg === document.querySelector('[data-layout=justified] > a img') };
+      return {
+        sum: shift.sum,
+        same: shift.firstImg !== null && shift.firstImg === document.querySelector('[data-layout=justified] > a img'),
+      };
     });
     expect(result.same).toBe(true);
     expect(result.sum).toBeLessThan(0.1);
@@ -196,7 +201,10 @@ test('only one main landmark is exposed, in either view', async ({ page }) => {
 
 test('inactive tiles are dimmed by an overlay, not a filter, until hovered', async ({ page }) => {
   await openGrid(page);
-  const overlay = () => tiles(page).first().evaluate((a) => getComputedStyle(a, '::after').opacity);
+  const overlay = () =>
+    tiles(page)
+      .first()
+      .evaluate((a) => getComputedStyle(a, '::after').opacity);
   expect(Number(await overlay())).toBeGreaterThan(0);
   await tiles(page).first().hover();
   await expect.poll(overlay).toBe('0');

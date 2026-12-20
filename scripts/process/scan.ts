@@ -11,7 +11,9 @@ const ignored = (n: string) => n.startsWith('.') || n.endsWith('.xmp') || n === 
 export async function scanPhotos(photosDir: string): Promise<{ sources: PhotoSource[]; errors: string[] }> {
   const sources: PhotoSource[] = [];
   const errors: string[] = [];
-  const entries = (await readdir(photosDir, { withFileTypes: true })).filter((e) => e.isDirectory() && !ignored(e.name));
+  const entries = (await readdir(photosDir, { withFileTypes: true })).filter(
+    (e) => e.isDirectory() && !ignored(e.name),
+  );
   for (const { name: slug } of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (!SLUG_RE.test(slug)) {
       errors.push(`${slug}: folder name is not a valid slug (lowercase letters, digits, hyphens)`);

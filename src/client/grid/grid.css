@@ -12,11 +12,11 @@
 }
 
 /* Client layout: absolutely positioned tiles from layoutGrid (the static page keeps the flex grid). */
-.grid[data-layout='justified'] {
+.grid[data-layout="justified"] {
   display: block;
   position: relative;
 }
-.grid[data-layout='justified'] > a {
+.grid[data-layout="justified"] > a {
   position: absolute;
 }
 .grid > a {
@@ -32,7 +32,7 @@
 /* Dimming: never a CSS filter on these images (Chromium mis-renders gain-map HDR under one). Touch-only: none. */
 @media (hover: hover) and (not (dynamic-range: high)) {
   .grid > a::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     background: #000;

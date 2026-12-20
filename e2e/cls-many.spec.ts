@@ -6,7 +6,9 @@ test.use({ baseURL: 'http://localhost:4398' });
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://img.vancura.photos/**', async (route) => {
-    const body = await sharp({ create: { width: 48, height: 32, channels: 3, background: '#668' } }).jpeg().toBuffer();
+    const body = await sharp({ create: { width: 48, height: 32, channels: 3, background: '#668' } })
+      .jpeg()
+      .toBuffer();
     return route.fulfill({ contentType: 'image/jpeg', body });
   });
 });

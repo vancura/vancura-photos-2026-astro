@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 import { ContentError, sitePaths } from '../../src/content/load';
-import { ManifestSchema, PhotoMetaSchema, type Manifest, type ManifestEntry, type PhotoMeta } from '../../src/content/schema';
+import {
+  ManifestSchema,
+  PhotoMetaSchema,
+  type Manifest,
+  type ManifestEntry,
+  type PhotoMeta,
+} from '../../src/content/schema';
 import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, inputHash, toEntry } from './manifest';
 import { renderPhoto } from './render';
 import { scanPhotos, type PhotoSource } from './scan';
@@ -25,7 +31,9 @@ async function readManifest(path: string): Promise<Manifest> {
     return ManifestSchema.parse(JSON.parse(await readFile(path, 'utf8')));
   } catch (e) {
     if (e instanceof Error && 'code' in e && e.code === 'ENOENT') return { version: 1, photos: [] };
-    throw new ContentError(`${path}: cannot read manifest (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+    throw new ContentError(`${path}: cannot read manifest (${e instanceof Error ? e.message : String(e)})`, {
+      cause: e,
+    });
   }
 }
 
@@ -34,7 +42,9 @@ async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
   try {
     return PhotoMetaSchema.parse(parse(await readFile(file, 'utf8')));
   } catch (e) {
-    throw new ContentError(`${source.slug}: invalid ${file} (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+    throw new ContentError(`${source.slug}: invalid ${file} (${e instanceof Error ? e.message : String(e)})`, {
+      cause: e,
+    });
   }
 }
 
@@ -52,7 +62,8 @@ export async function run(opts: RunOptions): Promise<void> {
   // read every sidecar before any render or upload so a bad one stops the run early
   const work: { source: PhotoSource; meta: PhotoMeta }[] = [];
   for (const source of sources) {
-    if ((await ensureSidecar(source)) === 'created') console.log(`${source.slug}: created photo.yaml - fill in title and alt`);
+    if ((await ensureSidecar(source)) === 'created')
+      console.log(`${source.slug}: created photo.yaml - fill in title and alt`);
     work.push({ source, meta: await readMeta(source) });
   }
 

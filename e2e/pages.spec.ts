@@ -29,7 +29,10 @@ test('direct photo URL renders title, date, camera line', async ({ page }) => {
   await expect(page.getByText('1/250 s   f/5.6   ISO 100   -0.7 EV')).toBeVisible();
   await expect(page.locator('em', { hasText: 'east pier' })).toBeVisible();
   await expect(page.locator('main script')).toHaveCount(0);
-  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://vancura.photos/photos/harbour-dusk');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    'https://vancura.photos/photos/harbour-dusk',
+  );
 });
 
 test('photo without blurb or camera data has no empty panels', async ({ page }) => {
@@ -76,7 +79,10 @@ test('contact mailto is not in the HTML source', async ({ request, page }) => {
 test('entry photo sizes cover the viewport, and the home preload matches', async ({ page }) => {
   await page.goto('/');
   // harbour-dusk is 3000x2000: cover width is max(100vw, 150vh).
-  await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toHaveAttribute('sizes', 'max(100vw, 150.00vh)');
+  await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toHaveAttribute(
+    'sizes',
+    'max(100vw, 150.00vh)',
+  );
   await expect(page.locator('link[rel=preload][as=image]')).toHaveAttribute('imagesizes', 'max(100vw, 150.00vh)');
 });
 

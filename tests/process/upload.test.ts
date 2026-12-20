@@ -31,14 +31,16 @@ async function addPhoto(photosDir: string, slug: string, extra = '') {
   await writeFile(join(photosDir, slug, 'photo.yaml'), `title: ${slug}\ndate: 2024-03-02\nalt: x\n${extra}`);
 }
 
-const fakeRender = (calls: string[]): typeof renderPhoto => async (source) => {
-  calls.push(source.slug);
-  const files = [
-    { name: `${source.slug}-480-aaaaaaaa.jpg`, width: 480 as const, bytes: Buffer.from('480') },
-    { name: `${source.slug}-og-bbbbbbbb.jpg`, width: 'og' as const, bytes: Buffer.from('og') },
-  ];
-  return { files, width: 480, height: 320, thumbhash: 'th' };
-};
+const fakeRender =
+  (calls: string[]): typeof renderPhoto =>
+  async (source) => {
+    calls.push(source.slug);
+    const files = [
+      { name: `${source.slug}-480-aaaaaaaa.jpg`, width: 480 as const, bytes: Buffer.from('480') },
+      { name: `${source.slug}-og-bbbbbbbb.jpg`, width: 'og' as const, bytes: Buffer.from('og') },
+    ];
+    return { files, width: 480, height: 320, thumbhash: 'th' };
+  };
 
 function fakeStore(log: string[], manifestPath?: string): ObjectStore & { removed: string[] } {
   const removed: string[] = [];
@@ -48,7 +50,11 @@ function fakeStore(log: string[], manifestPath?: string): ObjectStore & { remove
       log.push(`put ${name}`);
     },
     async remove(names) {
-      log.push(manifestPath ? `remove (manifest has ${JSON.parse(await readFile(manifestPath, 'utf8')).photos.length})` : 'remove');
+      log.push(
+        manifestPath
+          ? `remove (manifest has ${JSON.parse(await readFile(manifestPath, 'utf8')).photos.length})`
+          : 'remove',
+      );
       removed.push(...names);
     },
   };
@@ -76,7 +82,13 @@ test('changed focus re-renders and the old files stay in the store', async () =>
   // new render output with different file names
   const render2: typeof renderPhoto = async (source) => {
     const r = await fakeRender([])(source, {} as never);
-    return { ...r, files: r.files.map((f) => ({ ...f, name: f.name.replace('aaaaaaaa', 'cccccccc').replace('bbbbbbbb', 'dddddddd') })) };
+    return {
+      ...r,
+      files: r.files.map((f) => ({
+        ...f,
+        name: f.name.replace('aaaaaaaa', 'cccccccc').replace('bbbbbbbb', 'dddddddd'),
+      })),
+    };
   };
   await writeFile(join(o.photosDir, 'a', 'photo.yaml'), 'title: a\ndate: 2024-03-02\nalt: x\nfocus: [0.2, 0.2]\n');
   log.length = 0;
@@ -156,7 +168,9 @@ test('a real run refuses a non-draft photo with empty alt before rendering or up
   await writeFile(join(o.photosDir, 'b', 'photo.yaml'), 'title: b\ndate: 2024-03-02\nalt: "  "\n');
   const log: string[] = [];
   const calls: string[] = [];
-  await expect(run({ ...o, store: fakeStore(log), render: fakeRender(calls) })).rejects.toThrow(/^b: alt text is empty/);
+  await expect(run({ ...o, store: fakeStore(log), render: fakeRender(calls) })).rejects.toThrow(
+    /^b: alt text is empty/,
+  );
   expect(log).toEqual([]);
   expect(calls).toEqual([]);
 });

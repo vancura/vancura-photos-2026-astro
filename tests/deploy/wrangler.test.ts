@@ -18,6 +18,9 @@ test('hashed build assets are cached for a year', () => {
 });
 
 test('old Framer pages redirect to the grid, with and without a trailing slash', () => {
-  const redirects = readFileSync(fileURLToPath(new URL('../../public/_redirects', import.meta.url)), 'utf8').split('\n');
-  for (const from of ['/berlin', '/berlin/', '/shining-people', '/shining-people/']) expect(redirects).toContain(`${from} /photos 301`);
+  const redirects = readFileSync(fileURLToPath(new URL('../../public/_redirects', import.meta.url)), 'utf8').split(
+    '\n',
+  );
+  for (const from of ['/berlin', '/berlin/', '/shining-people', '/shining-people/'])
+    expect(redirects).toContain(`${from} /photos 301`);
 });

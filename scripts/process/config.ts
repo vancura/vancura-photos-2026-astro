@@ -7,16 +7,28 @@ export const THUMBHASH_BOX = 100;
 
 /** Fixed ultrahdr_app flags; `-L`, `-K`, `-k` come per photo from scaling.ts, `-w`, `-h`, `-p`, `-y` and `-z` per call. */
 export const ULTRAHDR_FLAGS = [
-  '-m', '0',
-  '-a', '5', // HDR raw: RGBA1010102
-  '-b', '3', // SDR raw: RGBA8888
-  '-C', '1', // HDR gamut: Display P3
-  '-c', '1', // SDR gamut: Display P3
-  '-t', '2', // HDR transfer: PQ
-  '-R', '1', // full range
-  '-s', '1', // full-resolution gain map
-  '-M', '1', // multi-channel gain map
-  '-D', '1', // best-quality preset
-  '-q', String(JPEG_QUALITY),
-  '-Q', String(GAINMAP_QUALITY),
+  '-m',
+  '0',
+  '-a',
+  '5', // HDR raw: RGBA1010102
+  '-b',
+  '3', // SDR raw: RGBA8888
+  '-C',
+  '1', // HDR gamut: Display P3
+  '-c',
+  '1', // SDR gamut: Display P3
+  '-t',
+  '2', // HDR transfer: PQ
+  '-R',
+  '1', // full range
+  '-s',
+  '1', // full-resolution gain map
+  '-M',
+  '1', // multi-channel gain map
+  '-D',
+  '1', // best-quality preset
+  '-q',
+  String(JPEG_QUALITY),
+  '-Q',
+  String(GAINMAP_QUALITY),
 ] as const;

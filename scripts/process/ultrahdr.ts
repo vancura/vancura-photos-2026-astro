@@ -8,7 +8,8 @@ import sharp from 'sharp';
 import { encoderFlags, type GainMapScaling } from './scaling';
 
 const run = promisify(execFile);
-const HINT = 'run scripts/build-ultrahdr.sh (or set ULTRAHDR_APP to a patched ultrahdr_app, see docs/spikes/pipeline.md)';
+const HINT =
+  'run scripts/build-ultrahdr.sh (or set ULTRAHDR_APP to a patched ultrahdr_app, see docs/spikes/pipeline.md)';
 
 async function binary(): Promise<string> {
   const bin =
@@ -32,15 +33,24 @@ export async function encodeGainMap(input: {
   const bin = await binary();
   const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
   try {
-    const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [string, string, string];
+    const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [
+      string,
+      string,
+      string,
+    ];
     await Promise.all([writeFile(hdrPath, input.hdr), writeFile(sdrPath, input.sdr)]);
     const args = [
       ...encoderFlags(input.scaling),
-      '-p', hdrPath,
-      '-y', sdrPath,
-      '-w', String(input.width),
-      '-h', String(input.height),
-      '-z', outPath,
+      '-p',
+      hdrPath,
+      '-y',
+      sdrPath,
+      '-w',
+      String(input.width),
+      '-h',
+      String(input.height),
+      '-z',
+      outPath,
     ];
     try {
       await run(bin, args, { maxBuffer: 64 * 1024 * 1024 });
@@ -73,10 +83,14 @@ export async function assertUltrahdrHealthy(): Promise<void> {
   const { data } = await sharp(jpg).keepIccProfile().raw().toBuffer({ resolveWithObject: true });
   const red = data[0] ?? 0;
   if (red < 250) {
-    throw new Error(`ultrahdr_app self-test failed: P3 red decoded as ${red}, expected >= 250 (colour bug in stock v2.0.2): ${HINT}`);
+    throw new Error(
+      `ultrahdr_app self-test failed: P3 red decoded as ${red}, expected >= 250 (colour bug in stock v2.0.2): ${HINT}`,
+    );
   }
   const offset = Number(/hdrgm:OffsetSDR="([^"]+)"/.exec(jpg.toString('latin1'))?.[1]);
   if (!(Math.abs(offset - OFFSET_1_64) < 1e-6)) {
-    throw new Error(`ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`);
+    throw new Error(
+      `ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`,
+    );
   }
 }

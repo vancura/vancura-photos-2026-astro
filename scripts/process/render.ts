@@ -70,7 +70,9 @@ async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<
   const { icc } = await sharp(source.hdr).metadata();
   const cicp = readIccCicp(icc)?.join(',');
   if (cicp !== '12,16,0,1') {
-    throw new ContentError(`${source.slug}: hdr.png must be Display P3 + PQ, full range (cICP 12,16,0,1); found ${cicp ?? 'no cICP tag'}`);
+    throw new ContentError(
+      `${source.slug}: hdr.png must be Display P3 + PQ, full range (cICP 12,16,0,1); found ${cicp ?? 'no cICP tag'}`,
+    );
   }
 }
 
@@ -87,14 +89,23 @@ const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
  * -L / -K / -k for one photo, shared by every width so all of them scale the gain map alike. PEAK is the PNG's own
  * content peak (else measured at full resolution); KMIN comes from the inputs the encoder gets at the largest rung.
  */
-export async function gainMapScaling(source: Extract<PhotoSource, { kind: 'hdr' }>, srcWidth: number, top: number): Promise<GainMapScaling> {
+export async function gainMapScaling(
+  source: Extract<PhotoSource, { kind: 'hdr' }>,
+  srcWidth: number,
+  top: number,
+): Promise<GainMapScaling> {
   try {
-    const peak = await resolvePeak(peakFromXmp(await readFile(source.hdr)), async () => measurePeakNits((await read16(source.hdr, srcWidth)).rgb16));
+    const peak = await resolvePeak(peakFromXmp(await readFile(source.hdr)), async () =>
+      measurePeakNits((await read16(source.hdr, srcWidth)).rgb16),
+    );
     const [hdr, sdr] = await Promise.all([read16(source.hdr, top), read16(source.sdr, top)]);
     const rgba = toRgba(quantize16To8(sdr.rgb16, top), sdr.width * sdr.height);
     return { peak, kmin: minBoost(ratioQuantile(packHdrRaw(hdr.rgb16, hdr.width, hdr.height), rgba)) };
   } catch (e) {
-    throw new ContentError(`${source.slug}: cannot derive gain-map scaling (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+    throw new ContentError(
+      `${source.slug}: cannot derive gain-map scaling (${e instanceof Error ? e.message : String(e)})`,
+      { cause: e },
+    );
   }
 }
 
@@ -109,7 +120,9 @@ export async function renderPhoto(
   if (source.kind === 'hdr') {
     const hm = await orientedSize(source.hdr);
     if (hm.width !== srcWidth || hm.height !== srcHeight) {
-      throw new ContentError(`${source.slug}: hdr.png is ${hm.width}x${hm.height} but the sdr file is ${srcWidth}x${srcHeight}`);
+      throw new ContentError(
+        `${source.slug}: hdr.png is ${hm.width}x${hm.height} but the sdr file is ${srcWidth}x${srcHeight}`,
+      );
     }
   }
 
@@ -125,7 +138,8 @@ export async function renderPhoto(
     let jpeg: Buffer;
     if (source.kind === 'hdr' && scaling) {
       const hdr = await read16(source.hdr, w);
-      if (hdr.width !== sdr.width || hdr.height !== sdr.height) throw new Error(`${source.slug}: size mismatch at ${w}`);
+      if (hdr.width !== sdr.width || hdr.height !== sdr.height)
+        throw new Error(`${source.slug}: size mismatch at ${w}`);
       jpeg = await encodeGainMap({
         hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height),
         sdr: toRgba(sdr8, sdr.width * sdr.height),

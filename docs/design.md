@@ -1,7 +1,6 @@
 # vancura.photos rebuild - design
 
-Date: 2026-12-19
-Status: approved 2026-12-19
+Date: 2026-12-19 Status: approved 2026-12-19
 
 All photos are exported again from Lightroom for this site, as HDR PNG + SDR TIFF pairs (or SDR-only), so no legacy
 input formats need support.
@@ -15,8 +14,8 @@ Replace the current Framer-hosted vancura.photos with a self-built site that:
 - is easy to maintain: adding a photo means dropping files in a folder and running one command,
 - removes the gradient banding that Framer's HDR conversion sometimes produces.
 
-The owner accepts that HDR shows only where browsers support it (Chromium, WebKit on macOS/iOS/iPadOS). Firefox and
-SDR displays get a clean SDR rendition that the owner tuned in Lightroom.
+The owner accepts that HDR shows only where browsers support it (Chromium, WebKit on macOS/iOS/iPadOS). Firefox and SDR
+displays get a clean SDR rendition that the owner tuned in Lightroom.
 
 ## Goals
 
@@ -27,13 +26,14 @@ SDR displays get a clean SDR rendition that the owner tuned in Lightroom.
 - Per-photo URLs, working Back button, share previews (Open Graph).
 - Accessible: keyboard, screen readers, reduced motion.
 - Black theme only.
-- Albums ready in the data model from day one (photo can be in several albums, album defines order); album UI in phase 2.
+- Albums ready in the data model from day one (photo can be in several albums, album defines order); album UI in
+  phase 2.
 
 ## Non-goals (phase 1)
 
 - Album UI (data model and loader only).
-- Migrating the current Framer site. The new site launches with freshly exported photos; old URLs (`/`, `/berlin`)
-  are not redirected. Traffic today is negligible.
+- Migrating the current Framer site. The new site launches with freshly exported photos; old URLs (`/`, `/berlin`) are
+  not redirected. Traffic today is negligible.
 - Light theme.
 - Pinch-to-zoom into a photo beyond "fit".
 - CMS or browser-based admin. Content is files on disk.
@@ -105,30 +105,29 @@ site/                                (git repo)
   scripts/process/                   local image pipeline
 ```
 
-`.gitignore` excludes `photos/**/*.png`, `photos/**/*.tif`, `photos/**/*.tiff`, `photos/**/*.jpg`,
-`photos/**/*.jpeg`, plus the local output directory. Originals never leave the owner's disk; backing them up is the
-owner's job.
+`.gitignore` excludes `photos/**/*.png`, `photos/**/*.tif`, `photos/**/*.tiff`, `photos/**/*.jpg`, `photos/**/*.jpeg`,
+plus the local output directory. Originals never leave the owner's disk; backing them up is the owner's job.
 
-A photo folder is valid with either `hdr.png` + `sdr.tif` (HDR photo) or `sdr.tif` alone (SDR photo). Anything else is
-a pipeline error that names the folder. (SDR-only photos may also arrive as a JPEG; the pipeline accepts `sdr.jpg` as
-an SDR-only source.)
+A photo folder is valid with either `hdr.png` + `sdr.tif` (HDR photo) or `sdr.tif` alone (SDR photo). Anything else is a
+pipeline error that names the folder. (SDR-only photos may also arrive as a JPEG; the pipeline accepts `sdr.jpg` as an
+SDR-only source.)
 
 ### photo.yaml
 
 ```yaml
 title: Dawn over Reine
-date: 2024-03-02           # photo date, shown top left; also the default sort key
+date: 2024-03-02 # photo date, shown top left; also the default sort key
 alt: Snow-covered peaks reflected in a still fjord at dawn
-blurb: |                   # optional, shown bottom left; Markdown allowed (inline only)
+blurb: | # optional, shown bottom left; Markdown allowed (inline only)
   Shot from the bridge at 6 am ...
-focus: [0.62, 0.40]        # focal point, fractions of width/height; default [0.5, 0.5]
+focus: [0.62, 0.40] # focal point, fractions of width/height; default [0.5, 0.5]
 camera: Fujifilm GFX100 II # all camera fields optional; shown bottom right when present
 lens: GF 45mm F2.8 R WR
 shutter: 1/250
 aperture: 5.6
 iso: 100
 exposure_comp: -0.7
-draft: false               # true = skipped by the pipeline and the build: no page, no images, no URL
+draft: false # true = skipped by the pipeline and the build: no page, no images, no URL
 ```
 
 - On first run for a folder with no `photo.yaml`, the pipeline creates one, pre-filled from the source file's EXIF
@@ -143,7 +142,7 @@ draft: false               # true = skipped by the pipeline and the build: no pa
 - slug: lofoten
   title: Lofoten
   cover: 2024-lofoten-dawn
-  photos: [2024-lofoten-dawn, 2024-lofoten-hamnoy]   # order inside the album
+  photos: [2024-lofoten-dawn, 2024-lofoten-hamnoy] # order inside the album
 ```
 
 A photo can appear in any number of albums. The "all photos" order is by `date`, newest first.
@@ -160,8 +159,8 @@ For each photo:
 3. For each width in the ladder (480, 960, 1600, 2560, 3840; never upscale beyond the source width):
    - Resize both renditions at 16 bits.
    - Quantise the SDR rendition to 8 bits with dithering (this is where banding is prevented).
-   - HDR photos: encode with libultrahdr (API-1: raw HDR intent + raw SDR intent), gain map at full resolution,
-     SDR base tagged Display P3. SDR photos: plain JPEG, Display P3 ICC.
+   - HDR photos: encode with libultrahdr (API-1: raw HDR intent + raw SDR intent), gain map at full resolution, SDR base
+     tagged Display P3. SDR photos: plain JPEG, Display P3 ICC.
    - No EXIF, XMP or GPS in the output. Only the ICC profile and gain-map metadata.
    - Filename includes a content hash: `<slug>-<w>-<hash>.jpg`.
 4. Generate one Open Graph image: 1200x630 SDR JPEG, cropped around `focus`.
@@ -178,7 +177,8 @@ tuned against a test set of the owner's most banding-prone photos.
 ```json
 {
   "slug": "2024-lofoten-dawn",
-  "width": 8192, "height": 5464,
+  "width": 8192,
+  "height": 5464,
   "hdr": true,
   "thumbhash": "base64...",
   "sources": [{ "w": 480, "url": "https://img.vancura.photos/2024-lofoten-dawn-480-ab12cd.jpg" }],
@@ -193,26 +193,26 @@ Metadata from `photo.yaml` is not copied into the manifest; the site build reads
 - Site: static Astro build on Cloudflare (Pages or Workers static assets). The build reads only YAML and
   `manifest.json`, so it is small and fast.
 - DNS for vancura.photos is already on Cloudflare.
-- Images: public R2 bucket on a custom domain (proposal: `img.vancura.photos`), `Cache-Control: public,
-  max-age=31536000, immutable` (safe because filenames are content-hashed). R2 has free egress.
+- Images: public R2 bucket on a custom domain (proposal: `img.vancura.photos`),
+  `Cache-Control: public, max-age=31536000, immutable` (safe because filenames are content-hashed). R2 has free egress.
 - Expected size: ~300 photos x 5 widths x ~1 MB average, about 1.5-3 GB, within R2's free storage tier (verify current
   limits).
 
 ## Routes
 
-| URL | Shows |
-|---|---|
-| `/` | Viewer, starting at the newest photo (by `date`, drafts excluded) |
-| `/photos` | Grid of all photos (album strip on top in phase 2) |
-| `/photos/<slug>` | Viewer at that photo |
-| `/contact` | Contact page |
-| `/rss.xml` | RSS feed |
-| `/sitemap-index.xml` | Sitemap (`@astrojs/sitemap`) |
-| `/albums/<slug>` and `/albums/<slug>/<photo>` | Phase 2 |
+| URL                                           | Shows                                                             |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| `/`                                           | Viewer, starting at the newest photo (by `date`, drafts excluded) |
+| `/photos`                                     | Grid of all photos (album strip on top in phase 2)                |
+| `/photos/<slug>`                              | Viewer at that photo                                              |
+| `/contact`                                    | Contact page                                                      |
+| `/rss.xml`                                    | RSS feed                                                          |
+| `/sitemap-index.xml`                          | Sitemap (`@astrojs/sitemap`)                                      |
+| `/albums/<slug>` and `/albums/<slug>/<photo>` | Phase 2                                                           |
 
-The viewer and grid run in one client-side app on top of static pages, so moving between photos and the grid updates
-the URL with the History API without a page load. Every URL also works as a direct entry (pre-rendered HTML with the
-right image, title, Open Graph tags).
+The viewer and grid run in one client-side app on top of static pages, so moving between photos and the grid updates the
+URL with the History API without a page load. Every URL also works as a direct entry (pre-rendered HTML with the right
+image, title, Open Graph tags).
 
 Back button behaviour: moving between photos replaces the history entry (Back does not step through every photo seen);
 opening the grid from a photo, or a photo from the grid, pushes an entry.
@@ -228,15 +228,15 @@ opening the grid from a photo, or a photo from the grid, pushes an entry.
 
 ### Input
 
-| Action | Mouse | Touch | Keyboard |
-|---|---|---|---|
+| Action                | Mouse                                                                        | Touch                                                                                          | Keyboard           |
+| --------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
 | Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
-| Toggle fill / fit | Click the centre | Tap the centre | Space or F |
-| Open grid | Grid button in the panel | Swipe down | Esc |
-| Toggle info panels | - | Swipe up (show) / tap the panel area (hide) | I |
+| Toggle fill / fit     | Click the centre                                                             | Tap the centre                                                                                 | Space or F         |
+| Open grid             | Grid button in the panel                                                     | Swipe down                                                                                     | Esc                |
+| Toggle info panels    | -                                                                            | Swipe up (show) / tap the panel area (hide)                                                    | I                  |
 
-- Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`,
-  jumps instantly (no animation), and cancels the in-flight load of photos being skipped.
+- Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`, jumps
+  instantly (no animation), and cancels the in-flight load of photos being skipped.
 - The viewer sets `touch-action: none` and `overscroll-behavior: none` so browser pull-to-refresh and toolbars don't
   take the gestures.
 - Mouse cursor shows the edge zones (e.g. a left/right arrow cursor) so they are discoverable.
@@ -281,8 +281,7 @@ opening the grid from a photo, or a photo from the grid, pushes an entry.
 
 - RSS 2.0 feed at `/rss.xml` via `@astrojs/rss`, linked from every page with `<link rel="alternate">`.
 - One item per published photo, newest first: title, `date` as `pubDate`, link to `/photos/<slug>`, and a description
-  containing the 1600 px JPEG (`<img>` with `alt`) followed by the blurb. Readers without HDR support show the SDR
-  base.
+  containing the 1600 px JPEG (`<img>` with `alt`) followed by the blurb. Readers without HDR support show the SDR base.
 - Sitemap lists `/`, `/photos`, every photo page and `/contact`.
 - Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
   description (photo title, then the blurb's first sentence).
@@ -291,8 +290,8 @@ opening the grid from a photo, or a photo from the grid, pushes an entry.
 
 ## Contact
 
-Minimal black page: a mailto link (assembled by script to keep it away from scrapers) and links to the owner's
-profiles. Reachable from the grid header.
+Minimal black page: a mailto link (assembled by script to keep it away from scrapers) and links to the owner's profiles.
+Reachable from the grid header.
 
 ## Accessibility
 
@@ -304,8 +303,8 @@ profiles. Reachable from the grid header.
 
 ## Testing and checks
 
-- Unit tests (Vitest) for pure logic: YAML schema, manifest generation, rapid-navigation rule, preload slot choice,
-  grid Up/Down nearest-tile choice, history push/replace rules.
+- Unit tests (Vitest) for pure logic: YAML schema, manifest generation, rapid-navigation rule, preload slot choice, grid
+  Up/Down nearest-tile choice, history push/replace rules.
 - Playwright end-to-end for the critical flows: direct entry to a photo URL, navigate by keyboard, open grid with Esc,
   open a photo from the grid, Back button.
 - Lighthouse (mobile) on `/`, `/photos` and one photo page; target performance score 90+ and LCP under 2.5 s on the
@@ -318,8 +317,8 @@ profiles. Reachable from the grid header.
 1. HDR text via `background-clip: text` with an HDR white image (Chrome, Safari).
 2. `dynamic-range-limit` support and transitions (Chrome, Safari).
 3. libultrahdr API-1 from 16-bit sources at each width: confirm gain map, P3 base, no banding on the test set.
-4. Lightroom export: confirm the HDR PNG's transfer function and primaries, and that the SDR TIFF uses the Basic
-   panel's SDR Rendition settings.
+4. Lightroom export: confirm the HDR PNG's transfer function and primaries, and that the SDR TIFF uses the Basic panel's
+   SDR Rendition settings.
 
 HDR brightness reference for tuning (decided while writing this doc): the photo as Lightroom shows it in HDR on the
 owner's HDR Mac display, compared side by side in Chrome and Safari on the same display. libultrahdr's target peak

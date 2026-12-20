@@ -11,9 +11,13 @@ export async function prune(store: ListableStore, manifestPath: string): Promise
   try {
     manifest = ManifestSchema.parse(JSON.parse(await readFile(manifestPath, 'utf8')));
   } catch (e) {
-    throw new ContentError(`${manifestPath}: cannot read manifest, refusing to prune (${e instanceof Error ? e.message : String(e)})`, { cause: e });
+    throw new ContentError(
+      `${manifestPath}: cannot read manifest, refusing to prune (${e instanceof Error ? e.message : String(e)})`,
+      { cause: e },
+    );
   }
-  if (!manifest.photos.length) throw new ContentError(`${manifestPath}: manifest has no photos, refusing to prune everything`);
+  if (!manifest.photos.length)
+    throw new ContentError(`${manifestPath}: manifest has no photos, refusing to prune everything`);
   const keep = new Set(manifest.photos.flatMap(entryNames));
   const stale = (await store.list()).filter((k) => !keep.has(k));
   for (const k of stale) console.log(`delete ${k}`);

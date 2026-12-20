@@ -5,7 +5,11 @@ export type Box = { top: number; left: number; width: number; height: number };
 const GAP = 4;
 
 /** Justified rows: target height 240 px from a 640 px viewport, 160 px below; 4 px gaps, no padding. */
-export function layoutGrid(ratios: number[], containerWidth: number, viewportWidth: number): { boxes: Box[]; height: number } {
+export function layoutGrid(
+  ratios: number[],
+  containerWidth: number,
+  viewportWidth: number,
+): { boxes: Box[]; height: number } {
   const { boxes } = justifiedLayout(ratios, {
     containerWidth,
     containerPadding: 0,

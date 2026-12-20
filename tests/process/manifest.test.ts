@@ -9,7 +9,9 @@ const entry = (slug: string, names: string[]) => ({
   height: 1,
   hdr: false,
   thumbhash: '',
-  sources: names.filter((n) => !n.includes('-og-')).map((n, i) => ({ w: i + 1, url: `https://img.vancura.photos/${n}` })),
+  sources: names
+    .filter((n) => !n.includes('-og-'))
+    .map((n, i) => ({ w: i + 1, url: `https://img.vancura.photos/${n}` })),
   og: `https://img.vancura.photos/${names.find((n) => n.includes('-og-')) ?? ''}`,
   inputHash: 'x',
 });

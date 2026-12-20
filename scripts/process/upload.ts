@@ -13,7 +13,12 @@ const VARS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_B
 export function r2Store(env: NodeJS.ProcessEnv): ListableStore {
   const missing = VARS.filter((v) => !env[v]);
   if (missing.length) throw new Error(`missing environment variables: ${missing.join(', ')} (see .env.example)`);
-  const [account, accessKeyId, secretAccessKey, Bucket] = VARS.map((v) => env[v] as string) as [string, string, string, string];
+  const [account, accessKeyId, secretAccessKey, Bucket] = VARS.map((v) => env[v] as string) as [
+    string,
+    string,
+    string,
+    string,
+  ];
   const client = new S3Client({
     region: 'auto',
     endpoint: `https://${account}.r2.cloudflarestorage.com`,
@@ -46,7 +51,8 @@ export function r2Store(env: NodeJS.ProcessEnv): ListableStore {
         const res = await client.send(
           new DeleteObjectsCommand({ Bucket, Delete: { Objects: names.slice(i, i + 1000).map((Key) => ({ Key })) } }),
         );
-        if (res.Errors?.length) throw new Error(`R2 delete failed: ${res.Errors.map((e) => `${e.Key}: ${e.Message}`).join('; ')}`);
+        if (res.Errors?.length)
+          throw new Error(`R2 delete failed: ${res.Errors.map((e) => `${e.Key}: ${e.Message}`).join('; ')}`);
       }
     },
   };

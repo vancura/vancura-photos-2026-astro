@@ -31,7 +31,8 @@ function pngWithXmp(xml: string | undefined): Buffer {
   ]);
 }
 
-const xmp = (nits: string) => `<x:xmpmeta><rdf:Description hdr_metadata:ccv_max_luminance_nits="${nits}" hdr_metadata:ccv_min_luminance_nits="0.02"/></x:xmpmeta>`;
+const xmp = (nits: string) =>
+  `<x:xmpmeta><rdf:Description hdr_metadata:ccv_max_luminance_nits="${nits}" hdr_metadata:ccv_min_luminance_nits="0.02"/></x:xmpmeta>`;
 
 test('peak is read from the hdr metadata XMP in the PNG', () => {
   expect(peakFromXmp(pngWithXmp(xmp('5898.121309')))).toBeCloseTo(5898.121309, 6);
@@ -103,7 +104,9 @@ test('encoder flags carry the per-photo peak, max boost and min boost and keep t
   expect(Number(at('-K'))).toBeCloseTo(5898 / 203, 9);
   expect(at('-k')).toBe('0.043');
   expect(flags.filter((f) => f === '-L' || f === '-K' || f === '-k')).toHaveLength(3);
-  expect(flags).toEqual(expect.arrayContaining(['-m', '0', '-a', '5', '-b', '3', '-s', '1', '-M', '1', '-D', '1', '-q', '90', '-Q', '90']));
+  expect(flags).toEqual(
+    expect.arrayContaining(['-m', '0', '-a', '5', '-b', '3', '-s', '1', '-M', '1', '-D', '1', '-q', '90', '-Q', '90']),
+  );
 });
 
 test('the real encoder writes hdrCapacityMax = log2(PEAK/203) and the 1/64 offsets', async () => {

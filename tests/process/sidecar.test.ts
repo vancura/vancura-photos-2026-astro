@@ -62,7 +62,9 @@ test('missing photo.yaml is created from exif, tolerating unreadable exif', asyn
   const sdr = join(dir, 'sdr.jpg');
   await exifJpeg(sdr);
   expect(await ensureSidecar({ slug: 's', dir, kind: 'sdr', sdr })).toBe('created');
-  expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).camera).toBe('FUJIFILM GFX100 II');
+  expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).camera).toBe(
+    'FUJIFILM GFX100 II',
+  );
 });
 
 test('unparseable file writes defaults and warns naming slug and file', async () => {
@@ -83,7 +85,9 @@ test('valid image without any EXIF writes defaults and warns naming slug and fil
   try {
     const dir = await tmp();
     const sdr = join(dir, 'sdr.jpg');
-    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } }).jpeg().toFile(sdr);
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+      .jpeg()
+      .toFile(sdr);
     expect(await ensureSidecar({ slug: 'plain', dir, kind: 'sdr', sdr })).toBe('created');
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^plain: no EXIF found in .*sdr\.jpg/));
     expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).title).toBe('plain');
@@ -107,6 +111,8 @@ test('GPS in the source never reaches the written photo.yaml', async () => {
 test('unreadable source throws naming slug and file and writes nothing', async () => {
   const dir = await tmp();
   const sdr = join(dir, 'missing.jpg');
-  await expect(ensureSidecar({ slug: 'gone', dir, kind: 'sdr', sdr })).rejects.toThrow(/gone: cannot read .*missing\.jpg/);
+  await expect(ensureSidecar({ slug: 'gone', dir, kind: 'sdr', sdr })).rejects.toThrow(
+    /gone: cannot read .*missing\.jpg/,
+  );
   await expect(readFile(join(dir, 'photo.yaml'))).rejects.toThrow();
 });

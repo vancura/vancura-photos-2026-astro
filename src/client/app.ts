@@ -72,7 +72,8 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
       (handle) => {
         if (from?.kind === 'photo') handle.focus(from.slug);
         // Fetched while idle so opening the first photo does not wait on it inside the view transition.
-        const prefetch = (): void => void loadPhotos().catch((e: unknown) => console.error('grid: prefetching /photos.json failed', e));
+        const prefetch = (): void =>
+          void loadPhotos().catch((e: unknown) => console.error('grid: prefetching /photos.json failed', e));
         if ('requestIdleCallback' in window) requestIdleCallback(prefetch);
         else setTimeout(prefetch, 200);
       },
@@ -123,7 +124,10 @@ export async function navigate(to: View, opts: { transition?: boolean } = {}): P
   if (step === 'back') return history.back(); // popstate renders it
   const state: HistoryState = {
     view: to,
-    openedFromGrid: current?.view.kind === 'grid' && to.kind === 'photo' ? true : step === 'replace' && (current?.openedFromGrid ?? false),
+    openedFromGrid:
+      current?.view.kind === 'grid' && to.kind === 'photo'
+        ? true
+        : step === 'replace' && (current?.openedFromGrid ?? false),
   };
   history[step === 'push' ? 'pushState' : 'replaceState'](state, '', urlFor(to));
   return show(state, opts.transition ?? false);

@@ -20,11 +20,11 @@ const C3 = 18.6875;
 
 /** ST 2084 EOTF: signal in [0, 1] to nits. */
 function pqToNits(e: number): number {
-  const p = Math.pow(e, 1 / M2);
-  return 10000 * Math.pow(Math.max(p - C1, 0) / (C2 - C3 * p), 1 / M1);
+  const p = e ** (1 / M2);
+  return 10000 * (Math.max(p - C1, 0) / (C2 - C3 * p)) ** (1 / M1);
 }
 
-const srgbToLin = (v: number): number => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+const srgbToLin = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
 /** The PNG's `XMP-hdr:CCVMaxLuminanceNits` (stored as hdr_metadata:ccv_max_luminance_nits), or undefined if absent or unreadable. */
 export function peakFromXmp(png: Buffer): number | undefined {
@@ -52,7 +52,10 @@ export function measurePeakNits(rgb16: Uint16Array): number {
 }
 
 /** PEAK: the XMP value if present, else the measured full-resolution peak; clamped to [203, 10000]. */
-export async function resolvePeak(xmpNits: number | undefined, measured: () => number | Promise<number>): Promise<number> {
+export async function resolvePeak(
+  xmpNits: number | undefined,
+  measured: () => number | Promise<number>,
+): Promise<number> {
   return clampPeak(xmpNits ?? (await measured()));
 }
 
@@ -63,7 +66,8 @@ export async function resolvePeak(xmpNits: number | undefined, measured: () => n
  */
 export function ratioQuantile(hdrRaw: Buffer, sdrRgba: Uint8Array): number {
   const pixels = sdrRgba.length / 4;
-  if (hdrRaw.length !== sdrRgba.length) throw new Error(`ratioQuantile: hdr ${hdrRaw.length} bytes vs sdr ${sdrRgba.length} bytes`);
+  if (hdrRaw.length !== sdrRgba.length)
+    throw new Error(`ratioQuantile: hdr ${hdrRaw.length} bytes vs sdr ${sdrRgba.length} bytes`);
   const counts = new Uint32Array(1024 * 256);
   for (let i = 0; i < pixels; i++) {
     const w = hdrRaw.readUInt32LE(i * 4);

@@ -166,7 +166,9 @@ test('an entry image that fails to load shows a message and arrows still navigat
   await expect(page.locator('.viewer-slot:not([inert]) .viewer-error')).toHaveCount(0);
 });
 
-test('a neighbour that fails to load shows the message when reached, and the next photo still loads', async ({ page }) => {
+test('a neighbour that fails to load shows the message when reached, and the next photo still loads', async ({
+  page,
+}) => {
   await page.route('https://img.vancura.photos/ridge-pano-*', (route) => route.fulfill({ status: 404 }));
   await open(page, 'harbour-dusk');
   await page.keyboard.press('ArrowRight');

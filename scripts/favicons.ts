@@ -5,7 +5,12 @@ import sharp from 'sharp';
 // Regenerates apple-touch-icon.png and favicon.ico from public/favicon.svg: `pnpm run favicons`.
 const dir = fileURLToPath(new URL('../public/', import.meta.url));
 const svg = await readFile(`${dir}favicon.svg`);
-const png = (size: number) => sharp(svg, { density: (72 * size) / 64 }).resize(size, size).flatten({ background: '#000' }).png().toBuffer();
+const png = (size: number) =>
+  sharp(svg, { density: (72 * size) / 64 })
+    .resize(size, size)
+    .flatten({ background: '#000' })
+    .png()
+    .toBuffer();
 
 await writeFile(`${dir}apple-touch-icon.png`, await png(180)); // opaque, square: iOS rounds it
 

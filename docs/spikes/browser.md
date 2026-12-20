@@ -16,14 +16,15 @@ Pages: `hdr-text.html` / `hdr-text-2.html` (padded box, shadow on a layer behind
 `range-limit-2.html` (rows: A plain, B `dynamic-range-limit` only, C filter only, D limit + `brightness()`, E limit +
 `filter: none` on hover).
 
-| Browser | Clipped HDR text | Shadow | `dynamic-range-limit` only (B) | With `filter` (C, D, E) |
-| ------- | ---------------- | ------ | ------------------------------ | ----------------------- |
-| Vivaldi (Chromium) | Super white, clearly above SDR white | Fine on a layer behind | Perfect, smooth 200 ms fade | C and E fade glitchy; D overblown on hover |
-| Chrome | Same grey as plain text (no HDR), default settings | - | Same as Vivaldi (first page) | D overblown on hover |
-| Safari | Brighter than plain white, less than Vivaldi | Fine on a layer behind | Correct, but snaps (no fade) | Correct; C fades, D and E fade faster |
-| Firefox | Plain white (no gain-map support) | First page: `text-shadow` turned the text near black | SDR, fine | SDR, fine |
+| Browser            | Clipped HDR text                                   | Shadow                                               | `dynamic-range-limit` only (B) | With `filter` (C, D, E)                    |
+| ------------------ | -------------------------------------------------- | ---------------------------------------------------- | ------------------------------ | ------------------------------------------ |
+| Vivaldi (Chromium) | Super white, clearly above SDR white               | Fine on a layer behind                               | Perfect, smooth 200 ms fade    | C and E fade glitchy; D overblown on hover |
+| Chrome             | Same grey as plain text (no HDR), default settings | -                                                    | Same as Vivaldi (first page)   | D overblown on hover                       |
+| Safari             | Brighter than plain white, less than Vivaldi       | Fine on a layer behind                               | Correct, but snaps (no fade)   | Correct; C fades, D and E fade faster      |
+| Firefox            | Plain white (no gain-map support)                  | First page: `text-shadow` turned the text near black | SDR, fine                      | SDR, fine                                  |
 
 Findings that were page bugs, not browser limits:
+
 - Descenders ("pp" feet) fell outside the element box, so the clipped background did not cover them. Fix: padding
   `0.15em 0 0.25em` on the clipped element.
 - `text-shadow` paints over a `background-clip: text` fill and darkens the glyphs. Fix: the shadow goes on a duplicate,
@@ -36,7 +37,7 @@ iPhone (Safari, LAN preview of the real site, Task 10 checklist): works perfectl
 - HDR text: use it. `background-clip: text` with `/hdr-white.jpg`, padded box, shadow on a layer behind. Browsers
   without HDR show plain white or grey text, which is the accepted fallback.
 - Grid HDR highlight: `dynamic-range-limit: standard` at rest, `no-limit` on hover/focus, 200 ms transition, and no CSS
-  `filter` on gain-map images (Chromium mis-renders HDR under a filter). Safari snaps instead of fading: accepted.
-  SDR displays dim inactive tiles with a black overlay whose opacity transitions, not with `filter`.
+  `filter` on gain-map images (Chromium mis-renders HDR under a filter). Safari snaps instead of fading: accepted. SDR
+  displays dim inactive tiles with a black overlay whose opacity transitions, not with `filter`.
 - Pinch-zoom: off on every page, including the grid (owner, 2026-12-20). The site's layout breaks when zoomed, and the
   thumbnails are not worth zooming. Browser text-size settings still work.

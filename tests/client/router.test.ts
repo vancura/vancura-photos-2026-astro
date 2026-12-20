@@ -69,7 +69,15 @@ describe('initialState', () => {
   });
   test('malformed stored state falls back', () => {
     const fresh = { view: photo('a'), openedFromGrid: false };
-    for (const bad of [null, undefined, 'x', {}, { view: { kind: 'photo' }, openedFromGrid: true }, { view: { kind: 'nope' }, openedFromGrid: true }, { view: { kind: 'grid' }, openedFromGrid: 'yes' }]) {
+    for (const bad of [
+      null,
+      undefined,
+      'x',
+      {},
+      { view: { kind: 'photo' }, openedFromGrid: true },
+      { view: { kind: 'nope' }, openedFromGrid: true },
+      { view: { kind: 'grid' }, openedFromGrid: 'yes' },
+    ]) {
       expect(initialState(bad, photo('a'))).toEqual(fresh);
     }
   });
