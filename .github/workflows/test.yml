@@ -18,13 +18,17 @@ jobs:
     # encoder self-test checks. Free for public repositories.
     runs-on: macos-latest
     timeout-minutes: 30
+    # Actions are pinned to a commit SHA (the tag can be moved); Renovate bumps the SHA and the comment together.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # No git token left on disk for the install scripts and tests that run after checkout.
+          persist-credentials: false
 
       # Version comes from packageManager in package.json.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -33,7 +37,7 @@ jobs:
 
       - name: Restore ultrahdr_app
         id: ultrahdr
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: tools/libultrahdr/bin
           key: ultrahdr-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-ultrahdr.sh', 'scripts/patches/**') }}
