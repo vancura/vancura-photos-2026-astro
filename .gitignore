@@ -43,6 +43,8 @@ photos/**/*.[jJ][pP][eE][gG]
 
 # Editors: Zed settings and tasks are shared, the rest is personal
 .vscode/
+.idea/
+*.iml
 .zed/*
 !.zed/settings.json
 !.zed/tasks.json

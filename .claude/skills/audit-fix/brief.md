@@ -39,8 +39,8 @@ The only exception: a commit of `manifest.json` alone needs no review round.
 
 ## 3. Commit mechanics
 
-- `git add <paths>` by explicit path. Never `git add -A` or `git add .`: `manifest.json`, uncommitted photos and
-  `.idea/` are dirty on purpose and must stay out unless the ticket is about them.
+- `git add <paths>` by explicit path. Never `git add -A` or `git add .`: `manifest.json` and uncommitted photos are
+  dirty on purpose and must stay out unless the ticket is about them.
 - Write the message to a scratchpad file with the Write tool and commit with `git commit -F <file>`:
   `<type>(<scope>): <lowercase subject, no period, header <= 100 chars>`, a body wrapped at 72, and the Co-Authored-By
   trailer from the dispatch last. Types: feat, fix, refactor, docs, test, chore, perf, ci. Scopes: see `git log`.

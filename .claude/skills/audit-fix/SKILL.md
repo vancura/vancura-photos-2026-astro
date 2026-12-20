@@ -54,8 +54,8 @@ ticket to the next. Ported from blit386's `/audit-fix`, cut down for a one-perso
 ## Step 1 - per ticket
 
 Re-read the ticket (`get_issue`, `fields: ["status", "relations", "title"]`); a blocker added since Step 0 counts.
-Confirm `git status --short` shows nothing but the files that are dirty on purpose (`manifest.json`, uncommitted photos,
-`.idea/`) and note `git rev-parse HEAD`.
+Confirm `git status --short` shows nothing but the files that are dirty on purpose (`manifest.json`, uncommitted photos)
+and note `git rev-parse HEAD`.
 
 Dispatch with `Agent` (`subagent_type: "general-purpose"`, `run_in_background: true`, the ticket's model and effort).
 The prompt is short; the brief carries the rules:

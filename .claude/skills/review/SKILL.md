@@ -30,13 +30,13 @@ the base, staged and unstaged edits, and untracked files. Compute the merge base
 ```bash
 BASE=origin/main # or the --base ref
 MB=$(git merge-base "$BASE" HEAD)
-git diff "$MB" -- . ':(exclude).idea'
-git diff --cached "$MB" -- . ':(exclude).idea'
-git ls-files --others --exclude-standard -- . ':(exclude).idea'
+git diff "$MB"
+git diff --cached "$MB"
+git ls-files --others --exclude-standard
 ```
 
-The `--cached` diff catches a staged edit later reverted in the working tree; the commit would still include it.
-`.idea/` is the owner's untracked IDE folder, never in scope. Read every untracked file the last command lists.
+The `--cached` diff catches a staged edit later reverted in the working tree; the commit would still include it. Read
+every untracked file the last command lists.
 
 `manifest.json` is written only by `pnpm run process`: never review its URLs or hashes, only flag it if the change set
 edits it alongside code that suggests a hand edit. List which files changed and what changed.
