@@ -2,7 +2,7 @@ import { thumbHashToDataURL } from 'thumbhash';
 import type { ClientPhoto } from '../../lib/client-photo';
 import { navigate } from '../app';
 import { loadPhotos } from '../data';
-import { isHistoryState, urlFor } from '../router';
+import { urlFor } from '../router';
 import { FIT_TOGGLE_MS, setRect, toggleFit } from './fit-toggle';
 import { classifyGesture, zoneAt } from './gestures';
 import type { Intent } from './gestures';
@@ -30,7 +30,8 @@ const editable = (t: Element | null): boolean =>
 
 const pointerKind = (t: string): 'mouse' | 'touch' | 'pen' => (t === 'touch' || t === 'pen' ? t : 'mouse');
 
-const placeholder = (b64: string): string =>
+/** CSS background-image value for a thumbhash (base64), or `none`. */
+export const placeholder = (b64: string): string =>
   b64 ? `url(${thumbHashToDataURL(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))})` : 'none';
 
 // srcset goes first so the browser does not pick another candidate; removing src cancels an in-flight load.
@@ -128,6 +129,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
     for (const s of free) if (s.index !== null) assign(s, null);
     for (const s of slots) s.el.inert = s.index !== index; // off-screen neighbours stay out of the a11y tree
+    // The shared element of the grid <-> photo view transition (app.ts); only one element may carry the name.
+    for (const s of slots) s.frame.style.viewTransitionName = s.index === index ? 'photo' : '';
     for (const s of slots) s.el.style.transform = `translate3d(${((s.index ?? index) - index) * 100}%, 0, 0)`;
   }
 
@@ -158,17 +161,21 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     render(index, direction);
     // Slots already sit at their new places: start the track one width back and slide it home.
     if (slide) slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
-    const p = photo(index);
-    renderPanels(root, p);
-    document.title = `${p.title} - vancura.photos`;
+    const p = showInfo(index);
     live.textContent = p.title;
     void navigate({ kind: 'photo', slug: p.slug });
   }
 
+  function showInfo(index: number): ClientPhoto {
+    const p = photo(index);
+    renderPanels(root, p);
+    document.title = `${p.title} - vancura.photos`;
+    return p;
+  }
+
+  // Esc and swipe down. The router goes back when the photo was opened from the grid, else pushes /photos.
   function toGrid(): void {
-    // shortcut: a full load of /photos when not opened from the grid, until the client grid (Task 12) exists.
-    if (isHistoryState(history.state) && history.state.openedFromGrid) void navigate({ kind: 'grid' });
-    else location.assign('/photos');
+    void navigate({ kind: 'grid' }, { transition: true });
   }
 
   // Fill <-> fit for the current photo (animated); the other slots and later photos follow the new mode.
@@ -268,8 +275,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   if (!first) throw new Error('viewer: no slots');
   root.prepend(track);
   root.append(live);
-  assign(first, current, root.querySelector<HTMLImageElement>(':scope > img'));
+  // The static page's image, unless it shows another photo (or was dropped by an earlier viewer).
+  assign(first, current, root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null);
   render(current, 1);
+  showInfo(current); // a root made by app.ts starts with empty panels
   root.dataset['mode'] = mode;
   addEventListener('keydown', onKey);
   addEventListener('resize', onResize);
@@ -298,27 +307,40 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
 let ready: Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> | undefined;
 
-async function start(): Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> {
+async function start(slug: string): Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> {
   // After load, so /photos.json never competes with the static image (LCP).
   if (document.readyState !== 'complete') await new Promise<void>((r) => addEventListener('load', () => r(), { once: true }));
   const root = document.querySelector<HTMLElement>('main[data-view=photo]');
-  const slug = root?.dataset['slug'];
-  if (!root || !slug) throw new Error('viewer: no photo markup on this page');
+  if (!root) throw new Error('viewer: no photo markup on this page');
   const photos = await loadPhotos();
+  if (!photos.some((p) => p.slug === slug)) {
+    location.assign(urlFor({ kind: 'photo', slug }));
+    throw new Error(`viewer: ${slug} is not in /photos.json`);
+  }
   return { handle: mountViewer(root, photos, slug), photos };
 }
 
-/** The router's photo mount: shows `slug`, taking over the static photo page on first use. */
-export function showPhoto(slug: string): void {
-  ready ??= start().catch((e: unknown) => {
+/** The router's photo mount: shows `slug`, mounting the viewer on first use; resolves once it is shown. */
+export function showPhoto(slug: string): Promise<void> {
+  ready ??= start(slug).catch((e: unknown) => {
     ready = undefined;
     throw e;
   });
-  ready
+  return ready
     .then(({ handle, photos }) => {
       const index = photos.findIndex((p) => p.slug === slug);
       if (index < 0) return location.assign(urlFor({ kind: 'photo', slug }));
       handle.goTo(index, 'jump');
     })
     .catch((e: unknown) => console.error('viewer: staying on the static page', e));
+}
+
+/** The router's grid mount: tears the viewer down; the next showPhoto mounts a fresh one. */
+export function hidePhoto(): void {
+  const r = ready;
+  ready = undefined;
+  void r?.then(
+    ({ handle }) => handle.destroy(),
+    () => {}, // a failed start is already logged by showPhoto
+  );
 }

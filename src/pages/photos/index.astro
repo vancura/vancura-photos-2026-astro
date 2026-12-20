@@ -1,8 +1,14 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadPhotos, placeholderUrl, srcset } from '../../lib/site';
+import { loadPhotos, pickSource, placeholderUrl, srcset } from '../../lib/site';
 
 const photos = await loadPhotos();
+// Sources up to 960 px; a photo whose smallest source is larger still gets that one, so srcset is never empty.
+const small = (sources: { w: number; url: string }[]) => {
+  const fit = sources.filter((s) => s.w <= 960);
+  const smallest = pickSource(sources, 0);
+  return fit.length > 0 ? fit : smallest ? [smallest] : [];
+};
 ---
 
 <Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">
@@ -18,7 +24,8 @@ const photos = await loadPhotos();
           style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:#222'}`}
         >
           <img
-            srcset={srcset(p.sources.filter((s) => s.w <= 960))}
+            src={small(p.sources)[0]?.url}
+            srcset={srcset(small(p.sources))}
             sizes="(min-width: 640px) 33vw, 50vw"
             alt={p.alt}
             width={p.width}

@@ -2,6 +2,23 @@
   color-scheme: dark;
   background: #000;
   color: #fff;
+  /* No pinch-zoom anywhere (owner decision), but pages still scroll by touch; the viewer narrows it to none. */
+  touch-action: pan-x pan-y;
+}
+/* app.ts: which view is showing. The grid stays laid out under the viewer so its scroll position survives. */
+html[data-show='photo'] {
+  overflow: hidden;
+}
+html[data-show='photo'] .grid-header,
+html[data-show='photo'] [data-view='grid'] {
+  visibility: hidden;
+}
+html[data-show='grid'] [data-view='photo'] {
+  display: none;
+}
+/* Focus moves here when a photo opens from the grid; a ring around the whole screen says nothing. */
+[data-view='photo']:focus {
+  outline: none;
 }
 html,
 body {
