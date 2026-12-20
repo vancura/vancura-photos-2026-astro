@@ -19,14 +19,6 @@
 .viewer-frame > img.pending {
   visibility: hidden;
 }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 /* Set once the client viewer runs, so the static page keeps the browser's own touch handling until then. */
 [data-view="photo"][data-mode] {
   touch-action: none;

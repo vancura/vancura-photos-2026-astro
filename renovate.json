@@ -18,6 +18,11 @@
       "groupName": "astro"
     },
     {
+      "description": "Tailwind CSS and its Vite plugin move together",
+      "matchPackageNames": ["tailwindcss", "@tailwindcss/*"],
+      "groupName": "tailwind"
+    },
+    {
       "description": "Linting and formatting tools",
       "matchPackageNames": ["@biomejs/biome", "prettier", "cspell", "knip", "lint-staged", "husky", "@commitlint/*"],
       "groupName": "linting and formatting"

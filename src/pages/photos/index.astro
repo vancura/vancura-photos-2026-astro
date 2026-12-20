@@ -10,7 +10,7 @@ const sizes = (r: number) =>
 
 <Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">
   <noscript slot="head"><style>.grid{visibility:visible!important;animation:none!important}</style></noscript>
-  <header class="grid-header">
+  <header class="grid-header flex justify-between p-4">
     <a href="/">vancura.photos</a>
     <a href="/contact">Contact</a>
   </header>
@@ -20,7 +20,7 @@ const sizes = (r: number) =>
         <a
           href={`/photos/${p.slug}`}
           data-slug={p.slug}
-          style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:#222'}`}
+          style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
         >
           <img
             src={pickSource(p.sources, 0)?.url}

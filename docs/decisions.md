@@ -67,6 +67,21 @@ wrong.
 - Client navigation updates the canonical link and title; the meta description is not updated (the client data has no
   description text).
 
+## Styling (2026-12-20)
+
+- Tailwind CSS v4 (CSS-first, `@tailwindcss/vite`), mixed with plain CSS. (Owner.) Utilities carry page layout, spacing
+  and type in the `.astro` markup and in the few elements `app.ts` builds. The grid and viewer rules stay plain CSS
+  (`src/client/grid/grid.css`, `src/client/viewer/*.css`, the state rules in `src/styles/global.css`): they are state
+  selectors on attributes the client sets on a parent, `::after` overlays, `dynamic-range` media queries and keyframes,
+  which read worse as variant chains.
+- No Preflight: only Tailwind's theme and utilities are imported, so browser defaults (heading sizes, list bullets,
+  underlined links, content-box sizing) stay as they were. Pixel-identical screenshots of every page before and after
+  the switch. Cost if wrong: turning Preflight on later means restyling headings, lists and links by hand.
+- The plain CSS is unlayered and utilities sit in a layer, so a plain rule beats a utility on the same property. Class
+  names the code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`, `pending`, `animating`) stay;
+  `grid` is excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
+- Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
+
 ## Pages, URLs and hosting
 
 - The contact email is not in the HTML as a literal `mailto:`; it is joined from data attributes at runtime.

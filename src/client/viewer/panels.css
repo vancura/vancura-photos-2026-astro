@@ -10,7 +10,7 @@
 [data-view="photo"][data-panels="hidden"] [data-panel="camera"] {
   visibility: hidden;
 }
-/* Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped (as .sr-only);
+/* Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped (as Tailwind's sr-only);
    the link shows itself when a keyboard user focuses it. */
 [data-view="photo"][data-panels="hidden"] [data-panel="title"] {
   width: 1px;
@@ -44,11 +44,6 @@
 }
 [data-panel="title"] h1 > [aria-hidden] {
   display: none;
-}
-.grid-button {
-  display: inline-block;
-  margin-top: 0.5rem;
-  line-height: 0;
 }
 
 /* Blurb and camera: side by side, or stacked (camera above the blurb) on narrow screens. */

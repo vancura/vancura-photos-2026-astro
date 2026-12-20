@@ -21,7 +21,7 @@
 }
 .grid > a {
   position: relative;
-  background-color: #222;
+  background-color: var(--color-tile);
 }
 .grid > a:focus-visible {
   z-index: 1;

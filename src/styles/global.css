@@ -1,3 +1,18 @@
+/* Tailwind without Preflight: the browser defaults stay, so the pages look as they did before. Utilities live in a
+   layer, so the plain rules below (view state, grid, viewer) win wherever both set the same property. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("../"); /* scan src/ only, not docs/ or tests/ */
+
+/* `grid` is this site's own class (the photo grid), not Tailwind's display: grid utility. */
+@source not inline("grid");
+
+/* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class. */
+@theme static {
+  --font-sans: system-ui, sans-serif;
+  --color-tile: #222;
+}
+
 :root {
   color-scheme: dark;
   background: #000;
@@ -17,22 +32,8 @@ html[data-show="photo"] [data-view="grid"] {
 [data-view="photo"]:focus {
   outline: none;
 }
-html,
-body {
-  margin: 0;
-  background: #000;
-  font-family: system-ui, sans-serif;
-}
 a {
   color: inherit;
-}
-.page {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-}
-.shadow {
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
 }
 [data-view="photo"] {
   position: fixed;
@@ -59,9 +60,4 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.grid-header {
-  display: flex;
-  justify-content: space-between;
-  padding: 1rem;
 }

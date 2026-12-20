@@ -42,6 +42,8 @@ above and for anything touching `.env` or `.dev.vars`. It is a seatbelt, not per
 - Pinch-zoom is off on every page on purpose; do not "fix" the Lighthouse meta-viewport failure or the disabled axe
   `meta-viewport` rule.
 - No CSS `filter` on gain-map images (breaks HDR); see `docs/spikes/browser.md`.
+- Styling is Tailwind utilities for page layout plus plain CSS for grid and viewer state, with no Preflight; plain CSS
+  wins over a utility on the same property. See `docs/decisions.md`, "Styling".
 - URLs have no trailing slash anywhere (Astro, Workers `html_handling`, RSS, sitemap).
 - Changing the encoder or its settings means bumping `PIPELINE_VERSION` in `scripts/process/`, which re-renders every
   photo on the next `process`.
