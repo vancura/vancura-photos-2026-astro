@@ -16,8 +16,6 @@ for (const [width, height] of [
   [390, 844],
 ] as const) {
   test(`layout shift on /photos with 24 mixed-ratio photos at ${width}x${height}`, async ({ page }, info) => {
-    // Known issue (Task 14): measured 0.90 at 1280x800 and 0.55 at 390x844, far over 0.1. test.fail turns red once fixed.
-    test.fail(true, 'grid layout shift with many photos exceeds 0.1, see .superpowers/sdd/plan/task-14-report.md');
     await page.setViewportSize({ width, height });
     await page.route('**/_astro/*.js', async (route) => {
       await new Promise((r) => setTimeout(r, 300)); // slow script: the static grid paints first
@@ -40,3 +38,26 @@ for (const [width, height] of [
     expect(sum).toBeLessThan(0.1);
   });
 }
+
+test('the static grid is visible with JavaScript off', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:4398' });
+  const page = await context.newPage();
+  await page.goto('/photos');
+  await expect(page.locator('main.grid')).toHaveCSS('visibility', 'visible');
+  await context.close();
+});
+
+test('the grid is hidden before the client lays it out and visible within 1 s', async ({ page }) => {
+  await page.route('**/_astro/*.js', async (route) => {
+    await new Promise((r) => setTimeout(r, 500));
+    await route.continue();
+  });
+  const images: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().startsWith('https://img.vancura.photos/')) images.push(r.url());
+  });
+  await page.goto('/photos', { waitUntil: 'commit' });
+  await expect(page.locator('main.grid')).toHaveCSS('visibility', 'hidden');
+  await expect.poll(() => images.length, { timeout: 400 }).toBeGreaterThan(0); // eager images load before the script
+  await expect(page.locator('main.grid[data-layout=justified]')).toHaveCSS('visibility', 'visible', { timeout: 1000 });
+});

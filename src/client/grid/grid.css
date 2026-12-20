@@ -1,3 +1,16 @@
+/* The static grid stays invisible (still laid out, images still load) until the client sets data-layout, so the
+   switch to the client layout is never seen. Fallback: revealed after 2 s even if the script never runs (no-JS has
+   a noscript rule in the page). Not a motion animation, so reduced motion is unaffected. */
+.grid:not([data-layout]) {
+  visibility: hidden;
+  animation: grid-reveal 0s 2s forwards;
+}
+@keyframes grid-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 /* Client layout: absolutely positioned tiles from layoutGrid (the static page keeps the flex grid). */
 .grid[data-layout='justified'] {
   display: block;
