@@ -18,12 +18,14 @@ trap 'ask "remote-guard could not check this command, so it asks."' ERR
 cmd=$(jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
 
-has() { printf '%s' "$1" | grep -Eq -- "$2"; }
+# Here-string, not a pipe: with pipefail, grep -q quitting early can SIGPIPE the
+# writer and turn a match into a failure, which would let the command through.
+has() { grep -Eq -- "$2" <<<"$1"; }
 S='[[:space:]]'
 E="($S|\$)"
 
 # Secrets: any mention of .env (other than .env.example) or .dev.vars.
-if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars"; then
+if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]"; then
   ask "This command touches .env or .dev.vars, which hold the R2 secrets."
 fi
 
