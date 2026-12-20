@@ -1,17 +1,34 @@
+# OS and editor
 .DS_Store
-.superpowers/
-/spikes/
+
+# Dependencies and build output
 node_modules
-dist
-.astro
-.out
-.env
-photos/**/*.png
-photos/**/*.tif
-photos/**/*.tiff
-photos/**/*.jpg
-photos/**/*.jpeg
-/tools/
+/dist/
+/.astro/
+/.out/
+/.wrangler/
+/coverage/
 /test-results/
 /playwright-report/
-.wrangler/
+/blob-report/
+
+# Secrets: R2 credentials and any wrangler secrets
+.env
+.env.*
+!.env.example
+.dev.vars*
+
+# Source photos (hdr.png, sdr.tif, sdr.jpg) are never committed; photo.yaml is. Case-insensitive on purpose.
+photos/**/*.[pP][nN][gG]
+photos/**/*.[tT][iI][fF]
+photos/**/*.[tT][iI][fF][fF]
+photos/**/*.[jJ][pP][gG]
+photos/**/*.[jJ][pP][eE][gG]
+
+# Self-built libultrahdr (scripts/build-ultrahdr.sh)
+/tools/
+
+# Throwaway experiments and agent scratch (docs/spikes/ is tracked)
+/spikes/
+.superpowers/
+.claude/settings.local.json

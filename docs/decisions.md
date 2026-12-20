@@ -1,0 +1,83 @@
+# Decisions
+
+Every decision taken while building the site (2026-12-19 to 2026-12-20), grouped by area. "Owner" marks a decision
+Vaclav made; the rest were calls made during the build, each with what it costs if it turns out wrong. The spec
+(`docs/design.md`) stays the authority; this file records where the build settled something the spec left open or
+got wrong.
+
+## Process
+
+- Work happened on branch `feat/site-v1`, one conventional commit per task, never pushed. (Owner.) The repo has no
+  `main` branch yet; the first commit `32c0312` holds only the spec and plan.
+- Commit trailers name the model that actually wrote the change. Cost if wrong: rewrite trailers on squash.
+- TypeScript pinned to ^6 with `@astrojs/check`, because `astro check` rejects TypeScript 7. Cost if wrong: one
+  devDependency bump later.
+
+## HDR pipeline
+
+- The HDR source is a Display P3 PNG with PQ transfer (cicp 12/16/0/1), not Rec. 2020; other cicp values are refused
+  with an error naming the folder. The spec was corrected. (Owner exports.)
+- SDR sources (`sdr.tif`, `sdr.jpg`) must carry a Display P3 ICC profile; anything else is refused, never
+  converted. Cost if wrong: an exporter that is not Lightroom needs its P3 setting once.
+- The encoder is a self-built libultrahdr v2.0.2 plus the NEON P3 fix (commit 2472ff7a), built with
+  `-DUHDR_WRITE_XMP=ON` and the offsets 1/64 patch, pinned by full commit SHAs in `scripts/build-ultrahdr.sh`. The
+  Homebrew bottle shifts P3 colours on Apple Silicon and writes no XMP. Every run self-tests the binary first.
+- Per-photo gain-map range: `-L` = the HDR PNG's peak luminance (XMP `CCVMaxLuminanceNits`, else the measured peak,
+  clamped to 203-10000 nits), `-K` = peak / 203, `-k` = min(0.25, the 0.01% quantile of the HDR/SDR ratio). A fixed
+  `-L 10000` capped highlights visibly on a Pro Display XDR compared with Lightroom's own export. (Owner signed off
+  visually.)
+- JPEG and gain-map quality 90 (owner: "90 works well"). `PIPELINE_VERSION` = 2.
+- Dither PRNG is mulberry32 (deterministic output). Cost if wrong: none, outputs regenerate.
+- `--no-upload` writes its manifest to `.out/manifest.json` only and never touches the committed `manifest.json`,
+  which must never point at files that are not in R2.
+- A real upload run refuses a published photo with empty `alt` before rendering anything; `--no-upload` accepts it,
+  because the first run writes the sidecar with an empty `alt`.
+- `process` never deletes from R2. Deleting happens in the prune step after a successful `wrangler deploy`, so the
+  live site never points at deleted images. Cost if wrong: orphans linger if someone deploys with plain
+  `wrangler deploy`.
+- R2 checksum options (`WHEN_REQUIRED`) left out, per Cloudflare's aws-sdk-js-v3 page; the first real upload worked
+  without them.
+
+## Browser display (owner, see docs/spikes/browser.md)
+
+- No CSS `filter` on gain-map images. The grid HDR highlight uses `dynamic-range-limit` only; dimming in SDR uses a
+  black overlay's opacity. Safari snaps instead of fading (accepted).
+- The HDR title uses `background-clip: text` with `/hdr-white.jpg` (padding 0.15em 0 0.25em, shadow on an
+  aria-hidden layer behind), with a plain white fill under it in case the image fails. Chrome shows plain grey and
+  Firefox plain white (accepted).
+- Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1,
+  user-scalable=no` in the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule
+  is disabled in `e2e/a11y.spec.ts` for this reason only.
+
+## Grid and viewer
+
+- Grid tiles never crop a photo: row height is clamped so a tile is always the photo's own ratio; a lone wide tile
+  may leave a ragged row. Cost if wrong: slightly ragged rows.
+- The static grid stays invisible until the client layout sets `data-layout` (a `<noscript>` style and a 2 s CSS
+  fallback reveal it anyway). Without that, the grid jumped on load (CLS 0.9 with 24 photos). Cost: LCP waits for the
+  module script.
+- Only one visible `main` landmark on the page at a time.
+- The first grid tile loads with `fetchpriority="high"`.
+- `/photos` scores 97 on mobile Lighthouse with a simulated LCP of 2.6 s, 0.1 s over the 2.5 s target; accepted. The
+  remaining lever is a smaller tile size (a 320 px ladder step: pipeline change, re-render, re-upload). Revisit if
+  Search Console's real-visitor data shows a slow grid.
+- With the info panels hidden, the title and grid link stay available to screen readers (visually clipped; the link
+  shows on keyboard focus), and hiding announces "Info hidden. Press I to show."
+- A photo that fails to load shows "This photo could not be loaded." instead of a blank page.
+- The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
+- Client navigation updates the canonical link and title; the meta description is not updated (the client data has
+  no description text).
+
+## Pages, URLs and hosting
+
+- The contact email is not in the HTML as a literal `mailto:`; it is joined from data attributes at runtime.
+- URLs never end in a slash: Astro `trailingSlash: 'never'`, Workers `html_handling: drop-trailing-slash`, RSS
+  links and GUIDs without a slash (fixed before anyone subscribed, since changing GUIDs later re-announces every item).
+- Old Framer pages `/berlin` and `/shining-people` redirect (301) to `/photos`. Cost if wrong: they could land on
+  specific photos instead.
+- The R2 bucket is owned by the pipeline; nothing is put in it by hand.
+- The production route (`vancura.photos` custom domain) is attached in the Cloudflare dashboard, not in
+  `wrangler.jsonc`, so a deploy could not take over the domain before the owner switched it. Cost: the config is not
+  the source of truth for the route.
+- Placeholder favicon (white "v" on black), generated from `public/favicon.svg` by `pnpm run favicons`. (Owner.)
+- Domain switched from Framer on 2026-12-20, www redirected to the apex, Always Use HTTPS on. (Owner.)

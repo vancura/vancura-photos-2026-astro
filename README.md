@@ -83,17 +83,16 @@ nothing should be put in the bucket by hand.
 
 `public/_headers` gives `/_astro/*` (hashed build files) a one-year immutable cache.
 
-## Switch the domain to the new site
+## Hosting and operations
 
-Do these once, after the owner has signed off on the photos and the contact details:
+The site went live on `https://vancura.photos` on 2026-12-20. Cloudflare setup, DNS records, how a deploy and the
+prune step work, how to check a deploy, rollback and troubleshooting are in `DEPLOY.md`.
 
-1. In the Cloudflare dashboard, open the Worker `vancura-photos` > Settings > Domains and add `vancura.photos` as a
-   custom domain (or put it under `routes` in `wrangler.jsonc` with `custom_domain: true`). Remove the old DNS record
-   for the apex first if Cloudflare asks. Check `https://vancura.photos/` and `https://vancura.photos/photos`.
-2. Redirect `www.vancura.photos` to `https://vancura.photos/` (a Redirect Rule on the zone, status 301, keeping the
-   path).
-3. Retire the old Framer site: remove its DNS records and unpublish or cancel the project, so nothing else answers
-   for the domain. Old Framer URLs get no redirects.
-4. In Google Search Console, add `vancura.photos` and submit `https://vancura.photos/sitemap-index.xml`.
-5. Fetch `https://vancura.photos/rss.xml` and check that the item links have no trailing slash.
-6. Optionally set `workers_dev` to `false` in `wrangler.jsonc` so the `*.workers.dev` copy stops answering.
+## Where the reasoning lives
+
+- `docs/design.md` - the spec: what the site is for and how it behaves.
+- `docs/plan.md` - the implementation plan the site was built from.
+- `docs/spikes/pipeline.md` - the HDR encoding recipe and why (libultrahdr build, per-photo peak, quality 90).
+- `docs/spikes/browser.md` - per-browser HDR results and the owner's display decisions.
+- `docs/decisions.md` - every decision taken during the build, with what it costs if it was wrong.
+- `docs/backlog.md` - known open items.

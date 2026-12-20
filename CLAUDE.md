@@ -1,0 +1,48 @@
+# vancura.photos
+
+Vaclav's photography site: an Astro static site on a Cloudflare Worker (static assets), HDR gain-map JPEGs on R2 at
+`img.vancura.photos`. Live at `https://vancura.photos` since 2026-12-20.
+
+Read before changing things:
+
+- `README.md` - add a photo, process, test, deploy.
+- `DEPLOY.md` - Cloudflare, DNS, the deploy and prune steps, checks, rollback, troubleshooting.
+- `docs/design.md` - the spec (the authority). `docs/decisions.md` - what was decided and why. `docs/backlog.md` -
+  open items.
+- `docs/spikes/pipeline.md` and `docs/spikes/browser.md` - the HDR encoding recipe and the owner's display decisions.
+
+## Commands
+
+```
+pnpm run test        # vitest
+pnpm run test:e2e    # playwright (builds fixture sites on ports 4399 and 4398)
+pnpm run check       # astro check + tsc --noEmit (site, tests, scripts/)
+pnpm run build
+pnpm run process --no-upload   # safe: renders into .out/, touches nothing remote
+```
+
+## Actions that need the owner's explicit go-ahead every time
+
+- `pnpm run process` without `--no-upload` (uploads to R2 and rewrites `manifest.json`).
+- `pnpm run deploy`, `wrangler deploy` (without `--dry-run`), `wrangler rollback`, anything that writes to R2 or
+  Cloudflare. `deploy` deletes R2 objects the manifest does not reference.
+- DNS, Cloudflare dashboard settings, Search Console.
+- `git commit`, `git push`. Nothing has been pushed; there is no `main` branch yet.
+
+## Rules that are easy to break here
+
+- Never read, print or commit `.env`. Check its values by shape only (lengths, character classes).
+- `manifest.json` is written only by `scripts/process/`. Never edit image URLs in it by hand.
+- Source photos (`hdr.png`, `sdr.tif`, `sdr.jpg`) are gitignored and never uploaded; `photo.yaml` is committed.
+- Pinch-zoom is off on every page on purpose; do not "fix" the Lighthouse meta-viewport failure or the disabled axe
+  `meta-viewport` rule.
+- No CSS `filter` on gain-map images (breaks HDR); see `docs/spikes/browser.md`.
+- URLs have no trailing slash anywhere (Astro, Workers `html_handling`, RSS, sitemap).
+- Changing the encoder or its settings means bumping `PIPELINE_VERSION` in `scripts/process/`, which re-renders
+  every photo on the next `process`.
+- The owner's home router may serve stale DNS for this domain; verify live behaviour against Cloudflare
+  (`--resolve` with an IP from `dig @aurora.ns.cloudflare.com`), see `DEPLOY.md`.
+- Owner rules: pnpm only; TypeScript strict, no `any`, no `!`, `import type`; never swallow errors; no emoji; plain
+  hyphen-minus only, never en or em dashes; existing tests are read-only except lines a change forces.
+
+The `add-photo` skill in `.claude/skills/` walks through publishing a photo end to end.
