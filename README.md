@@ -76,6 +76,11 @@ reference (old renders, drafted photos, leftovers of failed runs) and prints eac
 manifest is empty or unreadable. Old images stay in R2 until then, so the live site keeps working between
 `pnpm run process` and the deploy. Run it alone with `pnpm exec tsx --env-file-if-exists=.env scripts/process/prune.ts`.
 
+The R2 bucket is owned by the pipeline: the prune step deletes every object the manifest does not reference, so
+nothing should be put in the bucket by hand.
+
+`public/_redirects` sends the old Framer pages `/berlin` and `/shining-people` to `/photos` (301).
+
 `public/_headers` gives `/_astro/*` (hashed build files) a one-year immutable cache.
 
 ## Switch the domain to the new site
