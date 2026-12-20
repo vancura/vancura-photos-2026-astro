@@ -27,8 +27,9 @@ S='[[:space:]]'
 E="($S|\$)"
 
 # Secrets: any mention of .env (other than .env.example) or .dev.vars, or a name that starts with a glob after its
-# dot (`.[e]nv`, `.??v`, `.*v`, `.{e,x}nv`, quoted or not); jq's `.[]` and `.[0]` pass.
-if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]|(^|$S|/|[\"'])\.([*?{]|\[[^]0-9])"; then
+# dot (`.[e]nv`, `.??v`, `.*v`, `.{e,x}nv`, quoted or not). Only jq's exact `.[]` and `.[0]` are removed first.
+secrets=$(perl -pe 's/\.\[\d*\](?!\w)//g' <<<"${cmd//.env.example/}")
+if has "$secrets" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]|(^|$S|/|[\"'])\.[][*?{]"; then
   ask "This command touches .env or .dev.vars, which hold the R2 secrets."
 fi
 
@@ -50,6 +51,9 @@ flag() { printf '%s' "-[[:alpha:]]*[$1][[:alpha:]]*"; }
 # shortcut: `git checkout <path>` without `--`, and `git -C "dir with spaces"`, are not caught (a path looks
 # like a branch name); parse the arguments properly if an agent ever trips over it.
 
+# shortcut: other .env readers are not caught (`find . -exec cat`, `xargs`, `git grep --untracked`, `cat $(ls -a | ...)`,
+# a path built from variables); the guard is a seatbelt, so widen it only when an agent actually trips over one.
+
 # Check each simple command on its own, so a safe first half cannot excuse a
 # remote second half.
 while IFS= read -r part; do
@@ -70,7 +74,7 @@ while IFS= read -r part; do
   elif has "$part" "${PM}process$E|scripts/process/index" \
     && ! has "$part" "(^|$S)--no-upload$E"; then
     ask "This command uploads to R2 and rewrites manifest.json."
-  elif has "$part" "(^|$S)grep$S(.*$S)?($(flag rR)|--recursive|--dereference-recursive)$E" \
+  elif has "$part" "(^|$S)grep$S(.*$S)?($(flag rR)|--recursive|--dereference-recursive|-[[:alpha:]]*d$S*recurse|--directories(=|$S+)recurse)$E" \
     || has "$part" "(^|$S)rg$S(.*$S)?($(flag u)|--unrestricted|--no-ignore[^[:space:]]*)$E"; then
     # Any recursive grep: it ignores .gitignore, and with no path or "$PWD" it still reaches .env.
     ask "A recursive grep, or rg without its ignore files, can read .env; use plain rg, which skips it."

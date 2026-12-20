@@ -127,3 +127,17 @@ describe('remote-guard: .env globs and recursive greps (VV-586 follow-up)', () =
   ]);
   cases('allow', ["jq '.[] | .name' a.json", "jq -r '.[0].id' a.json", 'rg -n R2_ src', 'grep -n R2_ README.md']);
 });
+
+describe('remote-guard: grep -d recurse and bracket globs (VV-586 second follow-up)', () => {
+  cases('ask', [
+    'grep -d recurse R2_ .',
+    'grep -d recurse R2_ src',
+    'grep -nd recurse R2_',
+    'grep -nd recurse -i R2_',
+    'grep --directories=recurse R2_',
+    'grep --directories recurse R2_',
+    'cat .[]e]nv',
+    "jq '.[0]' .[e]nv",
+  ]);
+  cases('allow', ['jq .[] x.json', "jq '.[0]' x.json", "jq '.[].name, .[12]' a.json", 'grep -d skip R2_ src']);
+});
