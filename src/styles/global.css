@@ -31,8 +31,7 @@ a {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
-.shadow,
-[data-view='photo'] [data-panel] {
+.shadow {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
 }
 [data-view='photo'] {
@@ -44,30 +43,6 @@ a {
   width: 100%;
   height: 100%;
   background-size: cover;
-}
-[data-view='photo'] [data-panel] {
-  position: absolute;
-  margin: 0;
-  padding: 1rem;
-  max-width: 40rem;
-}
-[data-panel='title'] {
-  top: 0;
-  left: 0;
-}
-[data-panel='title'] h1 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-[data-panel='blurb'] {
-  bottom: 0;
-  left: 0;
-}
-[data-panel='camera'] {
-  bottom: 0;
-  right: 0;
-  text-align: right;
-  white-space: pre;
 }
 .grid {
   display: flex;

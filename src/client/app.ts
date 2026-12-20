@@ -15,7 +15,9 @@ function viewRoot(kind: View['kind']): HTMLElement {
   root.dataset['view'] = kind;
   if (kind === 'photo') {
     // The panels PhotoView.astro renders; the viewer fills them in.
-    root.innerHTML = '<header data-panel="title"><h1></h1><time></time><nav><a href="/photos">Photos</a></nav></header>';
+    root.innerHTML =
+      '<header data-panel="title"><h1><span aria-hidden="true"></span><span class="hdr-text"></span></h1><time></time>' +
+      '<a class="grid-button" href="/photos" aria-label="All photos"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></a></header>';
     document.body.append(root);
   } else {
     root.className = 'grid';

@@ -9,7 +9,7 @@ import type { Intent } from './gestures';
 import { fitRect, pickSource } from './geometry';
 import type { Rect } from './geometry';
 import { loadOrder, navMode, neighbours } from './nav';
-import { renderPanels } from './panels';
+import { readPanelsVisible, renderPanels, setPanelsVisible, writePanelsVisible } from './panels';
 import './viewer.css';
 
 export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void; destroy(): void };
@@ -19,11 +19,17 @@ export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageEl
 
 const SLIDE_MS = 300;
 
-/** Fired on the viewer root by a swipe up; the panels (Task 13) listen for it. */
+/** Fired on the viewer root by a swipe up; it shows the panels. */
 export const SHOW_PANELS_EVENT = 'viewer:show-panels';
 
 // Pointer input on these belongs to them, not to the photo.
 const NOT_VIEWER = 'a, button, input, textarea, select, [data-panel]';
+
+// Touching `localStorage` itself can throw (blocked storage), so it is only read inside the guarded calls.
+const storage: Pick<Storage, 'getItem' | 'setItem'> = {
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+};
 
 const editable = (t: Element | null): boolean =>
   t !== null && (t.closest('input, textarea, select') !== null || (t instanceof HTMLElement && t.isContentEditable));
@@ -173,6 +179,22 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     return p;
   }
 
+  function showPanels(visible: boolean): void {
+    setPanelsVisible(root, visible);
+    writePanelsVisible(storage, visible);
+  }
+
+  // The grid button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.
+  function onClick(e: MouseEvent): void {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const link = t.closest('a.grid-button');
+    if (link && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+      e.preventDefault();
+      toGrid();
+    } else if (!link && !t.closest('a, button') && t.closest('[data-panel]')) showPanels(false);
+  }
+
   // Esc and swipe down. The router goes back when the photo was opened from the grid, else pushes /photos.
   function toGrid(): void {
     void navigate({ kind: 'grid' }, { transition: true });
@@ -185,6 +207,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     const from = rectFor(current, mode);
     mode = mode === 'fill' ? 'fit' : 'fill';
     root.dataset['mode'] = mode;
+    live.textContent = mode === 'fit' ? 'Fit' : 'Fill';
     for (const s of slots) if (s !== slot) layout(s);
     fitting = true;
     toggleFit(slot.frame, from, rectFor(current, mode), reducedMotion.matches ? 0 : FIT_TOGGLE_MS)
@@ -254,6 +277,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
       toGrid();
       return;
     }
+    if (e.key === 'i' || e.key === 'I') {
+      if (!e.repeat) showPanels(root.dataset['panels'] === 'hidden');
+      return;
+    }
     if (e.key === ' ' || e.key === 'f' || e.key === 'F') {
       if (target?.closest('a, button')) return; // Space activates them
       e.preventDefault();
@@ -280,6 +307,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   render(current, 1);
   showInfo(current); // a root made by app.ts starts with empty panels
   root.dataset['mode'] = mode;
+  setPanelsVisible(root, readPanelsVisible(storage));
+  const onShowPanels = (): void => showPanels(true);
+  root.addEventListener(SHOW_PANELS_EVENT, onShowPanels);
+  root.addEventListener('click', onClick);
   addEventListener('keydown', onKey);
   addEventListener('resize', onResize);
   root.addEventListener('pointerdown', onPointerDown);
@@ -296,7 +327,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('pointerup', onPointerEnd);
       root.removeEventListener('pointercancel', onPointerEnd);
+      root.removeEventListener(SHOW_PANELS_EVENT, onShowPanels);
+      root.removeEventListener('click', onClick);
       delete root.dataset['mode'];
+      delete root.dataset['panels'];
       stop();
       for (const s of slots) assign(s, null);
       track.remove();

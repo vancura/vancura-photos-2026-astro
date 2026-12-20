@@ -26,10 +26,18 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
     style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
   />
   <header data-panel="title">
-    <h1>{photo.title}</h1>
+    <h1><span aria-hidden="true">{photo.title}</span><span class="hdr-text">{photo.title}</span></h1>
     <time datetime={photo.date}>{formatDate(photo.date)}</time>
-    <nav><a href="/photos">Photos</a></nav>
+    <a class="grid-button" href="/photos" aria-label="All photos">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
+    </a>
   </header>
-  {photo.blurb && <div data-panel="blurb" set:html={blurbToHtml(photo.blurb)} />}
-  {camera.length > 0 && <div data-panel="camera">{camera.join('\n')}</div>}
+  {
+    (photo.blurb || camera.length > 0) && (
+      <div data-bottom>
+        {photo.blurb && <div data-panel="blurb" set:html={blurbToHtml(photo.blurb)} />}
+        {camera.length > 0 && <div data-panel="camera">{camera.join('\n')}</div>}
+      </div>
+    )
+  }
 </main>

@@ -1,8 +1,39 @@
 import type { ClientPhoto } from '../../lib/client-photo';
 import { formatDate } from '../../lib/date';
 
-// Finds, creates (after `after`) or removes an optional panel so it matches the photo.
-function panel(root: HTMLElement, name: string, wanted: boolean, after: Element): HTMLElement | null {
+export const PANELS_KEY = 'panels-visible';
+
+/** Stored choice; visible by default, also when storage is unreadable (private mode, blocked). */
+export function readPanelsVisible(storage: Pick<Storage, 'getItem'>): boolean {
+  try {
+    return storage.getItem(PANELS_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+/** Remembers the choice; a full or blocked storage only costs the persistence, so it is logged, not thrown. */
+export function writePanelsVisible(storage: Pick<Storage, 'setItem'>, visible: boolean): void {
+  try {
+    storage.setItem(PANELS_KEY, String(visible));
+  } catch (e) {
+    console.warn('viewer: could not remember the panels choice', e);
+  }
+}
+
+// Blurb and camera share a bottom wrapper so narrow screens can stack them (panels.css).
+function bottom(root: HTMLElement, after: Element): HTMLElement {
+  let el = root.querySelector<HTMLElement>('[data-bottom]');
+  if (!el) {
+    el = document.createElement('div');
+    el.dataset['bottom'] = '';
+    after.after(el);
+  }
+  return el;
+}
+
+// Finds, creates or removes an optional panel so it matches the photo; blurb goes first, camera last.
+function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, title: Element): HTMLElement | null {
   let el = root.querySelector<HTMLElement>(`[data-panel=${name}]`);
   if (!wanted) {
     el?.remove();
@@ -11,7 +42,7 @@ function panel(root: HTMLElement, name: string, wanted: boolean, after: Element)
   if (!el) {
     el = document.createElement('div');
     el.dataset['panel'] = name;
-    after.after(el);
+    bottom(root, title)[name === 'blurb' ? 'prepend' : 'append'](el);
   }
   return el;
 }
@@ -20,15 +51,20 @@ function panel(root: HTMLElement, name: string, wanted: boolean, after: Element)
 export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
   const title = root.querySelector('[data-panel=title]');
   if (!title) throw new Error('viewer: no title panel');
-  const h1 = title.querySelector('h1');
+  // Two spans: the shadow layer (aria-hidden) and the HDR-clipped text; see panels.css.
+  title.querySelectorAll('h1 > span').forEach((s) => (s.textContent = p.title));
   const time = title.querySelector('time');
-  if (h1) h1.textContent = p.title;
   if (time) {
     time.dateTime = p.date;
     time.textContent = formatDate(p.date);
   }
   const blurb = panel(root, 'blurb', p.blurbHtml !== undefined, title);
   if (blurb) blurb.innerHTML = p.blurbHtml ?? ''; // pre-escaped by blurbToHtml at build time
-  const camera = panel(root, 'camera', p.camera.length > 0, blurb ?? title);
+  const camera = panel(root, 'camera', p.camera.length > 0, title);
   if (camera) camera.textContent = p.camera.join('\n');
+}
+
+/** Shows or hides all panels (CSS keys off the attribute). */
+export function setPanelsVisible(root: HTMLElement, visible: boolean): void {
+  root.dataset['panels'] = visible ? 'shown' : 'hidden';
 }
