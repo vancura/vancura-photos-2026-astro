@@ -21,9 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Version comes from packageManager in package.json.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 12.18.0
 
       - uses: actions/setup-node@v4
         with:
@@ -44,6 +43,12 @@ jobs:
         run: |
           brew install cmake jpeg-turbo
           bash scripts/build-ultrahdr.sh
+
+      - run: pnpm run lint
+
+      - run: pnpm run spell
+
+      - run: pnpm run knip
 
       - run: pnpm run check
 

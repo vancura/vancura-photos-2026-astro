@@ -17,6 +17,8 @@ Read before changing things:
 pnpm run test        # vitest
 pnpm run test:e2e    # playwright (builds fixture sites on ports 4399 and 4398)
 pnpm run check       # astro check + tsc --noEmit (site, tests, scripts/)
+pnpm run lint        # biome + prettier --check; `pnpm run format` fixes
+pnpm run preflight   # lint, spell, knip, check, test
 pnpm run build
 pnpm run process --no-upload   # safe: renders into .out/, touches nothing remote
 ```
@@ -41,10 +43,13 @@ above and for anything touching `.env` or `.dev.vars`. It is a seatbelt, not per
   `meta-viewport` rule.
 - No CSS `filter` on gain-map images (breaks HDR); see `docs/spikes/browser.md`.
 - URLs have no trailing slash anywhere (Astro, Workers `html_handling`, RSS, sitemap).
-- Changing the encoder or its settings means bumping `PIPELINE_VERSION` in `scripts/process/`, which re-renders
-  every photo on the next `process`.
-- The owner's home router may serve stale DNS for this domain; verify live behaviour against Cloudflare
-  (`--resolve` with an IP from `dig @aurora.ns.cloudflare.com`), see `DEPLOY.md`.
+- Changing the encoder or its settings means bumping `PIPELINE_VERSION` in `scripts/process/`, which re-renders every
+  photo on the next `process`.
+- The owner's home router may serve stale DNS for this domain; verify live behaviour against Cloudflare (`--resolve`
+  with an IP from `dig @aurora.ns.cloudflare.com`), see `DEPLOY.md`.
+- Docs are part of the change: a behaviour, command or workflow change updates `README.md`, `DEPLOY.md` or `docs/` in
+  the same change, not later.
+- A Claude edit is formatted by `.claude/hooks/format-file.sh`; a real word cspell rejects goes into `cspell.json`.
 - Owner rules: pnpm only; TypeScript strict, no `any`, no `!`, `import type`; never swallow errors; no emoji; plain
   hyphen-minus only, never en or em dashes; existing tests are read-only except lines a change forces.
 

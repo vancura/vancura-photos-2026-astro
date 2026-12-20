@@ -1,0 +1,74 @@
+[
+  {
+    "label": "dev",
+    "command": "pnpm",
+    "args": ["run", "dev"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "preflight",
+    "command": "pnpm",
+    "args": ["run", "preflight"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "check",
+    "command": "pnpm",
+    "args": ["run", "check"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "lint",
+    "command": "pnpm",
+    "args": ["run", "lint"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "format",
+    "command": "pnpm",
+    "args": ["run", "format"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "test",
+    "command": "pnpm",
+    "args": ["run", "test"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "test:watch",
+    "command": "pnpm",
+    "args": ["run", "test:watch"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "test:e2e",
+    "command": "pnpm",
+    "args": ["run", "test:e2e"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "build",
+    "command": "pnpm",
+    "args": ["run", "build"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "preview",
+    "command": "pnpm",
+    "args": ["run", "preview"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "process --no-upload",
+    "command": "pnpm",
+    "args": ["run", "process", "--no-upload"],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]

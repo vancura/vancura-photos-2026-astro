@@ -1,0 +1,76 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard", ":semanticCommits", "helpers:pinGitHubActionDigests"],
+  "timezone": "Europe/Prague",
+  "schedule": ["before 6am on Monday"],
+  "rangeStrategy": "bump",
+  "labels": ["dependencies"],
+  "commitMessagePrefix": "chore(deps):",
+  "commitMessageAction": "update",
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Astro and its integrations move together",
+      "matchPackageNames": ["astro", "@astrojs/*"],
+      "groupName": "astro"
+    },
+    {
+      "description": "Linting and formatting tools",
+      "matchPackageNames": ["@biomejs/biome", "prettier", "cspell", "knip", "lint-staged", "husky", "@commitlint/*"],
+      "groupName": "linting and formatting"
+    },
+    {
+      "description": "Test tools",
+      "matchPackageNames": ["vitest", "@playwright/test", "@axe-core/playwright"],
+      "groupName": "test tools"
+    },
+    {
+      "description": "TypeScript type definitions",
+      "matchPackageNames": ["@types/*"],
+      "groupName": "type definitions"
+    },
+    {
+      "description": "sharp is the image pipeline's decoder and resizer: a change can shift pixels, so it gets its own PR (see the PIPELINE_VERSION rule in CLAUDE.md)",
+      "matchPackageNames": ["sharp"],
+      "groupName": "sharp",
+      "labels": ["dependencies", "pipeline"]
+    },
+    {
+      "description": "GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "Node and pnpm move by hand: .nvmrc, engines, packageManager and the Astro floor must agree",
+      "matchPackageNames": ["node", "pnpm"],
+      "enabled": false
+    },
+    {
+      "description": "Major updates get a label for manual review",
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "major-update"]
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on the first day of the month"]
+  },
+  "postUpdateOptions": ["pnpmDedupe"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Biome version in biome.json's $schema URL moves with @biomejs/biome",
+      "managerFilePatterns": ["/(^|/)biome\\.json$/"],
+      "matchStrings": ["schemas/(?<currentValue>\\d[^/]*)/schema\\.json"],
+      "depNameTemplate": "@biomejs/biome",
+      "datasourceTemplate": "npm"
+    }
+  ]
+}

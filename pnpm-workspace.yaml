@@ -1,3 +1,13 @@
+# Supply-chain hardening. pnpm 11+ reads only auth and registry settings from .npmrc; everything else lives here.
+# A release must be a day old before it can be installed (minutes). Renovate waits 7 days on its own. Raise this to
+# 10080 (as in blit386) once the lockfile has no release younger than 7 days, from about 2026-12-27.
+minimumReleaseAge: 1440
+# Refuse a release that lost the provenance an older one had. Releases older than a year predate provenance.
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 525600
+blockExoticSubdeps: true
+strictDepBuilds: true
+
 allowBuilds:
   esbuild: true
   workerd: true

@@ -1,0 +1,26 @@
+# Prettier owns only md and yaml; everything else is Biome's. Listed so an editor or a directory-level run never
+# reformats the other file types.
+*.ts
+*.js
+*.mjs
+*.json
+*.jsonc
+*.css
+*.astro
+
+pnpm-lock.yaml
+/dist/
+/.astro/
+/.out/
+/.wrangler/
+/test-results/
+/playwright-report/
+/tools/
+.remember/
+.superpowers/
+
+# Fixtures are parsed by the tests exactly as written, including the deliberately broken ones.
+/tests/fixtures/
+
+# Owner-edited photo sidecars; scripts/process writes and reads them in its own layout.
+/photos/

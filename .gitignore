@@ -1,16 +1,24 @@
-# OS and editor
+# OS files
 .DS_Store
+Thumbs.db
 
-# Dependencies and build output
-node_modules
+# Dependencies and package-manager caches
+node_modules/
+.pnpm-store/
+
+# Build output
 /dist/
 /.astro/
 /.out/
 /.wrangler/
+*.tsbuildinfo
+
+# Testing
 /coverage/
 /test-results/
 /playwright-report/
 /blob-report/
+/playwright/.cache/
 
 # Secrets: R2 credentials and any wrangler secrets
 .env
@@ -28,6 +36,28 @@ photos/**/*.[jJ][pP][eE][gG]
 # Self-built libultrahdr (scripts/build-ultrahdr.sh)
 /tools/
 
-# Agent scratch
+# Logs and caches
+*.log
+.cache/
+.eslintcache
+
+# Editors: Zed settings and tasks are shared, the rest is personal
+.vscode/
+.zed/*
+!.zed/settings.json
+!.zed/tasks.json
+*.swp
+*.swo
+*~
+
+# Agent scratch (skills, hooks and settings.json in .claude/ are tracked)
 .superpowers/
+.remember/
+.codegraph/
 .claude/settings.local.json
+.claude/worktrees/
+.claude/scheduled_tasks.*
+.claude/launch.json
+
+# Husky runtime
+.husky/_/

@@ -1,22 +1,37 @@
 {
   "name": "vancura-photos",
-  "type": "module",
-  "private": true,
-  "license": "ISC",
-  "engines": {
-    "node": ">=22.9"
-  },
   "version": "0.0.1",
+  "private": true,
+  "description": "Photography site with HDR gain-map images: Astro on Cloudflare Workers, images on R2.",
+  "homepage": "https://vancura.photos",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vancura/vancura-photos-2026-astro.git"
+  },
+  "license": "ISC",
+  "author": "Vaclav Vancura",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "vitest run",
     "check": "astro check && tsc --noEmit",
+    "lint": "biome check . && prettier --check \"**/*.{md,yml,yaml}\"",
+    "format": "biome check --write . && prettier --write \"**/*.{md,yml,yaml}\"",
+    "spell": "cspell --no-progress \"**/*.{ts,js,mjs,astro,md,css,json,jsonc,yml,yaml,sh}\"",
+    "knip": "knip",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "preflight": "pnpm run lint && pnpm run spell && pnpm run knip && pnpm run check && pnpm run test",
     "favicons": "tsx scripts/favicons.ts",
     "process": "tsx --env-file-if-exists=.env scripts/process/index.ts",
-    "test:e2e": "playwright test",
-    "deploy": "astro build && wrangler deploy && tsx --env-file-if-exists=.env scripts/process/prune.ts"
+    "deploy": "astro build && wrangler deploy && tsx --env-file-if-exists=.env scripts/process/prune.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
@@ -34,9 +49,17 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.11",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@playwright/test": "^1.66.1",
     "@types/justified-layout": "^4.1.4",
     "@types/node": "^26.6.12",
+    "cspell": "^10.7.0",
+    "husky": "^9.1.7",
+    "knip": "^6.57.0",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
