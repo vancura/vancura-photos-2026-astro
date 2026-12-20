@@ -96,3 +96,9 @@ prune step work, how to check a deploy, rollback and troubleshooting are in `DEP
 - `docs/spikes/browser.md` - per-browser HDR results and the owner's display decisions.
 - `docs/decisions.md` - every decision taken during the build, with what it costs if it was wrong.
 - `docs/backlog.md` - known open items.
+
+## License
+
+The code is under the [ISC license](LICENSE); feel free to use it as a template for your own site. The photographs are
+not in this repository and are not covered by it: they are served from `img.vancura.photos` and remain all rights
+reserved.
