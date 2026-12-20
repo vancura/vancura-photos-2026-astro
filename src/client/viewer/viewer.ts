@@ -113,7 +113,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     if (adopted) {
       // the static page's image, already loaded and shown, unless it failed to load
       if (adopted.complete && adopted.naturalWidth === 0)
-        fail(slot, adopted, adopted.currentSrc, new Error('the entry image did not load'));
+        fail(slot, adopted, adopted.currentSrc, new Error('the entry image did not load'), FAILED_TEXT);
       return;
     }
     img.alt = p.alt;
@@ -128,20 +128,21 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         if (slot.img === img) img.classList.remove('pending');
       },
       (e: unknown) => {
-        if (slot.img === img) fail(slot, img, url, e); // else cancelled on purpose
+        // reached by navigation: the title goes with the message, as in goTo, even when the failure lands later
+        if (slot.img === img) fail(slot, img, url, e, `${p.title}. ${FAILED_TEXT}`); // else cancelled on purpose
       },
     );
   }
 
   // A photo that cannot load shows a message instead of a blank slot; navigation keeps working.
-  function fail(slot: Slot, img: HTMLImageElement, url: string, e: unknown): void {
+  function fail(slot: Slot, img: HTMLImageElement, url: string, e: unknown, announce: string): void {
     console.error(`viewer: could not load ${url}`, e);
     img.classList.add('pending');
     const msg = document.createElement('p');
     msg.className = 'viewer-error';
     msg.textContent = FAILED_TEXT;
     slot.el.append(msg);
-    if (slot.index === current) live.textContent = FAILED_TEXT;
+    if (slot.index === current) live.textContent = announce;
   }
 
   // Keeps slots already holding a wanted photo; reuses the rest in load order; empties what is left.

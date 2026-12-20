@@ -180,6 +180,23 @@ test('a neighbour that fails to load shows the message when reached, and the nex
   await expect(page.getByRole('img', { name: 'An empty room with grey walls' })).toBeVisible();
 });
 
+test('a photo that fails after it is reached still announces its title with the message', async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route('https://img.vancura.photos/ridge-pano-*', async (route) => {
+    await held; // the 404 lands only once the viewer is already on this photo
+    await route.fulfill({ status: 404 });
+  });
+  await open(page, 'harbour-dusk');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Ridge panorama');
+  release();
+  await expect(page.locator('.viewer-error')).toBeVisible();
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Ridge panorama. This photo could not be loaded.');
+});
+
 test('a /photos.json without the page slug stays on the static page instead of reloading', async ({ page }) => {
   const navigations: string[] = [];
   page.on('load', (p) => navigations.push(p.url())); // one per document load

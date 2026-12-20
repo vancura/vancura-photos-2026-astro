@@ -296,7 +296,8 @@ Reachable from the grid header.
 ## Accessibility
 
 - `alt` required per photo.
-- Photo changes in the viewer are announced through an `aria-live="polite"` region (title).
+- Photo changes in the viewer are announced through an `aria-live="polite"` region (title; a photo that cannot load, now
+  or later, adds "This photo could not be loaded.").
 - Focus moves into the viewer when it opens and back to the originating tile when it closes.
 - All functions reachable by keyboard; touch gestures have a visible equivalent (edge zones, grid button).
 - Reduced motion respected everywhere.
