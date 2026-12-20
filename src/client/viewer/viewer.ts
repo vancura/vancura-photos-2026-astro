@@ -2,7 +2,6 @@ import { thumbHashToDataURL } from 'thumbhash';
 import type { ClientPhoto } from '../../lib/client-photo';
 import { navigate } from '../app';
 import { loadPhotos } from '../data';
-import { urlFor } from '../router';
 import { FIT_TOGGLE_MS, setRect, toggleFit } from './fit-toggle';
 import { classifyGesture, zoneAt } from './gestures';
 import type { Intent } from './gestures';
@@ -18,6 +17,8 @@ export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void
 export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageElement | null; index: number | null };
 
 const SLIDE_MS = 300;
+
+const FAILED_TEXT = 'This photo could not be loaded.';
 
 /** Fired on the viewer root by a swipe up; it shows the panels. */
 export const SHOW_PANELS_EVENT = 'viewer:show-panels';
@@ -93,6 +94,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   // Points a slot at a photo (or at nothing); the image shows only once decoded, the thumbhash until then.
   function assign(slot: Slot, index: number | null, adopted?: HTMLImageElement | null): void {
     if (slot.img) dropImage(slot.img);
+    slot.el.querySelector('.viewer-error')?.remove();
     slot.img = null;
     slot.index = index;
     slot.el.hidden = index === null;
@@ -107,10 +109,15 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     img.draggable = false; // a mouse drag swipes; it must not start a native image drag
     slot.img = img;
     slot.frame.append(img);
-    if (adopted) return; // the static page's image, already loaded and shown
+    if (adopted) {
+      // the static page's image, already loaded and shown, unless it failed to load
+      if (adopted.complete && adopted.naturalWidth === 0) fail(slot, adopted, adopted.currentSrc, new Error('the entry image did not load'));
+      return;
+    }
     img.alt = p.alt;
     img.className = 'pending';
-    const w = pickSource(p.sources, rect.width, devicePixelRatio);
+    // Always the file for fill: it is never smaller than fit, so toggling to fill later is not soft.
+    const w = pickSource(p.sources, rectFor(index, 'fill').width, devicePixelRatio);
     const url = p.sources.find((s) => s.w === w)?.url;
     if (!url) return;
     img.src = url;
@@ -119,9 +126,20 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         if (slot.img === img) img.classList.remove('pending');
       },
       (e: unknown) => {
-        if (slot.img === img) console.error(`viewer: could not decode ${url}`, e); // else cancelled on purpose
+        if (slot.img === img) fail(slot, img, url, e); // else cancelled on purpose
       },
     );
+  }
+
+  // A photo that cannot load shows a message instead of a blank slot; navigation keeps working.
+  function fail(slot: Slot, img: HTMLImageElement, url: string, e: unknown): void {
+    console.error(`viewer: could not load ${url}`, e);
+    img.classList.add('pending');
+    const msg = document.createElement('p');
+    msg.className = 'viewer-error';
+    msg.textContent = FAILED_TEXT;
+    slot.el.append(msg);
+    if (slot.index === current) live.textContent = FAILED_TEXT;
   }
 
   // Keeps slots already holding a wanted photo; reuses the rest in load order; empties what is left.
@@ -168,7 +186,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     // Slots already sit at their new places: start the track one width back and slide it home.
     if (slide) slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
     const p = showInfo(index);
-    live.textContent = p.title;
+    const failed = slots.some((s) => s.index === index && s.el.querySelector('.viewer-error'));
+    live.textContent = failed ? `${p.title}. ${FAILED_TEXT}` : p.title;
     void navigate({ kind: 'photo', slug: p.slug });
   }
 
@@ -343,15 +362,13 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 let ready: Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> | undefined;
 
 async function start(slug: string): Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> {
-  // After load, so /photos.json never competes with the static image (LCP).
-  if (document.readyState !== 'complete') await new Promise<void>((r) => addEventListener('load', () => r(), { once: true }));
   const root = document.querySelector<HTMLElement>('main[data-view=photo]');
   if (!root) throw new Error('viewer: no photo markup on this page');
+  // Once the entry image has decoded, so /photos.json never competes with it (LCP); a failed one must not block the viewer.
+  const entry = root.querySelector<HTMLImageElement>(':scope > img');
+  await entry?.decode().catch((e: unknown) => console.error('viewer: the entry image did not load, mounting anyway', e));
   const photos = await loadPhotos();
-  if (!photos.some((p) => p.slug === slug)) {
-    location.assign(urlFor({ kind: 'photo', slug }));
-    throw new Error(`viewer: ${slug} is not in /photos.json`);
-  }
+  if (!photos.some((p) => p.slug === slug)) throw new Error(`viewer: ${slug} is not in /photos.json`);
   return { handle: mountViewer(root, photos, slug), photos };
 }
 
@@ -364,7 +381,7 @@ export function showPhoto(slug: string): Promise<void> {
   return ready
     .then(({ handle, photos }) => {
       const index = photos.findIndex((p) => p.slug === slug);
-      if (index < 0) return location.assign(urlFor({ kind: 'photo', slug }));
+      if (index < 0) throw new Error(`viewer: ${slug} is not in /photos.json`);
       handle.goTo(index, 'jump');
     })
     .catch((e: unknown) => console.error('viewer: staying on the static page', e));

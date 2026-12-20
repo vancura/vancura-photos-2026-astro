@@ -19,7 +19,7 @@ test('home shows the newest photo with preload and canonical', async ({ page }) 
   await expect(page.locator('link[rel=preload][as=image]')).toHaveAttribute('imagesrcset', /harbour-dusk-480/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://vancura.photos/');
   await expect(page.locator('link[rel=alternate][type="application/rss+xml"]')).toHaveAttribute('href', '/rss.xml');
-  await expect(page).toHaveTitle('Harbour at dusk - vancura.photos');
+  await expect(page).toHaveTitle('vancura.photos - Harbour at dusk');
 });
 
 test('direct photo URL renders title, date, camera line', async ({ page }) => {
@@ -79,3 +79,37 @@ test('entry photo sizes cover the viewport, and the home preload matches', async
   await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toHaveAttribute('sizes', 'max(100vw, 150.00vh)');
   await expect(page.locator('link[rel=preload][as=image]')).toHaveAttribute('imagesizes', 'max(100vw, 150.00vh)');
 });
+
+test('rss item links and guids have no trailing slash', async ({ request }) => {
+  const rss = await (await request.get('/rss.xml')).text();
+  for (const slug of ['harbour-dusk', 'ridge-pano', 'plain-room']) {
+    expect(rss).toContain(`<link>https://vancura.photos/photos/${slug}</link>`);
+    expect(rss).toContain(`>https://vancura.photos/photos/${slug}</guid>`);
+  }
+  expect(rss).not.toMatch(/<(link|guid[^>]*)>https:\/\/vancura\.photos\/photos\/[^<]*\/</);
+});
+
+test('every page has its own title and description', async ({ page }) => {
+  const seen = new Map<string, string>();
+  for (const path of ['/', '/photos', '/contact', '/photos/harbour-dusk', '/photos/ridge-pano', '/photos/plain-room']) {
+    await page.goto(path);
+    const title = await page.title();
+    const description = (await page.locator('meta[name=description]').getAttribute('content')) ?? '';
+    for (const value of [`title: ${title}`, `description: ${description}`]) {
+      expect(seen.get(value), `${path} repeats ${value} of ${seen.get(value)}`).toBeUndefined();
+      seen.set(value, path);
+    }
+  }
+});
+
+for (const [path, type] of [
+  ['/favicon.svg', /^image\/svg\+xml/],
+  ['/favicon.ico', /^image\/(x-icon|vnd\.microsoft\.icon)/],
+  ['/apple-touch-icon.png', /^image\/png/],
+] as const) {
+  test(`${path} is served`, async ({ request }) => {
+    const res = await request.get(path);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toMatch(type);
+  });
+}

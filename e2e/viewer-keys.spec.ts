@@ -112,9 +112,79 @@ test('only the current slot is exposed to assistive tech', async ({ page }) => {
   await page.keyboard.press('ArrowRight'); // ridge-pano, with both neighbours loaded
   await expect(page.locator('.viewer-slot img[src]')).toHaveCount(3);
   await expect(page.locator('.viewer-slot:not([inert])')).toHaveCount(1);
+  await expect(page.locator('.viewer-slot:not([inert]) img:not(.pending)')).toHaveCount(1);
   // Chrome's own accessibility tree (Playwright's role engine does not model inert).
   const cdp = await page.context().newCDPSession(page);
   const { nodes } = await cdp.send('Accessibility.getFullAXTree');
   const images = nodes.filter((n) => !n.ignored && n.role?.value === 'image').map((n) => n.name?.value);
   expect(images).toEqual(['A long mountain ridge under a flat sky']);
+});
+
+test('a photo loaded in fit mode still gets the file for fill', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.keyboard.press('f');
+  await expect(page.locator('main[data-view=photo]')).toHaveAttribute('data-mode', 'fit');
+  await page.keyboard.press('ArrowRight'); // plain-room (2000x3000) is now loaded while in fit mode
+  // fit would need ~480 px (720 px high), fill needs the 1280 px viewport width: the 1600 file
+  await expect(page.locator('img[src*="plain-room"]')).toHaveAttribute('src', /plain-room-1600-/);
+});
+
+test('the canonical URL follows client-side navigation', async ({ page }) => {
+  const canonical = page.locator('link[rel=canonical]');
+  await open(page, 'harbour-dusk');
+  await expect(canonical).toHaveAttribute('href', 'https://vancura.photos/photos/harbour-dusk');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await expect(canonical).toHaveAttribute('href', 'https://vancura.photos/photos/ridge-pano');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/photos$/);
+  await expect(canonical).toHaveAttribute('href', 'https://vancura.photos/photos');
+  await page.goBack();
+  await expect(canonical).toHaveAttribute('href', 'https://vancura.photos/photos/ridge-pano');
+});
+
+test('the home page keeps "/" as canonical until the viewer navigates', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[aria-live=polite]')).toBeAttached();
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://vancura.photos/');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://vancura.photos/photos/ridge-pano');
+});
+
+test('an entry image that fails to load shows a message and arrows still navigate', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.route('https://img.vancura.photos/harbour-dusk-*', (route) => route.fulfill({ status: 404 }));
+  await open(page, 'harbour-dusk');
+  await expect(page.locator('.viewer-error')).toBeVisible();
+  await expect(page.locator('.viewer-error')).toHaveText('This photo could not be loaded.');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('This photo could not be loaded.');
+  expect(errors.some((e) => e.includes('viewer: could not load') || e.includes('entry image did not load'))).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await expect(page.getByRole('img', { name: 'A long mountain ridge under a flat sky' })).toBeVisible();
+  await expect(page.locator('.viewer-slot:not([inert]) .viewer-error')).toHaveCount(0);
+});
+
+test('a neighbour that fails to load shows the message when reached, and the next photo still loads', async ({ page }) => {
+  await page.route('https://img.vancura.photos/ridge-pano-*', (route) => route.fulfill({ status: 404 }));
+  await open(page, 'harbour-dusk');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await expect(page.locator('.viewer-error')).toBeVisible();
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Ridge panorama. This photo could not be loaded.');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/plain-room$/);
+  await expect(page.getByRole('img', { name: 'An empty room with grey walls' })).toBeVisible();
+});
+
+test('a /photos.json without the page slug stays on the static page instead of reloading', async ({ page }) => {
+  const navigations: string[] = [];
+  page.on('load', (p) => navigations.push(p.url())); // one per document load
+  const logged = page.waitForEvent('console', (m) => m.text().includes('staying on the static page'));
+  await page.route('**/photos.json', (route) => route.fulfill({ json: [] }));
+  await page.goto('/photos/harbour-dusk');
+  await logged;
+  await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
+  expect(navigations).toHaveLength(1);
 });

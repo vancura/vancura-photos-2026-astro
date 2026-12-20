@@ -9,7 +9,12 @@ const photo = (await loadPhotos())[0];
 
 {
   photo ? (
-    <Base title={`${photo.title} - vancura.photos`} description={describe(photo)} canonicalPath="/" ogImage={photo.og}>
+    <Base
+      title={`vancura.photos - ${photo.title}`}
+      description={`Photography by Vaclav Vancura. Latest: ${photo.title}. ${describe(photo)}`}
+      canonicalPath="/"
+      ogImage={photo.og}
+    >
       <link slot="head" rel="preload" as="image" imagesrcset={srcset(photo.sources)} imagesizes={coverSizes(photo)} />
       <PhotoView photo={photo} />
     </Base>

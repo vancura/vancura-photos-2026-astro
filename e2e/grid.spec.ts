@@ -236,3 +236,9 @@ test.describe('without JavaScript', () => {
     }
   });
 });
+
+test('/photos.json is prefetched on idle after the grid mounts', async ({ page }) => {
+  const request = page.waitForRequest((r) => r.url().endsWith('/photos.json'));
+  await openGrid(page);
+  await request; // nothing was clicked
+});

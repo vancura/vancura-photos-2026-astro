@@ -1,3 +1,4 @@
+import { setCanonical } from './canonical';
 import { loadPhotos } from './data';
 import { mountGrid } from './grid/grid';
 import type { GridHandle } from './grid/grid';
@@ -70,6 +71,10 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
     return grid.then(
       (handle) => {
         if (from?.kind === 'photo') handle.focus(from.slug);
+        // Fetched while idle so opening the first photo does not wait on it inside the view transition.
+        const prefetch = (): void => void loadPhotos().catch((e: unknown) => console.error('grid: prefetching /photos.json failed', e));
+        if ('requestIdleCallback' in window) requestIdleCallback(prefetch);
+        else setTimeout(prefetch, 200);
       },
       (e: unknown) => {
         grid = undefined;
@@ -81,13 +86,19 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
 };
 
 let current: HistoryState | null = null;
+// The page's own title (home has its own, unlike its newest photo) comes back whenever the URL returns to the entry URL.
+const entry = { path: location.pathname, title: document.title };
 
 // Grid <-> photo morphs the tile image into the viewer's photo (view-transition-name: photo on both sides).
 function show(state: HistoryState, animate: boolean): Promise<void> {
   const from = current?.view;
   const to = state.view;
   current = state;
-  const update = (): Promise<void> => (to.kind === 'photo' ? mount.photo(to, from) : mount.grid(to, from));
+  if (from) setCanonical(location.pathname); // the entry page keeps its own canonical (home is "/")
+  const update = async (): Promise<void> => {
+    await (to.kind === 'photo' ? mount.photo(to, from) : mount.grid(to, from));
+    if (location.pathname === entry.path) document.title = entry.title;
+  };
   const slug = to.kind === 'photo' ? to.slug : from?.kind === 'photo' ? from.slug : null;
   if (!animate || !slug || from?.kind === to.kind || !('startViewTransition' in document) || reducedMotion.matches) {
     return update();

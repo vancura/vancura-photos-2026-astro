@@ -11,3 +11,8 @@ test('wrangler assets serve pages without a trailing slash', () => {
     assets: { directory: './dist', html_handling: 'drop-trailing-slash' },
   });
 });
+
+test('hashed build assets are cached for a year', () => {
+  const headers = readFileSync(fileURLToPath(new URL('../../public/_headers', import.meta.url)), 'utf8');
+  expect(headers).toMatch(/^\/_astro\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m);
+});

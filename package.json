@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "test": "vitest run",
     "check": "astro check && tsc --noEmit",
+    "favicons": "tsx scripts/favicons.ts",
     "process": "tsx --env-file-if-exists=.env scripts/process/index.ts",
     "test:e2e": "playwright test",
     "deploy": "astro build && wrangler deploy && tsx --env-file-if-exists=.env scripts/process/prune.ts"

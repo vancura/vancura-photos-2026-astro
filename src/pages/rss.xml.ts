@@ -9,6 +9,7 @@ export async function GET(context: APIContext) {
     title: 'vancura.photos',
     description: 'New photos on vancura.photos.',
     site: context.site ?? 'https://vancura.photos',
+    trailingSlash: false, // item links and GUIDs match the canonicals and the sitemap
     items: photos.map((p) => ({
       title: p.title,
       pubDate: new Date(`${p.date}T00:00:00Z`),
