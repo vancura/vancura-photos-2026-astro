@@ -27,7 +27,7 @@ pnpm run process --no-upload   # safe: renders into .out/, touches nothing remot
 - `pnpm run deploy`, `wrangler deploy` (without `--dry-run`), `wrangler rollback`, anything that writes to R2 or
   Cloudflare. `deploy` deletes R2 objects the manifest does not reference.
 - DNS, Cloudflare dashboard settings, Search Console.
-- `git commit`, `git push`. Nothing has been pushed; there is no `main` branch yet.
+- `git commit`, `git push`. Work is on `main`; nothing has been pushed yet.
 
 `.claude/hooks/remote-guard.sh` (wired in `.claude/settings.json`) forces a permission prompt for the remote commands
 above and for anything touching `.env` or `.dev.vars`. It is a seatbelt, not permission: still ask in chat first.

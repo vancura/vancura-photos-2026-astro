@@ -14,7 +14,7 @@ launch.
 - A real favicon to replace `public/favicon.svg` (then `pnpm run favicons`).
 - Google Search Console: submit `https://vancura.photos/sitemap-index.xml` once there is more content.
 - Optional: delete the `_domainconnect` CNAME (Vercel leftover).
-- Decide where the branch goes: there is no `main` yet and nothing has been pushed.
+- Decide whether to push `main` to GitHub (nothing has been pushed yet).
 
 ## Should fix
 

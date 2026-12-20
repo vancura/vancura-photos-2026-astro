@@ -7,8 +7,8 @@ got wrong.
 
 ## Process
 
-- Work happened on branch `feat/site-v1`, one conventional commit per task, never pushed. (Owner.) The repo has no
-  `main` branch yet; the first commit `32c0312` holds only the spec and plan.
+- Work happened on branch `feat/site-v1`, one conventional commit per task, merged into `main` on
+  2026-12-20 (fast-forward; the first commit `32c0312` holds only the spec and plan). (Owner.)
 - Commit trailers name the model that actually wrote the change. Cost if wrong: rewrite trailers on squash.
 - TypeScript pinned to ^6 with `@astrojs/check`, because `astro check` rejects TypeScript 7. Cost if wrong: one
   devDependency bump later.
