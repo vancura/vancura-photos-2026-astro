@@ -61,3 +61,9 @@ test('the grid is hidden before the client lays it out and visible within 1 s', 
   await expect.poll(() => images.length, { timeout: 400 }).toBeGreaterThan(0); // eager images load before the script
   await expect(page.locator('main.grid[data-layout=justified]')).toHaveCSS('visibility', 'visible', { timeout: 1000 });
 });
+
+test('only the first grid image is fetched at high priority', async ({ page }) => {
+  await page.goto('/photos');
+  await expect(page.locator('.grid img').nth(0)).toHaveAttribute('fetchpriority', 'high');
+  await expect(page.locator('.grid img').nth(1)).not.toHaveAttribute('fetchpriority', /.*/);
+});

@@ -29,6 +29,7 @@ const sizes = (r: number) => `(min-width: 640px) min(100vw, ${Math.round(r * 240
             width={p.width}
             height={p.height}
             loading={i < 6 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : undefined}
           />
         </a>
       ))
