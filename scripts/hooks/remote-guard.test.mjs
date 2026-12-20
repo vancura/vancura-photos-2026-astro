@@ -107,8 +107,23 @@ describe('remote-guard: audit holes (VV-586)', () => {
     'git rm --cached src/a.ts',
     'git worktree list',
     'git branch -m old new',
-    'grep -rn R2_ src',
     'rg -n R2_ .',
     'rg "a.?b" src',
   ]);
+});
+
+describe('remote-guard: .env globs and recursive greps (VV-586 follow-up)', () => {
+  cases('ask', [
+    'cat .*v',
+    'cat .{e,x}nv',
+    'cat ".[e]nv"',
+    "cat './.??v'",
+    'grep -r R2_',
+    'grep -rn R2_ "$PWD"',
+    'grep -r R2_ /Users/x/repo',
+    'grep -rn R2_ src',
+    'rg -uu R2_',
+    'rg --no-ignore R2_ .',
+  ]);
+  cases('allow', ["jq '.[] | .name' a.json", "jq -r '.[0].id' a.json", 'rg -n R2_ src', 'grep -n R2_ README.md']);
 });

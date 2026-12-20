@@ -26,8 +26,9 @@ has() { grep -Eq -- "$2" <<<"$1"; }
 S='[[:space:]]'
 E="($S|\$)"
 
-# Secrets: any mention of .env (other than .env.example) or .dev.vars, or a glob such as `.[e]nv` or `.??v`.
-if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]|(^|$S|/)\.[[?]"; then
+# Secrets: any mention of .env (other than .env.example) or .dev.vars, or a name that starts with a glob after its
+# dot (`.[e]nv`, `.??v`, `.*v`, `.{e,x}nv`, quoted or not); jq's `.[]` and `.[0]` pass.
+if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]|(^|$S|/|[\"'])\.([*?{]|\[[^]0-9])"; then
   ask "This command touches .env or .dev.vars, which hold the R2 secrets."
 fi
 
@@ -70,9 +71,9 @@ while IFS= read -r part; do
     && ! has "$part" "(^|$S)--no-upload$E"; then
     ask "This command uploads to R2 and rewrites manifest.json."
   elif has "$part" "(^|$S)grep$S(.*$S)?($(flag rR)|--recursive|--dereference-recursive)$E" \
-    && has "$part" "$S(\.|\./|\.\.|\*)$E"; then
-    # grep ignores .gitignore, so a recursive grep over the repo root reads .env; rg skips it.
-    ask "A recursive grep over the repo root also reads .env; use rg, which skips ignored files."
+    || has "$part" "(^|$S)rg$S(.*$S)?($(flag u)|--unrestricted|--no-ignore[^[:space:]]*)$E"; then
+    # Any recursive grep: it ignores .gitignore, and with no path or "$PWD" it still reaches .env.
+    ask "A recursive grep, or rg without its ignore files, can read .env; use plain rg, which skips it."
   fi
 done < <(printf '%s\n' "$cmd" | tr ';&|()' '\n\n\n\n\n')
 
