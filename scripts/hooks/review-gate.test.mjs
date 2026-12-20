@@ -904,3 +904,55 @@ describe('review-gate command substitutions', () => {
     }
   });
 });
+
+describe('review-gate audit holes (VV-586)', () => {
+  test('blocks an untracked file that a git add -A in the same command would commit', () => {
+    const repo = makeRepo();
+    write(repo, 'photos/new/photo.yaml', 'title: x\n');
+
+    const result = commit(repo, `git add -A && ${COMMIT}`);
+
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /\/review did not see: photos\/new\/photo\.yaml/u);
+  });
+
+  test('passes a reviewed untracked file, and blocks it again after an edit', () => {
+    const repo = makeRepo();
+    write(repo, 'photos/new/photo.yaml', 'title: x\n');
+    write(repo, '.gitignore', 'ignored.png\n');
+    write(repo, 'ignored.png', 'a\n');
+    reviewBoth(repo);
+    // An ignored file is never committed by add -A, so editing it does not need a review.
+    write(repo, 'ignored.png', 'b\n');
+
+    assert.equal(commit(repo, `git add -A && ${COMMIT}`).status, 0);
+
+    write(repo, 'photos/new/photo.yaml', 'title: y\n');
+    const result = commit(repo, `git add -A && ${COMMIT}`);
+
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /photos\/new\/photo\.yaml/u);
+  });
+
+  test('finds a commit after a shell reserved word, behind time -p and rtk proxy, and by path', () => {
+    const repo = makeRepo();
+    write(repo, SOURCE, 'two\n');
+    git(repo, 'add', '-A');
+
+    for (const command of [
+      `if true; then ${COMMIT}; fi`,
+      `if false; then true; else ${COMMIT}; fi`,
+      `if false; then true; elif ${COMMIT}; then true; fi`,
+      `git diff --quiet || { ${COMMIT}; }`,
+      `! ${COMMIT}`,
+      `for f in a; do ${COMMIT}; done`,
+      `while ${COMMIT}; do break; done`,
+      `until ${COMMIT}; do break; done`,
+      `time -p ${COMMIT}`,
+      `rtk proxy ${COMMIT}`,
+      '/usr/bin/git commit -m change',
+    ]) {
+      assert.equal(commit(repo, command).status, 2, command);
+    }
+  });
+});

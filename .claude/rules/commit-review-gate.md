@@ -29,21 +29,25 @@ until it is fixed:
   or the slash command typed as a prompt), it snapshots the working tree (tracked and untracked, `.gitignore` honoured)
   as a git tree object and stores its SHA in `.git/review-gate/<review>` - never committed. The latest run of each
   review wins.
-- **What passes.** Every tracked path that differs from `HEAD`, in the index or in the working tree, must match both
-  snapshots byte for byte. That covers `commit -a` and pathspec commits without parsing them. Staging after a review is
-  fine; one review can cover several commits that split the change. A pull request is measured from the merge base with
-  `origin/<base>` instead, and what `HEAD` already changes counts too.
+- **What passes.** Every tracked path that differs from `HEAD`, in the index or in the working tree, and every untracked
+  path `.gitignore` does not exclude, must match both snapshots byte for byte. That covers `commit -a`, pathspec commits
+  and a `git add -A` in the same command without parsing them; an untracked file left out of the commit still needs to
+  be unchanged since the reviews. Staging after a review is fine; one review can cover several commits that split the
+  change. A pull request is measured from the merge base with `origin/<base>` instead, and what `HEAD` already changes
+  counts too.
 - **What blocks.** Any edit after a review - including the fixes the review asked for - and any unrelated unstaged edit
   made after it. Run both reviews again after your last edit, then commit. The block message names each stale review and
   the paths it did not see. An uncommitted `manifest.json` never blocks: it is exempt (below).
 - **What it sees as a commit.** The Bash command is split into simple commands, quotes and heredocs respected; each
-  `cd X` and `git -C X` moves the directory the commit is checked in, and wrappers like `rtk`, `env` and `VAR=x` in
-  front are skipped. Not seen: a commit inside a shell string (`bash -c "git commit"`), one built from `$VAR`, or behind
-  a wrapper with its own options. The gate stops an agent that forgot to review; it is not a sandbox - never work around
-  it.
+  `cd X` and `git -C X` moves the directory the commit is checked in, and wrappers like `rtk`, `rtk proxy`, `env`,
+  `time -p` and `VAR=x`, and shell reserved words (`then`, `do`, `!`, `{`), in front are skipped; `/usr/bin/git` counts
+  as `git`. Not seen: a commit inside a shell string (`bash -c "git commit"`), one built from `$VAR`, behind a wrapper
+  with its own options, a git alias (`git ci`), or after `pushd`. The gate stops an agent that forgot to review; it is
+  not a sandbox - never work around it.
 - **Reviews count for the checkout they ran in.** Review and commit from a session whose working directory is the
   committing checkout.
 - **Generated paths are exempt**: `manifest.json`, which only `pnpm run process` writes, so a commit of only it passes
-  unreviewed. There is no env-var bypass.
+  unreviewed - while no other tracked path is changed and no untracked file sits outside `.gitignore`. There is no
+  env-var bypass.
 - **Fail mode.** A missing or stale marker blocks (exit 2). An internal error (git missing, unparsable payload, no
   `HEAD`) allows the command with a `review-gate: internal error` note on stderr, so a gate bug cannot stop all work.

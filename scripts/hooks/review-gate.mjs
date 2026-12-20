@@ -7,8 +7,9 @@
  *   `/ponytail:ponytail-review` runs, snapshot the whole working tree as a git tree object and record its SHA as that
  *   review's marker in `<git dir>/review-gate/` (per worktree, never committed).
  * - `PreToolUse` (Bash): refuse `git commit` and `gh pr create` (exit 2) unless every changed tracked path - in the
- *   index and in the working tree, so `-a` and pathspec commits are covered without parsing them - is byte-identical
- *   to what both reviews last saw. A commit is measured against HEAD; a PR against the merge base with `origin/<base>`
+ *   index and in the working tree, so `-a` and pathspec commits are covered without parsing them - and, for a commit,
+ *   every non-ignored untracked path (a `git add -A` in the same command) is byte-identical to what both reviews last
+ *   saw. A commit is measured against HEAD; a PR against the merge base with `origin/<base>`
  *   (`--base`, else the branch's `gh-merge-base`, else the remote default `origin/HEAD` records), where what HEAD
  *   changes counts too. An edit after a review therefore needs a fresh review. Generated paths are exempt.
  *
@@ -19,7 +20,7 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 import { gitEnv } from './git-env.mjs';
 
@@ -75,6 +76,15 @@ const DOUBLE_QUOTE = '"';
 /** Words skipped in front of a command: option-less wrappers. `VAR=x` assignments are skipped too. */
 const COMMAND_WRAPPERS = new Set(['rtk', 'env', 'command', 'exec', 'nohup', 'time', 'xargs', 'sudo']);
 const ASSIGNMENT = /^[A-Za-z_]\w*=/u;
+
+/** Shell reserved words that can stand in front of a command (`then git commit`), also skipped. */
+const RESERVED_WORDS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{']);
+
+/** The one option-like word a wrapper takes before its command: `time -p`, `rtk proxy`. */
+const WRAPPER_WORDS = new Map([
+  ['time', '-p'],
+  ['rtk', 'proxy'],
+]);
 
 /** Git global options whose value is the next word (`git.c`); `-C` also moves the directory. */
 const DIR_OPTION = '-C';
@@ -569,8 +579,16 @@ function gatedCommands(command, cwd) {
 
   /** Looks at one finished simple command: a `cd` moves `dir`, a gated command is recorded. */
   const judge = (pending, unterminated = false) => {
-    const start = pending.findIndex((word) => !ASSIGNMENT.test(word) && !COMMAND_WRAPPERS.has(word));
-    const [name, ...args] = start < 0 ? [] : pending.slice(start);
+    const start = pending.findIndex(
+      (word, i) =>
+        !ASSIGNMENT.test(word) &&
+        !COMMAND_WRAPPERS.has(word) &&
+        !RESERVED_WORDS.has(word) &&
+        !(i > 0 && WRAPPER_WORDS.get(pending[i - 1]) === word),
+    );
+    const [path, ...args] = start < 0 ? [] : pending.slice(start);
+    // `/usr/bin/git` is git.
+    const name = path && basename(path);
 
     if (name === 'cd' && args[0]) {
       dir = resolveDir(dir, args[0]);
@@ -653,24 +671,49 @@ function gatedCommands(command, cwd) {
 }
 
 /**
- * Changed tracked paths, minus generated ones: `staged` differ from `base` in the index (intent-to-add placeholders are
- * not staged content, and git leaves them out here), `all` adds those that differ only in the working tree, and
- * `committed` (a PR only) are those `HEAD` itself changes: what the PR carries, whatever the index and tree hold now.
+ * Changed paths, minus generated ones: `staged` differ from `base` in the index (intent-to-add placeholders are not
+ * staged content, and git leaves them out here), `tracked` adds those that differ only in the working tree,
+ * `committed` (a PR only) are those `HEAD` itself changes: what the PR carries, whatever the index and tree hold now,
+ * and `untracked` (a commit only) are the non-ignored untracked files a `git add -A` in the same command would commit.
  */
 async function changedSourcePaths(top, base, forPullRequest) {
-  const list = (...refs) =>
-    gitOut(top, ['diff', '--name-only', '--no-renames', '-z', ...refs])
-      .split('\0')
-      .filter((path) => path && !GENERATED_FILES.has(path));
+  const sources = (output) => output.split('\0').filter((path) => path && !GENERATED_FILES.has(path));
+  const list = (...refs) => sources(gitOut(top, ['diff', '--name-only', '--no-renames', '-z', ...refs]));
 
   const staged = list('--cached', base);
   const committed = forPullRequest ? list(base, 'HEAD') : [];
+  const tracked = [...new Set([...committed, ...staged, ...list(base)])];
+  const untracked = forPullRequest ? [] : sources(gitOut(top, ['ls-files', '--others', '--exclude-standard', '-z']));
 
-  return { staged, committed, all: [...new Set([...committed, ...staged, ...list(base)])] };
+  return { staged, committed, tracked, untracked, all: [...tracked, ...untracked] };
+}
+
+/** Untracked `paths` whose content is not the blob `tree` holds for them; `git diff` does not compare untracked files. */
+function untrackedDiffering(top, tree, paths) {
+  if (paths.length === 0) {
+    return [];
+  }
+
+  const listed = git(top, ['ls-tree', '-z', tree, '--', ...paths]);
+
+  if (listed.status !== 0) {
+    return paths;
+  }
+
+  // `<mode> blob <sha>\t<path>` per entry.
+  const reviewed = new Map(
+    listed.stdout
+      .split('\0')
+      .filter(Boolean)
+      .map((entry) => [entry.slice(entry.indexOf('\t') + 1), entry.split(/\s/u)[2]]),
+  );
+  const current = gitOut(top, ['hash-object', '--', ...paths]).split('\n');
+
+  return paths.filter((path, i) => reviewed.get(path) !== current[i]);
 }
 
 /** Changed paths whose index or working-tree content differs from the review's recorded tree (all, if none). */
-function unreviewedPaths(repo, marker, { staged, committed, all }) {
+function unreviewedPaths(repo, marker, { staged, committed, tracked, untracked, all }) {
   const markerFile = join(repo.markers, marker);
 
   if (!existsSync(markerFile)) {
@@ -683,7 +726,7 @@ function unreviewedPaths(repo, marker, { staged, committed, all }) {
   const checks = [
     ['HEAD', committed],
     ['--cached', staged],
-    [null, all],
+    [null, tracked],
   ].filter(([, paths]) => paths.length > 0);
   const differing = checks.flatMap(([ref, paths]) => {
     const result = git(repo.top, ['diff', '--name-only', '-z', ...(ref ? [ref] : []), tree, '--', ...paths]);
@@ -692,7 +735,7 @@ function unreviewedPaths(repo, marker, { staged, committed, all }) {
     return result.status === 0 ? result.stdout.split('\0') : paths;
   });
 
-  return [...new Set(differing)].filter(Boolean);
+  return [...new Set([...differing, ...untrackedDiffering(repo.top, tree, untracked)])].filter(Boolean);
 }
 
 /**
