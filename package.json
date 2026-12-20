@@ -2,16 +2,19 @@
   "name": "vancura-photos",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
-    "check": "astro check",
+    "check": "astro check && tsc --noEmit",
     "process": "tsx --env-file-if-exists=.env scripts/process/index.ts",
     "test:e2e": "playwright test",
-    "deploy": "astro build && wrangler deploy"
+    "deploy": "astro build && wrangler deploy && tsx --env-file-if-exists=.env scripts/process/prune.ts"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",

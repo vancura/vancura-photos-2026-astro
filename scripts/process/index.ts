@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 import { ContentError, sitePaths } from '../../src/content/load';
 import { ManifestSchema, PhotoMetaSchema, type Manifest, type ManifestEntry, type PhotoMeta } from '../../src/content/schema';
-import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, inputHash, staleNames, toEntry } from './manifest';
+import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, inputHash, toEntry } from './manifest';
 import { renderPhoto } from './render';
 import { scanPhotos, type PhotoSource } from './scan';
 import { ensureSidecar } from './sidecar';
@@ -56,6 +56,11 @@ export async function run(opts: RunOptions): Promise<void> {
     work.push({ source, meta: await readMeta(source) });
   }
 
+  if (opts.store) {
+    const bare = work.find(({ meta }) => !meta.draft && !meta.alt.trim());
+    if (bare) throw new ContentError(`${bare.source.slug}: alt text is empty; fill it in photo.yaml before uploading`);
+  }
+
   const kept: ManifestEntry[] = [];
   const todo: { source: PhotoSource; meta: PhotoMeta; hash: string }[] = [];
   for (const { source, meta } of work) {
@@ -92,9 +97,8 @@ export async function run(opts: RunOptions): Promise<void> {
   await mkdir(opts.outDir, { recursive: true });
   await writeFile(target, `${JSON.stringify(next, null, 2)}\n`);
   if (!opts.store) console.log(`no upload: preview manifest written to ${target}, repo manifest untouched`);
-  const stale = staleNames(prev, next);
-  if (stale.length) await opts.store?.remove(stale);
-  console.log(`${fresh.length} rendered, ${kept.length} unchanged, ${stale.length} stale files removed`);
+  // old files stay in R2 until `pnpm run deploy` has shipped the new manifest (scripts/process/prune.ts)
+  console.log(`${fresh.length} rendered, ${kept.length} unchanged`);
 }
 
 async function main(): Promise<void> {

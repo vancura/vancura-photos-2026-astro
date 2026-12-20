@@ -1,5 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -59,8 +59,16 @@ const raw16 = (w: number, h: number, gain: number) => {
   return sharp(Buffer.from(pixels16(w, h, gain).buffer), { raw });
 };
 
+const made: string[] = [];
 async function makeDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), 'render-'));
+  const dir = await mkdtemp(join(tmpdir(), 'render-'));
+  made.push(dir);
+  return dir;
+}
+
+/** Call from afterAll: removes every fixture directory made so far. */
+export async function removeFixtures(): Promise<void> {
+  await Promise.all(made.splice(0).map((d) => rm(d, { recursive: true, force: true })));
 }
 
 export async function fixtureHdrPair(w: number, h: number, cicp?: readonly number[]): Promise<Extract<PhotoSource, { kind: 'hdr' }>> {

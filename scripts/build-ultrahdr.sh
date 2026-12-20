@@ -9,8 +9,9 @@ dest="$root/tools/libultrahdr"
 rm -rf "$dest"
 mkdir -p "$dest"
 git clone https://github.com/google/libultrahdr.git "$dest/src"
-git -C "$dest/src" checkout v2.0.2
-git -C "$dest/src" -c user.name=build -c user.email=build@localhost cherry-pick -n 2472ff7a
+# pinned by full commit SHA (v2.0.2 and the NEON colour fix), not by tag or short hash
+git -C "$dest/src" checkout e5f5a022fe96fc4dc2ee35c19f733a50df807abe
+git -C "$dest/src" -c user.name=build -c user.email=build@localhost cherry-pick -n 2472ff7ad1f204f802495980c61b6a8c12fc1df0
 git -C "$dest/src" apply "$root/scripts/patches/offsets-1-64.patch"
 cmake -S "$dest/src" -B "$dest/build" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DUHDR_BUILD_TESTS=OFF \
   -DUHDR_BUILD_EXAMPLES=ON -DUHDR_WRITE_XMP=ON -DCMAKE_PREFIX_PATH="$(brew --prefix jpeg-turbo)"

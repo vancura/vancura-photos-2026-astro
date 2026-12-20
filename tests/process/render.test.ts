@@ -1,14 +1,14 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import exifr from 'exifr';
 import sharp from 'sharp';
-import { beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { ContentError } from '../../src/content/load';
 import type { PhotoMeta } from '../../src/content/schema';
 import { readIccCicp } from '../../scripts/process/icc';
 import { renderOg } from '../../scripts/process/og';
 import { displayP3, renderPhoto } from '../../scripts/process/render';
 import { assertUltrahdrHealthy, encodeGainMap } from '../../scripts/process/ultrahdr';
-import { fixtureHdrPair, fixtureSdrJpgWithGps, iccText, p3PqIcc } from './fixtures';
+import { fixtureHdrPair, fixtureSdrJpgWithGps, iccText, p3PqIcc, removeFixtures } from './fixtures';
 
 const meta = { focus: [0.5, 0.5] } as PhotoMeta;
 const hasGainMap = (b: Buffer) => b.includes(Buffer.from('hdrgm'));
@@ -17,6 +17,8 @@ const GPS = { gps: true } as const;
 beforeAll(async () => {
   await assertUltrahdrHealthy();
 });
+
+afterAll(removeFixtures);
 
 test('ultrahdr_app passes the P3 red self-test', async () => {
   await expect(assertUltrahdrHealthy()).resolves.toBeUndefined();
@@ -112,4 +114,17 @@ test.each(['none', 'srgb'] as const)('an sdr.jpg that is %s instead of Display P
   const source = await fixtureSdrJpgWithGps(600, 400, profile);
   await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
   await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture: sdr\.jpg.*Display P3/);
+});
+
+test('an sdr.jpg with an EXIF orientation is rendered upright', async () => {
+  const source = await fixtureSdrJpgWithGps(1800, 1200);
+  // minimal big-endian EXIF APP1 with Orientation = 6 (rotate 90 clockwise), right after SOI
+  const exif = Buffer.from('ffe100224578696600004d4d002a00000008000101120003000000010006000000000000', 'hex');
+  const jpeg = await readFile(source.sdr);
+  await writeFile(source.sdr, Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]));
+  const { files, width, height } = await renderPhoto(source, meta);
+  expect([width, height]).toEqual([1200, 1800]);
+  const rung = files.find((f) => f.width === 960);
+  const out = await sharp(rung?.bytes).metadata();
+  expect([out.width, out.height]).toEqual([960, 1440]);
 });

@@ -32,14 +32,21 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   const model = str(t.Model);
   const time = num(t.ExposureTime);
   const d: unknown = t.DateTimeOriginal;
-  const out: ExifDefaults = {
-    date: d instanceof Date && !Number.isNaN(d.getTime()) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : undefined,
-    camera: model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make),
-    lens: str(t.LensModel),
-    shutter: time === undefined || time <= 0 ? undefined : time < 1 ? `1/${Math.round(1 / time)}` : String(time),
-    aperture: num(t.FNumber),
-    iso: num(t.ISO),
-    exposure_comp: num(t.ExposureCompensation),
+  const date = d instanceof Date && !Number.isNaN(d.getTime()) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : undefined;
+  const camera = model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
+  const lens = str(t.LensModel);
+  const shutter = time === undefined || time <= 0 ? undefined : time < 1 ? `1/${Math.round(1 / time)}` : String(time);
+  const aperture = num(t.FNumber);
+  const iso = num(t.ISO);
+  const exposure_comp = num(t.ExposureCompensation);
+  // only defined values are set (exactOptionalPropertyTypes)
+  return {
+    ...(date !== undefined && { date }),
+    ...(camera !== undefined && { camera }),
+    ...(lens !== undefined && { lens }),
+    ...(shutter !== undefined && { shutter }),
+    ...(aperture !== undefined && { aperture }),
+    ...(iso !== undefined && { iso }),
+    ...(exposure_comp !== undefined && { exposure_comp }),
   };
-  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }

@@ -62,7 +62,9 @@ test.each(['', 'http://192.168.1.5:8080', 'ftp://host/', 'garbage'])('image orig
 });
 
 test('staleNames is independent of the origin', () => {
-  const lan = m(['a-480-1.jpg']);
-  lan.photos[0]!.sources[0]!.url = 'http://10.0.0.1:4401/a-480-1.jpg';
+  const lan: Manifest = {
+    version: 1,
+    photos: [{ ...entry('a', ['a-480-1.jpg']), sources: [{ w: 1, url: 'http://10.0.0.1:4401/a-480-1.jpg' }] }],
+  };
   expect(staleNames(lan, m(['a-480-2.jpg']))).toEqual(['a-480-1.jpg']);
 });

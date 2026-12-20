@@ -68,11 +68,10 @@ test('unchanged input is skipped', async () => {
   expect(manifest.photos.map((p) => p.slug)).toEqual(['a']);
 });
 
-test('changed focus re-renders and stale files are deleted after the manifest is written', async () => {
+test('changed focus re-renders and the old files stay in the store', async () => {
   const o = await setup(['a']);
   const log: string[] = [];
   const store = fakeStore(log, o.manifestPath);
-  const names = ['a-480-aaaaaaaa.jpg', 'a-og-bbbbbbbb.jpg'];
   await run({ ...o, store, render: fakeRender([]) });
   // new render output with different file names
   const render2: typeof renderPhoto = async (source) => {
@@ -82,11 +81,11 @@ test('changed focus re-renders and stale files are deleted after the manifest is
   await writeFile(join(o.photosDir, 'a', 'photo.yaml'), 'title: a\ndate: 2024-03-02\nalt: x\nfocus: [0.2, 0.2]\n');
   log.length = 0;
   await run({ ...o, store, render: render2 });
-  expect(log).toEqual(['put a-480-cccccccc.jpg', 'put a-og-dddddddd.jpg', 'remove (manifest has 1)']);
-  expect(store.removed.sort()).toEqual(names);
+  expect(log).toEqual(['put a-480-cccccccc.jpg', 'put a-og-dddddddd.jpg']);
+  expect(store.removed).toEqual([]);
 });
 
-test('marking a photo draft removes its files and entry', async () => {
+test('marking a photo draft drops its entry and leaves its files for prune', async () => {
   const o = await setup(['a', 'b']);
   const store = fakeStore([]);
   await run({ ...o, store, render: fakeRender([]) });
@@ -94,7 +93,7 @@ test('marking a photo draft removes its files and entry', async () => {
   await run({ ...o, store, render: fakeRender([]) });
   const manifest = JSON.parse(await readFile(o.manifestPath, 'utf8')) as Manifest;
   expect(manifest.photos.map((p) => p.slug)).toEqual(['a']);
-  expect(store.removed.sort()).toEqual(['b-480-aaaaaaaa.jpg', 'b-og-bbbbbbbb.jpg']);
+  expect(store.removed).toEqual([]);
 });
 
 test('no store writes out dir and a preview manifest, not the repo manifest', async () => {
@@ -150,4 +149,22 @@ test('a non-default image origin with a store is rejected before any upload', as
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+test('a real run refuses a non-draft photo with empty alt before rendering or uploading', async () => {
+  const o = await setup(['a', 'b']);
+  await writeFile(join(o.photosDir, 'b', 'photo.yaml'), 'title: b\ndate: 2024-03-02\nalt: "  "\n');
+  const log: string[] = [];
+  const calls: string[] = [];
+  await expect(run({ ...o, store: fakeStore(log), render: fakeRender(calls) })).rejects.toThrow(/^b: alt text is empty/);
+  expect(log).toEqual([]);
+  expect(calls).toEqual([]);
+});
+
+test('--no-upload and drafts accept empty alt', async () => {
+  const o = await setup(['a', 'b']);
+  await writeFile(join(o.photosDir, 'a', 'photo.yaml'), 'title: a\ndate: 2024-03-02\nalt: ""\n');
+  await run({ ...o, store: null, render: fakeRender([]) });
+  await writeFile(join(o.photosDir, 'a', 'photo.yaml'), 'title: a\ndate: 2024-03-02\nalt: ""\ndraft: true\n');
+  await run({ ...o, store: fakeStore([]), render: fakeRender([]) });
 });

@@ -37,6 +37,7 @@ async function read16(file: string, width: number): Promise<Rung> {
     .pipelineColourspace('rgb16')
     .toColourspace('rgb16')
     .keepIccProfile()
+    .rotate() // apply the EXIF orientation: EXIF is stripped from the output, so it must not be left unapplied
     .removeAlpha()
     .resize({ width, withoutEnlargement: true })
     .raw({ depth: 'ushort' })
@@ -57,6 +58,12 @@ async function checkSdr(slug: string, file: string, p3: Buffer): Promise<void> {
       `${slug}: ${name} is not tagged Display P3 (${have ? 'different primaries' : 'no usable ICC profile'}); export it as Display P3`,
     );
   }
+}
+
+/** Pixel size after the EXIF orientation is applied (orientations 5-8 swap the axes). */
+async function orientedSize(file: string): Promise<{ width: number; height: number }> {
+  const { width = 0, height = 0, orientation = 1 } = await sharp(file).metadata();
+  return orientation >= 5 ? { width: height, height: width } : { width, height };
 }
 
 async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<void> {
@@ -98,9 +105,9 @@ export async function renderPhoto(
   const icc = await displayP3();
   await checkSdr(source.slug, source.sdr, icc);
   if (source.kind === 'hdr') await checkHdr(source);
-  const { width: srcWidth = 0, height: srcHeight = 0 } = await sharp(source.sdr).metadata();
+  const { width: srcWidth, height: srcHeight } = await orientedSize(source.sdr);
   if (source.kind === 'hdr') {
-    const hm = await sharp(source.hdr).metadata();
+    const hm = await orientedSize(source.hdr);
     if (hm.width !== srcWidth || hm.height !== srcHeight) {
       throw new ContentError(`${source.slug}: hdr.png is ${hm.width}x${hm.height} but the sdr file is ${srcWidth}x${srcHeight}`);
     }
