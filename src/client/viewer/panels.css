@@ -6,9 +6,26 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
   pointer-events: auto;
 }
-[data-view='photo'][data-panels='hidden'] [data-panel],
-[data-view='photo'][data-panels='hidden'] [data-bottom] {
+[data-view='photo'][data-panels='hidden'] [data-panel='blurb'],
+[data-view='photo'][data-panels='hidden'] [data-panel='camera'] {
   visibility: hidden;
+}
+/* Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped (as .sr-only);
+   the link shows itself when a keyboard user focuses it. */
+[data-view='photo'][data-panels='hidden'] [data-panel='title'] {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-view='photo'][data-panels='hidden'] [data-panel='title']:has(a:focus-visible) {
+  width: auto;
+  height: auto;
+  padding: 1rem;
+  overflow: visible;
+  clip-path: none;
 }
 [data-panel='title'] {
   position: absolute;
@@ -74,6 +91,7 @@
   }
   .hdr-text {
     background: url(/hdr-white.jpg) center / cover;
+    background-color: #fff; /* clipped white if the image fails to load */
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;

@@ -182,6 +182,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   function showPanels(visible: boolean): void {
     setPanelsVisible(root, visible);
     writePanelsVisible(storage, visible);
+    live.textContent = visible ? '' : 'Info hidden. Press I to show.';
   }
 
   // The grid button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.

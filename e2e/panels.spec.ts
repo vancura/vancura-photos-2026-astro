@@ -18,11 +18,11 @@ test('I toggles panels and the choice persists across reload', async ({ page }) 
   await open(page, 'harbour-dusk');
   await expect(page.locator('[data-panel=title]')).toBeVisible();
   await page.keyboard.press('i');
-  await expect(page.locator('[data-panel=title]')).toBeHidden();
+  await expect(page.locator('[data-panel=blurb]')).toBeHidden();
   await expect(page.locator('[data-panel=blurb]')).toBeHidden();
   await page.reload();
   await expect(page.locator('[aria-live=polite]')).toBeAttached();
-  await expect(page.locator('[data-panel=title]')).toBeHidden();
+  await expect(page.locator('[data-panel=blurb]')).toBeHidden();
   await page.keyboard.press('i');
   await expect(page.locator('[data-panel=title]')).toBeVisible();
   await expect(page.locator('[data-panel=camera]')).toBeVisible();
@@ -31,7 +31,7 @@ test('I toggles panels and the choice persists across reload', async ({ page }) 
 test('a tap on a panel hides the panels', async ({ page }) => {
   await open(page, 'harbour-dusk');
   await page.locator('[data-panel=blurb]').click();
-  await expect(page.locator('[data-panel=title]')).toBeHidden();
+  await expect(page.locator('[data-panel=blurb]')).toBeHidden();
   await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
 });
 
@@ -108,3 +108,33 @@ for (const [w, h] of [
       }
   });
 }
+
+test('hidden panels keep the title heading and a focusable grid link', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.keyboard.press('i');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Info hidden. Press I to show.');
+  await expect(page.getByRole('heading', { level: 1, name: 'Harbour at dusk', exact: true })).toHaveCount(1);
+  const link = page.getByRole('link', { name: 'All photos' });
+  await expect(link).toHaveCount(1);
+  expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
+  for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeGreaterThan(10);
+  await page.keyboard.press('i');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('');
+});
+
+// Playwright cannot emulate dynamic-range: high, so read the rule from the stylesheet (parsed either way).
+test('the HDR title has a white fallback under the image', async ({ page }) => {
+  await page.route('**/hdr-white.jpg', (route) => route.fulfill({ status: 404 }));
+  await open(page, 'harbour-dusk');
+  const bg = await page.evaluate(() => {
+    for (const sheet of document.styleSheets)
+      for (const rule of sheet.cssRules)
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes('dynamic-range'))
+          for (const r of rule.cssRules)
+            if (r instanceof CSSStyleRule && r.selectorText === '.hdr-text') return r.style.backgroundColor;
+    return null;
+  });
+  expect(bg).toBe('rgb(255, 255, 255)');
+});
