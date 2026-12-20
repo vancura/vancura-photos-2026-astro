@@ -18,7 +18,7 @@ pnpm run test        # vitest
 pnpm run test:e2e    # playwright (builds fixture sites on ports 4399 and 4398)
 pnpm run check       # astro check + tsc --noEmit (site, tests, scripts/)
 pnpm run lint        # biome + prettier --check; `pnpm run format` fixes
-pnpm run preflight   # lint, spell, knip, check, test
+pnpm run preflight   # lint, spell, knip, check, test, test:hooks (pre-push runs it)
 pnpm run build
 pnpm run process --no-upload   # safe: renders into .out/, touches nothing remote
 ```
@@ -32,7 +32,12 @@ pnpm run process --no-upload   # safe: renders into .out/, touches nothing remot
 - `git commit`, `git push`. Work is on `main`, pushed to github.com/vancura/vancura-photos-2026-astro.
 
 `.claude/hooks/remote-guard.sh` (wired in `.claude/settings.json`) forces a permission prompt for the remote commands
-above and for anything touching `.env` or `.dev.vars`. It is a seatbelt, not permission: still ask in chat first.
+above, for anything touching `.env` or `.dev.vars`, and for git commands that throw work away (`reset --hard`, `clean`,
+`checkout --`, `restore`, force push, `branch -D`, `stash drop`). It is a seatbelt, not permission: still ask in chat
+first.
+
+Every Claude `git commit` and `gh pr create` is refused unless `/review` and `/ponytail:ponytail-review` both saw the
+exact content: run both after the last edit, fix what they find, then commit. See `.claude/rules/commit-review-gate.md`.
 
 ## Rules that are easy to break here
 
@@ -55,4 +60,5 @@ above and for anything touching `.env` or `.dev.vars`. It is a seatbelt, not per
 - Owner rules: pnpm only; TypeScript strict, no `any`, no `!`, `import type`; never swallow errors; no emoji; plain
   hyphen-minus only, never en or em dashes; existing tests are read-only except lines a change forces.
 
-The `add-photo` skill in `.claude/skills/` walks through publishing a photo end to end.
+Skills in `.claude/skills/`: `add-photo` publishes a photo end to end; `review` checks a change against these rules;
+`audit` files a read-only, unit-by-unit audit as Linear tickets; `audit-fix` works through an audit umbrella.

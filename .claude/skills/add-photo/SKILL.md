@@ -28,6 +28,7 @@ every time, naming what will happen.
 7. **Verify live** with the `DEPLOY.md` check loop (pinned to a Cloudflare IP), open the new photo page, and ask the
    owner to look at it on an HDR display.
 8. **Commit** `photos/<slug>/photo.yaml` and `manifest.json` only when the owner asks; propose the message
-   `feat(photos): add <slug>` (or `update`).
+   `feat(photos): add <slug>` (or `update`). The commit review gate applies: run `/review --base HEAD` and
+   `/ponytail:ponytail-review` first (`manifest.json` alone is exempt, `photo.yaml` is not).
 
 Removing a photo: set `draft: true`, then steps 4-8. Its files leave R2 at the next deploy's prune step.

@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = fileURLToPath(new URL('../../.claude/hooks/remote-guard.sh', import.meta.url));
+
+/** The guard's verdict for one Bash command: 'ask' (permission prompt) or 'allow'. */
+function verdict(command) {
+  const result = spawnSync('bash', [SCRIPT], { input: JSON.stringify({ tool_input: { command } }), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.includes('"permissionDecision":"ask"') ? 'ask' : 'allow';
+}
+
+const cases = (expected, commands) => {
+  for (const command of commands) {
+    test(`${expected}: ${command}`, () => assert.equal(verdict(command), expected));
+  }
+};
+
+describe('remote-guard: git commands that throw work away ask', () => {
+  cases('ask', [
+    'git reset --hard HEAD~1',
+    'git -C /tmp/x reset --hard',
+    'git clean -fdx',
+    'git --no-pager clean -n',
+    'git checkout -- src/a.ts',
+    'git checkout main -- src/a.ts',
+    'git checkout .',
+    'git checkout -f main',
+    'git switch -f main',
+    'git switch --discard-changes main',
+    'git restore src/a.ts',
+    'git restore --staged --worktree a.ts',
+    'git stash drop',
+    'git stash clear',
+    'git branch -D old',
+    'git branch -f main HEAD~1',
+    'git branch -df old',
+    'git push --force origin main',
+    'git push -f',
+    'git push -uf origin main',
+    'git push -d origin old',
+    'git push --force-with-lease',
+    'git push origin +main',
+    'git push origin :old',
+    'git push --delete origin old',
+    'git status && git reset --hard',
+    'rtk git clean -fd',
+  ]);
+});
+
+describe('remote-guard: everyday git commands pass', () => {
+  cases('allow', [
+    'git reset HEAD src/a.ts',
+    'git checkout -b feat',
+    'git checkout --track origin/feat',
+    'git switch main',
+    'git switch -c feat',
+    'git branch --list',
+    'git restore --staged a.ts',
+    'git stash',
+    'git branch -d merged',
+    'git push origin main',
+    'git push -u origin feat',
+    'rtk git push -q origin main && rtk git log --oneline origin/main -1',
+    'git log --grep reset',
+    'git diff --stat',
+  ]);
+});
+
+describe('remote-guard: the existing remote rules still hold', () => {
+  cases('ask', ['pnpm run deploy', 'pnpm run process', 'wrangler deploy', 'cat .env']);
+  cases('allow', ['pnpm run process --no-upload', 'wrangler deploy --dry-run', 'cat .env.example']);
+});

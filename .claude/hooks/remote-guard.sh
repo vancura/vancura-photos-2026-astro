@@ -2,7 +2,9 @@
 # PreToolUse guard for Bash: forces a permission prompt before any command that
 # writes to R2 or Cloudflare, or touches the secrets in .env / .dev.vars (see
 # CLAUDE.md "Actions that need the owner's explicit go-ahead"). Permission rules
-# cannot express "process, unless --no-upload", hence a hook.
+# cannot express "process, unless --no-upload", hence a hook. It also asks before
+# git commands that throw away work: the gitignored source photos and an
+# uncommitted manifest.json exist nowhere else (tests: scripts/hooks/remote-guard.test.mjs).
 #
 # This is a seatbelt against Claude's own mistakes, not a sandbox: it errs on the
 # side of asking, and asks whenever it cannot tell.
@@ -35,10 +37,25 @@ if has "$cmd" "$remote" && has "$cmd" '\$\(|`|\\|(^|[^[:alnum:]])eval|(sh|bash|z
   ask "This command builds a deploy, process or wrangler call indirectly."
 fi
 
+# `git`, then any global options (`-C dir`, `-c key=value`, `--no-pager`), then the subcommand.
+G="(^|$S)git($S+-[^[:space:]]+($S+[^-[:space:]][^[:space:]]*)?)*$S+"
+# A short-flag group holding one of the given letters: `-f`, `-uf`, `-df`.
+flag() { printf '%s' "-[[:alpha:]]*[$1][[:alpha:]]*"; }
+# shortcut: `git checkout <path>` without `--`, and `git -C "dir with spaces"`, are not caught (a path looks
+# like a branch name); parse the arguments properly if an agent ever trips over it.
+
 # Check each simple command on its own, so a safe first half cannot excuse a
 # remote second half.
 while IFS= read -r part; do
-  if has "$part" "(pnpm|npm|yarn|bun)($S+run)?$S+deploy$E|scripts/process/prune"; then
+  if has "$part" "${G}reset$S(.*$S)?--hard$E|${G}clean$E|${G}checkout$S(.*$S)?(--|\.|$(flag f)|--force)$E|${G}switch$S(.*$S)?($(flag f)|--force|--discard-changes)$E"; then
+    ask "This git command discards uncommitted work (gitignored source photos, manifest.json)."
+  elif has "$part" "${G}restore$E" && ! { has "$part" "$S--staged$E" && ! has "$part" "$S(--worktree|-W)$E"; }; then
+    ask "git restore discards uncommitted work in the working tree."
+  elif has "$part" "${G}stash$S+(drop|clear)$E|${G}branch$S(.*$S)?($(flag Df)|--force)$E"; then
+    ask "This git command deletes a stash or a branch that may hold unmerged work."
+  elif has "$part" "${G}push$S(.*$S)?($(flag fd)|--force|--force-with-lease(=[^[:space:]]*)?|--force-if-includes|--mirror|--delete|\+[^[:space:]]+|:[^[:space:]]+)$E"; then
+    ask "This push rewrites or deletes remote history."
+  elif has "$part" "(pnpm|npm|yarn|bun)($S+run)?$S+deploy$E|scripts/process/prune"; then
     ask "This command deploys the site and deletes unreferenced R2 objects."
   elif has "$part" "wrangler$S+(rollback|delete|r2|secret|versions$S+deploy)$E"; then
     ask "This command changes the Cloudflare Worker or R2."

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Before a push: no placeholder author in the pushed commits, then the full preflight (lint, spell, knip, check, unit
+# and hook tests). Ported and cut down from blit386. e2e stays in CI: it builds two sites and takes much longer.
+# Skip once with `git push --no-verify`, only when you know why.
+
+. "$(dirname "$0")/ensure-pnpm.sh"
+. "$(dirname "$0")/check-author.sh"
+
+ZERO_SHA="0000000000000000000000000000000000000000"
+pushed=0
+author_log=$(mktemp)
+trap 'rm -f "$author_log"' EXIT
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$ZERO_SHA" ] && continue # deleting the remote ref
+    pushed=1
+    if [ "$remote_sha" = "$ZERO_SHA" ]; then
+        range="$local_sha --not --remotes" # a new branch: only commits no remote ref has yet
+    else
+        range="$remote_sha..$local_sha"
+    fi
+    # $range is unquoted on purpose: it may carry the extra --not --remotes words.
+    # shellcheck disable=SC2086
+    git log $range --format='%H%x09%an%x09%ae%x09%cn%x09%ce' >>"$author_log"
+done
+
+# Read from a file, not a pipe: a piped loop runs in a subshell, where check_author_identity's exit 1 would not stop
+# the push.
+while IFS="$(printf '\t')" read -r sha an ae cn ce; do
+    check_author_identity "$an" "$ae" "Commit $sha author"
+    check_author_identity "$cn" "$ce" "Commit $sha committer"
+done <"$author_log"
+
+[ "$pushed" -eq 0 ] && exit 0
+
+pnpm run preflight

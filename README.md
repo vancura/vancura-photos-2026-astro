@@ -61,23 +61,25 @@ pnpm run build      # static site into dist/
 pnpm run favicons   # regenerate favicon.ico and apple-touch-icon.png from public/favicon.svg
 pnpm run lint       # Biome (code, JSON, CSS, Astro frontmatter) and Prettier (Markdown, YAML)
 pnpm run format     # fix what lint reports, where it can
-pnpm run spell      # cspell; add real words to cspell.json
+pnpm run spell      # cspell over tracked files; add real words to cspell.json
 pnpm run knip       # unused files, exports and dependencies
-pnpm run preflight  # lint, spell, knip, check and test - run before pushing
+pnpm run test:hooks # node tests for the review gate and remote-guard (scripts/hooks/)
+pnpm run preflight  # lint, spell, knip, check, test and test:hooks - the pre-push hook runs it
 ```
 
-A pre-commit hook (husky and lint-staged) formats and spell-checks staged files, and a commit-msg hook holds messages to
-Conventional Commits (commitlint). `pnpm install` sets both up.
+Git hooks (husky, set up by `pnpm install`): pre-commit refuses a placeholder author identity, then formats and
+spell-checks staged files (lint-staged); commit-msg holds messages to Conventional Commits (commitlint); pre-push checks
+the pushed commits' authors and runs `pnpm run preflight` (e2e stays in CI).
 
 ### Continuous integration
 
-`.github/workflows/test.yml` runs `lint`, `spell`, `knip`, `check`, `test` and `test:e2e` on GitHub Actions on every
-push to `main` and on every pull request. A push to another branch with no open pull request does not run it. It uses
-`macos-latest` so the encoder tests run against a real `ultrahdr_app`, built by `scripts/build-ultrahdr.sh` and cached
-until that script or its patches change. Only the esbuild and workerd install scripts are allowed to run
-(`pnpm-workspace.yaml`); pnpm 12 fails the install if another dependency asks for one. The same file holds the
-supply-chain rules: a release must be a day old, and one that lost its provenance is refused. Renovate (`renovate.json`)
-opens dependency pull requests on Monday mornings, for releases at least 7 days old.
+`.github/workflows/test.yml` runs `lint`, `spell`, `knip`, `check`, `test`, `test:hooks` and `test:e2e` on GitHub
+Actions on every push to `main` and on every pull request. A push to another branch with no open pull request does not
+run it. It uses `macos-latest` so the encoder tests run against a real `ultrahdr_app`, built by
+`scripts/build-ultrahdr.sh` and cached until that script or its patches change. Only the esbuild and workerd install
+scripts are allowed to run (`pnpm-workspace.yaml`); pnpm 12 fails the install if another dependency asks for one. The
+same file holds the supply-chain rules: a release must be a day old, and one that lost its provenance is refused.
+Renovate (`renovate.json`) opens dependency pull requests on Monday mornings, for releases at least 7 days old.
 
 Work goes straight to `main`; pull requests are not required, and `main` has no branch protection on purpose. A red run
 after a push blocks nothing - it only marks the commit and sends an email. Use a branch and a pull request when you want
