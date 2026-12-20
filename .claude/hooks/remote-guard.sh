@@ -26,19 +26,24 @@ has() { grep -Eq -- "$2" <<<"$1"; }
 S='[[:space:]]'
 E="($S|\$)"
 
-# Secrets: any mention of .env (other than .env.example) or .dev.vars.
-if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]"; then
+# Secrets: any mention of .env (other than .env.example) or .dev.vars, or a glob such as `.[e]nv` or `.??v`.
+if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars|\.(e|en|env|d|de|dev)[][*?{]|(^|$S|/)\.[[?]"; then
   ask "This command touches .env or .dev.vars, which hold the R2 secrets."
 fi
 
 remote="deploy|wrangler|process|prune"
 # Anything that hides the real command from a plain-text check gets a prompt.
-if has "$cmd" "$remote" && has "$cmd" '\$\(|`|\\|(^|[^[:alnum:]])eval|(sh|bash|zsh)'"$S"'+-c'; then
-  ask "This command builds a deploy, process or wrangler call indirectly."
+# Destructive git words only: a plain `git` would also catch every `$(git rev-parse ...)`.
+discard="(^|[^[:alnum:]_])git([^[:alnum:]_-].*)?[^[:alnum:]_-](reset|clean|checkout|restore|switch|stash|branch|push|rm|worktree)([^[:alnum:]_-]|\$)"
+if has "$cmd" '\$\(|`|\\|(^|[^[:alnum:]])eval|(sh|bash|zsh)'"$S"'+-c' && { has "$cmd" "$remote" || has "$cmd" "$discard"; }; then
+  ask "This command builds a deploy, process, wrangler or git call indirectly."
 fi
 
 # `git`, then any global options (`-C dir`, `-c key=value`, `--no-pager`), then the subcommand.
 G="(^|$S)git($S+-[^[:space:]]+($S+[^-[:space:]][^[:space:]]*)?)*$S+"
+# Option words, each with an optional value, between a tool and its subcommand: `pnpm -C . run -s deploy`.
+O="($S+-[^[:space:]]+($S+[^-[:space:]][^[:space:]]*)?)*"
+PM="(pnpm|npm|yarn|bun)$O($S+run$O)?$S+"
 # A short-flag group holding one of the given letters: `-f`, `-uf`, `-df`.
 flag() { printf '%s' "-[[:alpha:]]*[$1][[:alpha:]]*"; }
 # shortcut: `git checkout <path>` without `--`, and `git -C "dir with spaces"`, are not caught (a path looks
@@ -47,23 +52,27 @@ flag() { printf '%s' "-[[:alpha:]]*[$1][[:alpha:]]*"; }
 # Check each simple command on its own, so a safe first half cannot excuse a
 # remote second half.
 while IFS= read -r part; do
-  if has "$part" "${G}reset$S(.*$S)?--hard$E|${G}clean$E|${G}checkout$S(.*$S)?(--|\.|$(flag f)|--force)$E|${G}switch$S(.*$S)?($(flag f)|--force|--discard-changes)$E"; then
+  if has "$part" "${G}reset$S(.*$S)?(--hard|--merge)$E|${G}clean$E|${G}rm$S(.*$S)?($(flag f)|--force)$E|${G}worktree$S+remove$S(.*$S)?($(flag f)|--force)$E|${G}checkout$S(.*$S)?(--|\.|$(flag f)|--force)$E|${G}switch$S(.*$S)?($(flag f)|--force|--discard-changes)$E"; then
     ask "This git command discards uncommitted work (gitignored source photos, manifest.json)."
   elif has "$part" "${G}restore$E" && ! { has "$part" "$S--staged$E" && ! has "$part" "$S(--worktree|-W)$E"; }; then
     ask "git restore discards uncommitted work in the working tree."
-  elif has "$part" "${G}stash$S+(drop|clear)$E|${G}branch$S(.*$S)?($(flag Df)|--force)$E"; then
+  elif has "$part" "${G}stash$S+(drop|clear)$E|${G}branch$S(.*$S)?($(flag DfM)|--force)$E"; then
     ask "This git command deletes a stash or a branch that may hold unmerged work."
   elif has "$part" "${G}push$S(.*$S)?($(flag fd)|--force|--force-with-lease(=[^[:space:]]*)?|--force-if-includes|--mirror|--delete|\+[^[:space:]]+|:[^[:space:]]+)$E"; then
     ask "This push rewrites or deletes remote history."
-  elif has "$part" "(pnpm|npm|yarn|bun)($S+run)?$S+deploy$E|scripts/process/prune"; then
+  elif has "$part" "${PM}deploy$E|scripts/process/prune"; then
     ask "This command deploys the site and deletes unreferenced R2 objects."
-  elif has "$part" "wrangler$S+(rollback|delete|r2|secret|versions$S+deploy)$E"; then
+  elif has "$part" "wrangler$O$S+(rollback|delete|r2|secret|versions$S+deploy)$E"; then
     ask "This command changes the Cloudflare Worker or R2."
-  elif has "$part" "wrangler$S+deploy$E" && ! has "$part" "(^|$S)--dry-run$E"; then
+  elif has "$part" "wrangler$O$S+deploy$E" && ! has "$part" "(^|$S)--dry-run$E"; then
     ask "This command deploys the Worker."
-  elif has "$part" "(pnpm|npm|yarn|bun)($S+run)?$S+process$E|scripts/process/index" \
+  elif has "$part" "${PM}process$E|scripts/process/index" \
     && ! has "$part" "(^|$S)--no-upload$E"; then
     ask "This command uploads to R2 and rewrites manifest.json."
+  elif has "$part" "(^|$S)grep$S(.*$S)?($(flag rR)|--recursive|--dereference-recursive)$E" \
+    && has "$part" "$S(\.|\./|\.\.|\*)$E"; then
+    # grep ignores .gitignore, so a recursive grep over the repo root reads .env; rg skips it.
+    ask "A recursive grep over the repo root also reads .env; use rg, which skips ignored files."
   fi
 done < <(printf '%s\n' "$cmd" | tr ';&|()' '\n\n\n\n\n')
 

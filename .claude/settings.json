@@ -4,6 +4,10 @@
     "ask": [
       "Bash(pnpm run deploy*)",
       "Bash(pnpm deploy*)",
+      "Bash(pnpm * deploy*)",
+      "Bash(*wrangler * rollback*)",
+      "Bash(*wrangler * delete*)",
+      "Bash(*wrangler * r2*)",
       "Bash(wrangler rollback*)",
       "Bash(wrangler delete*)",
       "Bash(wrangler r2*)",

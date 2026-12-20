@@ -73,3 +73,42 @@ describe('remote-guard: the existing remote rules still hold', () => {
   cases('ask', ['pnpm run deploy', 'pnpm run process', 'wrangler deploy', 'cat .env']);
   cases('allow', ['pnpm run process --no-upload', 'wrangler deploy --dry-run', 'cat .env.example']);
 });
+
+describe('remote-guard: audit holes (VV-586)', () => {
+  cases('ask', [
+    'pnpm -s run deploy',
+    'pnpm --silent deploy',
+    'pnpm run --silent deploy',
+    'pnpm -C . run deploy',
+    'pnpm run -s process',
+    'npx wrangler --config wrangler.jsonc deploy',
+    'wrangler -c wrangler.jsonc deploy',
+    'wrangler --env production r2 object delete x',
+    'bash -c "git reset --hard"',
+    "sh -c 'git clean -fdx'",
+    'echo `git clean -fdx`',
+    'git rm -f src/a.ts',
+    'git rm -rf photos',
+    'git worktree remove --force ../wt',
+    'git reset --merge',
+    'git branch -M main',
+    'grep -rn R2_ .',
+    'grep -R R2_ *',
+    'cat .[e]nv',
+    'cat .??v',
+  ]);
+  cases('allow', [
+    'pnpm run -s process --no-upload',
+    'pnpm -C . run deploy:check',
+    'npx wrangler --config wrangler.jsonc deploy --dry-run',
+    'wrangler -c wrangler.jsonc deployments list',
+    'cd "$(git rev-parse --show-toplevel)" && git status',
+    'cd "$(git rev-parse --show-toplevel)" && pnpm run format',
+    'git rm --cached src/a.ts',
+    'git worktree list',
+    'git branch -m old new',
+    'grep -rn R2_ src',
+    'rg -n R2_ .',
+    'rg "a.?b" src',
+  ]);
+});

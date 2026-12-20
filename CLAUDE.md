@@ -32,9 +32,9 @@ pnpm run process --no-upload   # safe: renders into .out/, touches nothing remot
 - `git commit`, `git push`. Work is on `main`, pushed to github.com/vancura/vancura-photos-2026-astro.
 
 `.claude/hooks/remote-guard.sh` (wired in `.claude/settings.json`) forces a permission prompt for the remote commands
-above, for anything touching `.env` or `.dev.vars`, and for git commands that throw work away (`reset --hard`, `clean`,
-`checkout --`, `restore`, force push, `branch -D`, `stash drop`). It is a seatbelt, not permission: still ask in chat
-first.
+above, for anything touching `.env` or `.dev.vars` (a recursive `grep` over the repo root included; `rg` skips it), and
+for git commands that throw work away (`reset --hard`, `clean`, `checkout --`, `restore`, `rm -f`, force push,
+`branch -D`, `stash drop`). It is a seatbelt, not permission: still ask in chat first.
 
 Every Claude `git commit` and `gh pr create` is refused unless `/review` and `/ponytail:ponytail-review` both saw the
 exact content: run both after the last edit, fix what they find, then commit. See `.claude/rules/commit-review-gate.md`.
