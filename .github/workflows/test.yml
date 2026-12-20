@@ -1,0 +1,54 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # macOS: scripts/build-ultrahdr.sh expects Homebrew jpeg-turbo, and arm64 exercises the NEON colour fix the
+    # encoder self-test checks. Free for public repositories.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore ultrahdr_app
+        id: ultrahdr
+        uses: actions/cache@v4
+        with:
+          path: tools/libultrahdr/bin
+          key: ultrahdr-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-ultrahdr.sh', 'scripts/patches/**') }}
+
+      - name: Build ultrahdr_app
+        if: steps.ultrahdr.outputs.cache-hit != 'true'
+        run: |
+          brew install cmake jpeg-turbo
+          bash scripts/build-ultrahdr.sh
+
+      - run: pnpm run check
+
+      - run: pnpm run test
+
+      - run: pnpm exec playwright install chromium
+
+      - run: pnpm run test:e2e
