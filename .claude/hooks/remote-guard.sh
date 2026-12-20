@@ -1,34 +1,51 @@
 #!/usr/bin/env bash
 # PreToolUse guard for Bash: forces a permission prompt before any command that
-# writes to R2 or Cloudflare (see CLAUDE.md "Actions that need the owner's explicit
-# go-ahead"). Permission rules cannot express "process, unless --no-upload", hence a hook.
+# writes to R2 or Cloudflare, or touches the secrets in .env / .dev.vars (see
+# CLAUDE.md "Actions that need the owner's explicit go-ahead"). Permission rules
+# cannot express "process, unless --no-upload", hence a hook.
+#
+# This is a seatbelt against Claude's own mistakes, not a sandbox: it errs on the
+# side of asking, and asks whenever it cannot tell.
 set -euo pipefail
+
+ask() {
+  # Plain printf, not jq, so this still works when jq is the thing that failed.
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$1"
+  exit 0
+}
+trap 'ask "remote-guard could not check this command, so it asks."' ERR
 
 cmd=$(jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
 
-reason=""
-# Check each simple command of a chain on its own, so a safe first half
-# cannot excuse a remote second half.
+has() { printf '%s' "$1" | grep -Eq -- "$2"; }
+S='[[:space:]]'
+E="($S|\$)"
+
+# Secrets: any mention of .env (other than .env.example) or .dev.vars.
+if has "${cmd//.env.example/}" "\.env($E|[^[:alnum:]_])|\.dev\.vars"; then
+  ask "This command touches .env or .dev.vars, which hold the R2 secrets."
+fi
+
+remote="deploy|wrangler|process|prune"
+# Anything that hides the real command from a plain-text check gets a prompt.
+if has "$cmd" "$remote" && has "$cmd" '\$\(|`|\\|(^|[^[:alnum:]])eval|(sh|bash|zsh)'"$S"'+-c'; then
+  ask "This command builds a deploy, process or wrangler call indirectly."
+fi
+
+# Check each simple command on its own, so a safe first half cannot excuse a
+# remote second half.
 while IFS= read -r part; do
-  if printf '%s' "$part" | grep -Eq 'pnpm( run)? deploy\b|scripts/process/prune'; then
-    reason="deploys the site and deletes unreferenced R2 objects"
-  elif printf '%s' "$part" | grep -Eq 'wrangler (rollback|delete|r2|secret|versions deploy)\b'; then
-    reason="changes the Cloudflare Worker or R2"
-  elif printf '%s' "$part" | grep -Eq 'wrangler deploy\b' && ! printf '%s' "$part" | grep -q -- '--dry-run'; then
-    reason="deploys the Worker"
-  elif printf '%s' "$part" | grep -Eq 'pnpm( run)? process\b|scripts/process/index' && ! printf '%s' "$part" | grep -q -- '--no-upload'; then
-    reason="uploads to R2 and rewrites manifest.json"
+  if has "$part" "(pnpm|npm|yarn|bun)($S+run)?$S+deploy$E|scripts/process/prune"; then
+    ask "This command deploys the site and deletes unreferenced R2 objects."
+  elif has "$part" "wrangler$S+(rollback|delete|r2|secret|versions$S+deploy)$E"; then
+    ask "This command changes the Cloudflare Worker or R2."
+  elif has "$part" "wrangler$S+deploy$E" && ! has "$part" "(^|$S)--dry-run$E"; then
+    ask "This command deploys the Worker."
+  elif has "$part" "(pnpm|npm|yarn|bun)($S+run)?$S+process$E|scripts/process/index" \
+    && ! has "$part" "(^|$S)--no-upload$E"; then
+    ask "This command uploads to R2 and rewrites manifest.json."
   fi
-  [ -n "$reason" ] && break
-done < <(printf '%s\n' "$cmd" | sed -E 's/(&&|\|\||;|\|)/\n/g')
+done < <(printf '%s\n' "$cmd" | tr ';&|()' '\n\n\n\n\n')
 
-[ -z "$reason" ] && exit 0
-
-jq -n --arg r "This command $reason. CLAUDE.md requires the owner's explicit go-ahead." '{
-  hookSpecificOutput: {
-    hookEventName: "PreToolUse",
-    permissionDecision: "ask",
-    permissionDecisionReason: $r
-  }
-}'
+exit 0

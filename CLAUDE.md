@@ -29,6 +29,9 @@ pnpm run process --no-upload   # safe: renders into .out/, touches nothing remot
 - DNS, Cloudflare dashboard settings, Search Console.
 - `git commit`, `git push`. Nothing has been pushed; there is no `main` branch yet.
 
+`.claude/hooks/remote-guard.sh` (wired in `.claude/settings.json`) forces a permission prompt for the remote commands
+above and for anything touching `.env` or `.dev.vars`. It is a seatbelt, not permission: still ask in chat first.
+
 ## Rules that are easy to break here
 
 - Never read, print or commit `.env`. Check its values by shape only (lengths, character classes).

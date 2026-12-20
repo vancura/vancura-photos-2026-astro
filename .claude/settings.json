@@ -1,8 +1,20 @@
 {
   "permissions": {
+    "ask": [
+      "Bash(pnpm run deploy*)",
+      "Bash(pnpm deploy*)",
+      "Bash(wrangler rollback*)",
+      "Bash(wrangler delete*)",
+      "Bash(wrangler r2*)",
+      "Bash(pnpm exec wrangler rollback*)",
+      "Bash(pnpm exec wrangler delete*)",
+      "Bash(pnpm exec wrangler r2*)"
+    ],
     "deny": [
       "Read(./.env)",
-      "Read(./.env.local)"
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(./.dev.vars*)"
     ]
   },
   "hooks": {
