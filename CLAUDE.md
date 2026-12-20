@@ -7,8 +7,8 @@ Read before changing things:
 
 - `README.md` - add a photo, process, test, deploy.
 - `DEPLOY.md` - Cloudflare, DNS, the deploy and prune steps, checks, rollback, troubleshooting.
-- `docs/design.md` - the spec (the authority). `docs/decisions.md` - what was decided and why. `docs/backlog.md` -
-  open items.
+- `docs/design.md` - the spec (the authority). `docs/decisions.md` - what was decided and why. Open items live in
+  Linear, project `vancura.photos` (P-VV-22), team Personal (VV-569 onwards).
 - `docs/spikes/pipeline.md` and `docs/spikes/browser.md` - the HDR encoding recipe and the owner's display decisions.
 
 ## Commands

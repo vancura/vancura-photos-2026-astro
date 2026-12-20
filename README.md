@@ -95,7 +95,8 @@ prune step work, how to check a deploy, rollback and troubleshooting are in `DEP
 - `docs/spikes/pipeline.md` - the HDR encoding recipe and why (libultrahdr build, per-photo peak, quality 90).
 - `docs/spikes/browser.md` - per-browser HDR results and the owner's display decisions.
 - `docs/decisions.md` - every decision taken during the build, with what it costs if it was wrong.
-- `docs/backlog.md` - known open items.
+
+Open items are tracked in Linear, project [vancura.photos](https://linear.app/vancura/project/vancuraphotos-9e1c1e63a9e0) (P-VV-22).
 
 ## License
 
