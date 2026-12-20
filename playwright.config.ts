@@ -3,12 +3,24 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   use: { baseURL: 'http://localhost:4399' },
-  webServer: {
-    command: 'pnpm run build && pnpm exec astro preview --port 4399 --ignore-lock',
-    url: 'http://localhost:4399',
-    env: { SITE_CONTENT_DIR: 'tests/fixtures/e2e' },
-    reuseExistingServer: false,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  },
+  webServer: [
+    {
+      command: 'pnpm run build && pnpm exec astro preview --port 4399 --ignore-lock',
+      url: 'http://localhost:4399',
+      env: { SITE_CONTENT_DIR: 'tests/fixtures/e2e' },
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+    {
+      // Second site with 24 mixed-ratio photos for e2e/cls-many.spec.ts; own outDir so it never touches dist/.
+      command:
+        'node e2e/support/many-fixture.mjs && pnpm run build && pnpm exec astro preview --port 4398 --ignore-lock',
+      url: 'http://localhost:4398',
+      env: { SITE_CONTENT_DIR: '.out/e2e-many', SITE_OUT_DIR: '.out/dist-many' },
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
 });

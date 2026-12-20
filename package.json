@@ -10,7 +10,8 @@
     "test": "vitest run",
     "check": "astro check",
     "process": "tsx --env-file-if-exists=.env scripts/process/index.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
@@ -27,11 +28,13 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/justified-layout": "^4.1.4",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   }
 }
