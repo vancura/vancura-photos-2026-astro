@@ -1,5 +1,8 @@
 # Spike: gain-map pipeline parameters (spec spikes 3 and 4)
 
+> The scripts, builds and renders this refers to under `spikes/` were throwaway and were deleted on 2026-12-20.
+> The commands are a record, not something to rerun; the production code is in `scripts/process/`.
+
 Date: 2026-12-19. Test photo: `_DSC0169` (Prague, night interior, 3903x5918), exported by Lightroom Classic 10.1
 (Camera Raw 19.1, process 15.4) three ways: HDR 16-bit PNG, SDR 16-bit TIFF, Lightroom's own gain-map JPEG. It has no
 sky; its banding-prone area is the smooth dark wall gradient behind the people (fractions x 0.22-0.45, y 0.08-0.35 of
@@ -42,7 +45,7 @@ share one gain-map scaling:
 - The patch (`scripts/patches/offsets-1-64.patch`, applied by `scripts/build-ultrahdr.sh`) sets libultrahdr's offsets to
   1/64 in SDR-white units (stock: 1e-7), which bounds those ratios. `assertUltrahdrHealthy()` encodes a tiny image and
   fails if the written `hdrgm:OffsetSDR` is not 0.015625, so an unpatched binary is detected. Spike evidence:
-  `spikes/pipeline/brightness-findings.md`.
+  `docs/spikes/brightness.md`.
 
 ## Step 1: tools and build
 

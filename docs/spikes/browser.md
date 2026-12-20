@@ -1,6 +1,6 @@
 # Browser spikes: HDR text and dynamic-range-limit
 
-Throwaway pages in `spikes/browser/` (gitignored). `public/hdr-white.jpg` is a 16x16 gain-map JPEG whose HDR
+Throwaway pages in `spikes/browser/` (deleted on 2026-12-20). `public/hdr-white.jpg` is a 16x16 gain-map JPEG whose HDR
 rendition is maximum-boost white (hdrCapacityMax 5.62, peak 10000 nits).
 
 ## Questions

@@ -28,7 +28,6 @@ photos/**/*.[jJ][pP][eE][gG]
 # Self-built libultrahdr (scripts/build-ultrahdr.sh)
 /tools/
 
-# Throwaway experiments and agent scratch (docs/spikes/ is tracked)
-/spikes/
+# Agent scratch
 .superpowers/
 .claude/settings.local.json
