@@ -29,11 +29,25 @@ function viewRoot(kind: View['kind']): HTMLElement {
 
 let grid: Promise<GridHandle> | undefined;
 
+// Exactly one view's <main> is exposed. The grid stays laid out under the viewer (scroll kept), so it is made
+// inert and aria-hidden rather than hidden; the photo root is simply hidden.
+function showView(kind: View['kind']): void {
+  document.documentElement.dataset['show'] = kind;
+  const photo = document.querySelector<HTMLElement>('main[data-view=photo]');
+  const grid = document.querySelector<HTMLElement>('main[data-view=grid]');
+  if (photo) photo.hidden = kind !== 'photo';
+  if (grid) {
+    grid.inert = kind !== 'grid';
+    if (kind === 'grid') grid.removeAttribute('aria-hidden');
+    else grid.setAttribute('aria-hidden', 'true');
+  }
+}
+
 // The grid stays mounted (hidden, scroll kept) while a photo is open; the viewer is torn down when it closes.
 export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, from?: View) => Promise<void> } = {
   photo: (view, from) => {
     const root = viewRoot('photo');
-    document.documentElement.dataset['show'] = 'photo';
+    showView('photo');
     const shown = showPhoto(view.slug);
     if (from?.kind === 'grid') {
       root.tabIndex = -1;
@@ -44,9 +58,13 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
   grid: (_view, from) => {
     hidePhoto();
     const root = viewRoot('grid');
-    document.documentElement.dataset['show'] = 'grid';
+    showView('grid');
     document.title = 'Photos - vancura.photos';
-    grid ??= loadPhotos().then((photos) => mountGrid(root, photos));
+    // The static grid on /photos is adopted at once (no /photos.json, before the first paint if the script is in
+    // time); a grid made on a photo page is built from /photos.json.
+    grid ??= root.querySelector('a[data-slug]')
+      ? new Promise((resolve) => resolve(mountGrid(root, null)))
+      : loadPhotos().then((photos) => mountGrid(root, photos));
     return grid.then(
       (handle) => {
         if (from?.kind === 'photo') handle.focus(from.slug);

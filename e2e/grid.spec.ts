@@ -26,12 +26,12 @@ test('tiles have placeholders with the right ratio before images load', async ({
   await page.unrouteAll();
   await page.route('https://img.vancura.photos/**', (route) => route.abort());
   await openGrid(page);
-  const sizes = await tiles(page).evaluateAll((as) =>
-    as.map((a) => `${Math.round(a.getBoundingClientRect().width)}x${Math.round(a.getBoundingClientRect().height)}`),
-  );
-  // ridge-pano (10:1) and plain-room (2:3) keep their ratio. harbour-dusk (3:2) is alone above the panorama, a row
-  // justified-layout cannot fit within tolerance: it clamps that row to 2 x 240 px and crops (its documented edge case).
-  expect(sizes).toEqual(['1280x480', '1280x128', '85x128']);
+  const photos: { width: number; height: number }[] = await (await page.request.get('/photos.json')).json();
+  // Every tile keeps its photo's ratio, also harbour-dusk alone above the panorama (720x480, the row stays ragged).
+  for (const [i, p] of photos.entries()) {
+    const box = await tiles(page).nth(i).boundingBox();
+    expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(p.width / p.height, 1);
+  }
   for (const tile of await tiles(page).all()) {
     await expect(tile).toHaveCSS('background-image', /^url\("data:image\/png/);
     expect(await tile.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
@@ -137,6 +137,61 @@ test('opening and closing a photo animate the shared photo, except under reduced
   await page.keyboard.press('Escape');
   await expect.poll(() => focusedSlug(page)).toBe('harbour-dusk');
   expect((await counts()).started).toBe(2);
+});
+
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+]) {
+  test(`the client grid takes over the static one in place at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: width ?? 0, height: height ?? 0 });
+    // Hold the app script back, as on a slow network, so the static page gets its first paint before the client runs.
+    await page.route('**/_astro/*.js', async (route) => {
+      await new Promise((r) => setTimeout(r, 300));
+      await route.continue();
+    });
+    const requested: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().startsWith('https://img.vancura.photos/')) requested.push(r.url());
+    });
+    await page.addInitScript(() => {
+      const shift = { sum: 0, firstImg: null as Element | null };
+      Object.assign(window, { shift });
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) shift.sum += (e as PerformanceEntry & { value: number }).value;
+      }).observe({ type: 'layout-shift', buffered: true });
+      // 'interactive' comes after parsing and before module scripts run: the static grid, not yet adopted.
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState === 'interactive') shift.firstImg = document.querySelector('main img');
+      });
+    });
+    await page.goto('/photos');
+    await expect(tiles(page)).toHaveCount(3);
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+    await page.waitForTimeout(100);
+    const result = await page.evaluate(() => {
+      const { shift } = window as unknown as { shift: { sum: number; firstImg: Element | null } };
+      return { sum: shift.sum, same: shift.firstImg !== null && shift.firstImg === document.querySelector('[data-layout=justified] > a img') };
+    });
+    expect(result.same).toBe(true);
+    expect(result.sum).toBeLessThan(0.1);
+    expect(requested.length).toBeGreaterThan(0);
+    expect(new Set(requested).size).toBe(requested.length); // no image requested twice
+  });
+}
+
+test('only one main landmark is exposed, in either view', async ({ page }) => {
+  const exposed = page.locator('main:not([hidden]):not([aria-hidden="true"])');
+  await openGrid(page);
+  await expect(exposed).toHaveCount(1);
+  await tiles(page).first().click();
+  await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
+  await expect(exposed).toHaveCount(1);
+  await expect(exposed).toHaveAttribute('data-view', 'photo');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => focusedSlug(page)).toBe('harbour-dusk');
+  await expect(exposed).toHaveCount(1);
+  await expect(exposed).toHaveAttribute('data-view', 'grid');
 });
 
 test('inactive tiles are dimmed by an overlay, not a filter, until hovered', async ({ page }) => {

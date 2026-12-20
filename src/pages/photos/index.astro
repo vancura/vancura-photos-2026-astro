@@ -3,12 +3,8 @@ import Base from '../../layouts/Base.astro';
 import { loadPhotos, pickSource, placeholderUrl, srcset } from '../../lib/site';
 
 const photos = await loadPhotos();
-// Sources up to 960 px; a photo whose smallest source is larger still gets that one, so srcset is never empty.
-const small = (sources: { w: number; url: string }[]) => {
-  const fit = sources.filter((s) => s.w <= 960);
-  const smallest = pickSource(sources, 0);
-  return fit.length > 0 ? fit : smallest ? [smallest] : [];
-};
+// Before the client lays the grid out (and without JS), a tile is about ratio x row height wide, as in the flex CSS.
+const sizes = (r: number) => `(min-width: 640px) min(100vw, ${Math.round(r * 240)}px), min(100vw, ${Math.round(r * 160)}px)`;
 ---
 
 <Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">
@@ -21,12 +17,13 @@ const small = (sources: { w: number; url: string }[]) => {
       photos.map((p, i) => (
         <a
           href={`/photos/${p.slug}`}
+          data-slug={p.slug}
           style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:#222'}`}
         >
           <img
-            src={small(p.sources)[0]?.url}
-            srcset={srcset(small(p.sources))}
-            sizes="(min-width: 640px) 33vw, 50vw"
+            src={pickSource(p.sources, 0)?.url}
+            srcset={srcset(p.sources)}
+            sizes={sizes(p.width / p.height)}
             alt={p.alt}
             width={p.width}
             height={p.height}

@@ -13,9 +13,6 @@ html[data-show='photo'] .grid-header,
 html[data-show='photo'] [data-view='grid'] {
   visibility: hidden;
 }
-html[data-show='grid'] [data-view='photo'] {
-  display: none;
-}
 /* Focus moves here when a photo opens from the grid; a ring around the whole screen says nothing. */
 [data-view='photo']:focus {
   outline: none;
