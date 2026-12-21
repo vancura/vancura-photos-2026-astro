@@ -25,7 +25,7 @@ The HDR encoder, `ultrahdr_app`, has to be built from libultrahdr with two patch
 see `docs/spikes/pipeline.md`):
 
 ```
-brew install cmake jpeg-turbo exiftool
+brew install cmake jpeg-turbo
 scripts/build-ultrahdr.sh
 ```
 
@@ -47,15 +47,15 @@ Uploading needs these variables in `.env` (copy `.env.example`; never commit it)
 - `R2_SECRET_ACCESS_KEY`
 - `R2_BUCKET`
 
-`IMAGE_ORIGIN` is for local previews only (for example pointing the site at a local file server together with
-`--no-upload`). `pnpm run process` refuses to upload when it is set.
+`IMAGE_ORIGIN` changes the image URLs written to `.out/manifest.json` and is for local experiments with `--no-upload`
+only. `pnpm run process` refuses to upload when it is set.
 
 ## Develop and test
 
 ```
 pnpm run dev        # local site
 pnpm run test       # unit tests
-pnpm run test:e2e   # browser tests (builds the site against tests/fixtures/e2e)
+pnpm run test:e2e   # browser tests (builds fixture sites on ports 4399 and 4398)
 pnpm run check      # astro check and tsc (site, tests and scripts/)
 pnpm run build      # static site into dist/
 pnpm run favicons   # regenerate favicon.ico and apple-touch-icon.png from public/favicon.svg
@@ -95,20 +95,8 @@ Deploys are separate: `pnpm run deploy` runs locally and never looks at CI. Chec
 pnpm run deploy     # refuses if SITE_CONTENT_DIR or SITE_OUT_DIR is set; astro build && wrangler deploy && prune old images from R2
 ```
 
-The first deploy needs `wrangler login` once (and the `.env` R2 variables, for the last step). It publishes `dist/` as
-the Worker `vancura-photos` (see `wrangler.jsonc`) on a `*.workers.dev` address.
-
-After a successful `wrangler deploy`, `scripts/process/prune.ts` deletes every R2 object that `manifest.json` does not
-reference (old renders, drafted photos, leftovers of failed runs) and prints each one. It refuses to run when the
-manifest is empty or unreadable. Old images stay in R2 until then, so the live site keeps working between
-`pnpm run process` and the deploy. Run it alone with `pnpm exec tsx --env-file-if-exists=.env scripts/process/prune.ts`.
-
-The R2 bucket is owned by the pipeline: the prune step deletes every object the manifest does not reference, so nothing
-should be put in the bucket by hand.
-
-`public/_redirects` sends the old Framer pages `/berlin` and `/shining-people` to `/photos` (301).
-
-`public/_headers` gives `/_astro/*` (hashed build files) a one-year immutable cache.
+It publishes the Worker that serves `https://vancura.photos` and prunes R2 afterwards. Read `DEPLOY.md` before the first
+run on a machine: `wrangler login`, the `.env` R2 variables, what prune deletes, and how to roll back.
 
 ## Hosting and operations
 
@@ -118,10 +106,12 @@ step work, how to check a deploy, rollback and troubleshooting are in `DEPLOY.md
 ## Where the reasoning lives
 
 - `docs/design.md` - the spec: what the site is for and how it behaves.
-- `docs/plan.md` - the implementation plan the site was built from.
 - `docs/spikes/pipeline.md` - the HDR encoding recipe and why (libultrahdr build, per-photo peak, quality 90).
 - `docs/spikes/browser.md` - per-browser HDR results and the owner's display decisions.
+- `docs/spikes/brightness.md` - the HDR brightness cap and colour compared with Lightroom.
 - `docs/decisions.md` - every decision taken during the build, with what it costs if it was wrong.
+
+The build plan the site came from is in git history: `git show 32c0312:docs/plan.md`.
 
 Open items are tracked in Linear, project
 [vancura.photos](https://linear.app/vancura/project/vancuraphotos-9e1c1e63a9e0) (P-VV-22).

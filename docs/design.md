@@ -32,8 +32,9 @@ displays get a clean SDR rendition that the owner tuned in Lightroom.
 ## Non-goals (phase 1)
 
 - Album UI (data model and loader only).
-- Migrating the current Framer site. The new site launches with freshly exported photos; old URLs (`/`, `/berlin`) are
-  not redirected. Traffic today is negligible.
+- Migrating the current Framer site. The new site launches with freshly exported photos; the old Framer pages `/berlin`
+  and `/shining-people` redirect (301) to `/photos` (`public/_redirects`, see decisions.md). Traffic today is
+  negligible.
 - Light theme.
 - Pinch-to-zoom into a photo beyond "fit".
 - CMS or browser-based admin. Content is files on disk.
@@ -165,7 +166,8 @@ For each photo:
    - Filename includes a content hash: `<slug>-<w>-<hash>.jpg`.
 4. Generate one Open Graph image: 1200x630 SDR JPEG, cropped around `focus`.
 5. Compute a thumbhash from the SDR rendition.
-6. Upload new files to R2 (S3-compatible API); delete files no longer referenced by the manifest.
+6. Upload new files to R2 (S3-compatible API). `process` never deletes; the prune step after a deploy removes files no
+   longer referenced by the manifest.
 7. Write `manifest.json`.
 
 Tools: Node script (TypeScript, pnpm), sharp for decoding, resizing, colour conversion and thumbhash input; libultrahdr
@@ -190,10 +192,10 @@ Metadata from `photo.yaml` is not copied into the manifest; the site build reads
 
 ## Hosting
 
-- Site: static Astro build on Cloudflare (Pages or Workers static assets). The build reads only YAML and
-  `manifest.json`, so it is small and fast.
+- Site: static Astro build on Cloudflare (Workers static assets). The build reads only YAML and `manifest.json`, so it
+  is small and fast.
 - DNS for vancura.photos is already on Cloudflare.
-- Images: public R2 bucket on a custom domain (proposal: `img.vancura.photos`),
+- Images: public R2 bucket on a custom domain (`img.vancura.photos`),
   `Cache-Control: public, max-age=31536000, immutable` (safe because filenames are content-hashed). R2 has free egress.
 - Expected size: ~300 photos x 5 widths x ~1 MB average, about 1.5-3 GB, within R2's free storage tier (verify current
   limits).
@@ -257,8 +259,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 - Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML.
 - No backgrounds. Text is white with a subtle shadow. On HDR displays the text is drawn brighter than SDR white by
-  clipping a tiny all-white HDR gain-map image to the text (`background-clip: text`); this is a spike, with plain
-  white + shadow as the fallback.
+  clipping a tiny all-white HDR gain-map image to the text (`background-clip: text`); settled in docs/spikes/browser.md,
+  with plain white + shadow as the fallback in browsers without HDR.
 - Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
 
 ## Grid
@@ -269,9 +271,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   (`loading="lazy"`, `srcset` picking 480 or 960 by tile size and DPR). Virtualise rows if the grid grows past a few
   hundred photos.
 - Dimming: tiles are slightly darker until hovered or focused.
-  - HDR displays (`@media (dynamic-range: high)`): non-active tiles use `dynamic-range-limit: standard` plus the dim;
-    the active tile goes to `no-limit` with a cross-fade. Spike: check `dynamic-range-limit` support and whether it
-    transitions; fallback is the SDR behaviour.
+  - HDR displays (`@media (dynamic-range: high)`): non-active tiles use `dynamic-range-limit: standard` with no dim; the
+    active tile goes to `no-limit` with a 200 ms transition (Safari snaps instead of fading, accepted). Settled in
+    docs/spikes/browser.md.
   - SDR displays: active tile goes from dimmed to normal brightness.
   - Touch-only devices (`@media (hover: none)`): no dimming at all.
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
@@ -279,6 +281,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - Opening a photo from the grid and returning animate with same-document View Transitions (shared element from tile to
   full screen). A brightness change at the end of the transition on HDR displays is accepted.
 - Returning to the grid restores the scroll position and focuses the tile of the photo just viewed.
+- While a photo is open the hidden grid keeps its layout: a resize or a scrollbar change meanwhile does not re-lay it
+  out, so it matches what the visitor left. It is laid out again when focus returns to it.
 
 ## RSS and sitemap
 
@@ -317,6 +321,8 @@ Reachable from the grid header.
 - Pipeline check: a fixture photo pair, asserting outputs have a gain map, Display P3 ICC, no EXIF/GPS, correct widths.
 
 ## Spikes before committing to the design details
+
+Done before the build; the results are in `docs/spikes/` and `docs/decisions.md`.
 
 1. HDR text via `background-clip: text` with an HDR white image (Chrome, Safari).
 2. `dynamic-range-limit` support and transitions (Chrome, Safari).

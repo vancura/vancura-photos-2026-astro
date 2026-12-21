@@ -70,8 +70,8 @@ wrong.
   shows on keyboard focus), and hiding announces "Info hidden. Press I to show."
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
-- Client navigation updates the canonical link and title; the meta description is not updated (the client data has no
-  description text).
+- Client navigation updates the canonical link and title; the meta description is not updated today (the client data has
+  no description text). VV-577 tracks changing that; whoever closes it updates this line.
 
 ## Styling (2026-12-20)
 
@@ -95,7 +95,6 @@ wrong.
   GUIDs without a slash (fixed before anyone subscribed, since changing GUIDs later re-announces every item).
 - Old Framer pages `/berlin` and `/shining-people` redirect (301) to `/photos`. Cost if wrong: they could land on
   specific photos instead.
-- The R2 bucket is owned by the pipeline; nothing is put in it by hand.
 - The production route (`vancura.photos` custom domain) is attached in the Cloudflare dashboard, not in
   `wrangler.jsonc`, so a deploy could not take over the domain before the owner switched it. Cost: the config is not the
   source of truth for the route.

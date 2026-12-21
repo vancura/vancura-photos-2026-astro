@@ -5,7 +5,7 @@ import { ManifestSchema, type Manifest } from '../../src/content/schema';
 import { entryNames } from './manifest';
 import { r2Store, type ListableStore } from './upload';
 
-/** Deletes every R2 object the committed manifest does not reference. Refuses an empty or unreadable manifest. */
+/** Deletes every R2 object the manifest.json in the working tree does not reference. Refuses an empty or unreadable manifest. */
 export async function prune(store: ListableStore, manifestPath: string): Promise<string[]> {
   let manifest: Manifest;
   try {

@@ -48,7 +48,7 @@ files in it by hand.
 | `vancura.photos`         | CAA                  | `letsencrypt.org`, `pki.goog`, `sectigo.com`                             | DNS only                                              |
 
 Cloudflare adds the CAA entries its own certificate authorities need automatically, so the dashboard warnings on the CAA
-rows are informational. `_domainconnect` (a CNAME to `vercel-dns.com`) is a Vercel leftover and can be deleted.
+rows are informational. The `_domainconnect` Vercel leftover has been deleted.
 
 Zone settings:
 
@@ -59,15 +59,16 @@ Zone settings:
 
 `pnpm run deploy` runs four steps, each only if the one before succeeded:
 
-0. `prune.ts --check-env` - refuses to go on when `SITE_CONTENT_DIR` or `SITE_OUT_DIR` is set in the shell (they point
+1. `prune.ts --check-env` - refuses to go on when `SITE_CONTENT_DIR` or `SITE_OUT_DIR` is set in the shell (they point
    the build and the prune at test content). Unset them. The prune script makes the same check.
-1. `astro build` - the static site into `dist/`, with image URLs taken from the committed `manifest.json`.
-2. `wrangler deploy` - uploads `dist/` to the Worker. Hashed assets that did not change are skipped.
-3. `scripts/process/prune.ts` - lists the bucket and deletes every object the manifest does not reference, printing each
-   name. It refuses to run if the manifest is unreadable or lists no published photos.
+2. `astro build` - the static site into `dist/`, with image URLs taken from `manifest.json` in the working tree.
+3. `wrangler deploy` - uploads `dist/` to the Worker. Hashed assets that did not change are skipped.
+4. `scripts/process/prune.ts` - lists the bucket and deletes every object the manifest does not reference (old renders,
+   drafted photos, leftovers of failed runs), printing each name. It refuses to run if the manifest is unreadable or
+   lists no published photos.
 
 `pnpm run process` only adds files to R2. That is why the live site keeps working between a `process` run and the
-deploy: the old images are still there until step 3.
+deploy: the old images are still there until step 4.
 
 A changed render setting, sharp version, encoder or `PIPELINE_VERSION` makes the next `process` render and upload every
 photo again. The re-render key itself changed in December 2026 (VV-590), so the first `process` after that does it once
@@ -79,7 +80,8 @@ Worker settings that matter (`wrangler.jsonc`):
   redirects there. The default (`auto-trailing-slash`) redirected every canonical URL with a 307.
 - `assets.not_found_handling: "404-page"` - unknown paths get `404.html` with status 404.
 - `public/_headers` - security headers on every response (HSTS, nosniff, referrer and permissions policies, a CSP that
-  only forbids framing, plugins and base-URL changes), and `/_astro/*` cached for a year (immutable).
+  forbids framing, plugins and base-URL changes and upgrades insecure requests), and `/_astro/*` cached for a year
+  (immutable).
 - `public/robots.txt` - points crawlers at the sitemap. Cloudflare's managed robots.txt (AI-crawler blocks and content
   signals) is served in front of it.
 - `public/_redirects` - the old Framer pages `/berlin` and `/shining-people` (with or without a trailing slash) go to
@@ -104,7 +106,8 @@ Expected: 200 for pages, feeds and the favicon; 307 from the slash variant to th
 `/photos`; 404 for `/nope`. Every image in `manifest.json` should answer 200:
 
 ```bash
-for u in $(jq -r '.photos[] | (.sources[].url, .og)' manifest.json); do curl -s -o /dev/null -w "%{http_code} $u\n" "$u"; done
+IMG=$(dig +short img.vancura.photos @aurora.ns.cloudflare.com | head -1)
+for u in $(jq -r '.photos[] | (.sources[].url, .og)' manifest.json); do curl -s -o /dev/null -w "%{http_code} $u\n" --resolve img.vancura.photos:443:$IMG "$u"; done
 ```
 
 Lighthouse (mobile, performance only):
@@ -122,11 +125,16 @@ s), CLS 0 everywhere. The meta-viewport audit fails on purpose: pinch-zoom is of
 Prefer fixing forward: `git revert` the bad commit, then `pnpm run process` and `pnpm run deploy`. That keeps
 `manifest.json`, R2 and the Worker in step.
 
-`pnpm exec wrangler rollback` returns the Worker to the previous version instantly, but the prune step of the newer
-deploy may already have deleted images the older version references. `pnpm run process` renders and uploads again an
-unchanged photo whose files are missing from R2, but it checks only the entries of the checked-out `manifest.json`, not
-the ones the older Worker was built from. To restore them, delete those photos' entries from `manifest.json`, run
-`pnpm run process` (it re-renders and uploads them) and `pnpm run deploy`.
+`pnpm run process` (without `--no-upload`) lists the bucket and renders and uploads again any unchanged photo whose
+files are missing from R2, so after a revert the files prune deleted come back from the sources. That check lives in the
+checked-out code (commit 226fa49, VV-590): a revert that goes back past it loses it. The re-render key covers the sharp
+version, the encoder and the render constants, so `PIPELINE_VERSION` only needs a bump after a change to the render code
+itself. Never edit `manifest.json` by hand; only `scripts/process/` writes it.
+
+`pnpm exec wrangler rollback` returns the Worker to the previous version instantly, but it brings back old HTML, which
+works only while the images that HTML names are still in R2. After a deploy that pruned images it points at deleted
+files, and nothing in the rollback restores them. Use it only when the newer deploy deleted nothing the older version
+needs; otherwise fix forward.
 
 ## Troubleshooting
 
@@ -149,10 +157,3 @@ Add `requestChecksumCalculation: 'WHEN_REQUIRED'` and `responseChecksumValidatio
 
 **`pnpm run deploy` fails after "Deployed" with missing environment variables.** The site is live; only the prune step
 failed. Fill `.env` and run the prune step alone: `pnpm exec tsx --env-file-if-exists=.env scripts/process/prune.ts`.
-
-## Still to do
-
-- Google Search Console: add `vancura.photos` and submit `https://vancura.photos/sitemap-index.xml` (owner, once there
-  is more content).
-- Optionally `workers_dev: false` in `wrangler.jsonc`, so the preview copy stops answering. Its pages carry canonicals
-  to `vancura.photos`, so leaving it on is harmless.
