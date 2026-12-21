@@ -367,9 +367,11 @@ test('a late /photos.json failure does not pull the visitor off the photo they w
 
 test('a late /photos.json failure on the grid still loads the static /photos page', async ({ page }) => {
   const release = await reloadOnPhotoThenBack(page);
+  const loaded = page.waitForEvent('load');
   release();
+  await loaded;
   await expect(page).toHaveURL(/\/photos$/);
-  await expect.poll(() => sameDocument(page)).toBe(false);
+  expect(await sameDocument(page)).toBe(false);
   await expect(tiles(page)).toHaveCount(3);
 });
 
@@ -379,10 +381,10 @@ test('Back, Forward, Back before the failure ends in exactly one full load of /p
   await page.goBack();
   await expect(page).toHaveURL(/\/photos$/);
   let loads = 0;
-  page.on('framenavigated', (f) => {
-    if (f === page.mainFrame()) loads++;
-  });
+  page.on('load', () => loads++); // full loads only: history moves within a document do not fire it
+  const loaded = page.waitForEvent('load');
   release();
+  await loaded;
   await expect(tiles(page)).toHaveCount(3);
   await page.waitForTimeout(500);
   expect(loads).toBe(1);
