@@ -255,3 +255,15 @@ test('hiding the panels moves focus off a blurb link, and leaves it on the grid 
   await page.keyboard.press('i');
   await expect(grid).toBeFocused();
 });
+
+for (const width of [1280, 375]) {
+  test(`the grid icon sits below the date, in line with it, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/photos/harbour-dusk');
+    const date = await page.locator('[data-panel=title] time').boundingBox();
+    const icon = await page.locator('.grid-button svg').boundingBox();
+    if (!date || !icon) throw new Error('the date or the grid icon is not rendered');
+    expect(icon.y).toBeGreaterThanOrEqual(date.y + date.height);
+    expect(icon.x).toBe(date.x);
+  });
+}

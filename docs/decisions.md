@@ -71,8 +71,8 @@ wrong.
 - A small inline script in `PhotoView.astro` hides the panels before the first paint when the stored choice is hidden;
   the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
   come back, since the I key is dead then; if its script never loads, they stay hidden.
-- The grid icon is 24 px with a 44 px hit area. It grows right, down and into the gap above, never left over the date,
-  so the title and date stay selectable.
+- The grid icon sits below the date. It is 24 px with a 44 px hit area that grows right, down and into the gap above but
+  not over the date, so the title and date stay selectable.
 - A drag that selects text in a panel does not hide the panels; a plain click does. Hiding them while a blurb link has
   focus moves the focus to the photo view.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
