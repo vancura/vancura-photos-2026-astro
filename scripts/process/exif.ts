@@ -25,6 +25,15 @@ export class ExifParseError extends Error {
   override name = 'ExifParseError';
 }
 
+/** EXIF exposure time as written in photo.yaml: `1/250` when the reciprocal is whole, else decimal seconds. */
+export function shutterText(seconds: number): string {
+  if (seconds >= 1) return String(seconds);
+  const r = 1 / seconds;
+  return seconds <= 0.25 || Math.abs(r - Math.round(r)) < 0.01
+    ? `1/${Math.round(r)}`
+    : String(Number(seconds.toFixed(1)));
+}
+
 export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   // I/O errors propagate. The whole file is read because exifr's path overload fails with
   // 'The "options" argument must be of type object' on current Node (its fs.open call is outdated).
@@ -48,7 +57,7 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   const camera =
     model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
   const lens = str(t.LensModel);
-  const shutter = time === undefined || time <= 0 ? undefined : time < 1 ? `1/${Math.round(1 / time)}` : String(time);
+  const shutter = time === undefined || time <= 0 ? undefined : shutterText(time);
   const aperture = num(t.FNumber);
   const iso = num(t.ISO);
   const exposure_comp = num(t.ExposureCompensation);
