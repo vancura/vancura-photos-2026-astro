@@ -1,6 +1,6 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { blurbToHtml, describe } from '../lib/text';
+import { blurbToHtml, describe, escapeHtml } from '../lib/text';
 import { loadPhotos, ORIGIN, pickSource } from '../lib/site';
 
 export async function GET(context: APIContext) {
@@ -15,7 +15,7 @@ export async function GET(context: APIContext) {
       pubDate: new Date(`${p.date}T00:00:00Z`),
       link: `/photos/${p.slug}`,
       description: describe(p),
-      content: `<img src="${pickSource(p.sources, 1600)?.url ?? ''}" alt="${p.alt.replace(/"/g, '&quot;')}">${p.blurb ? `<p>${blurbToHtml(p.blurb)}</p>` : ''}`,
+      content: `<img src="${pickSource(p.sources, 1600)?.url ?? ''}" alt="${escapeHtml(p.alt)}">${p.blurb ? `<p>${blurbToHtml(p.blurb)}</p>` : ''}`,
     })),
   });
 }

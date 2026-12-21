@@ -17,7 +17,7 @@ export function cameraLines(p: Photo): string[] {
   return [p.camera, p.lens, exposure].filter((l): l is string => Boolean(l));
 }
 
-const escapeHtml = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // http(s), mailto, or a site-relative path; not protocol-relative (`//host`, `/\host`).
