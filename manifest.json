@@ -1,1 +1,67 @@
-{ "version": 1, "photos": [] }
+{
+  "version": 1,
+  "photos": [
+    {
+      "slug": "clean-sky",
+      "width": 4000,
+      "height": 5257,
+      "hdr": true,
+      "thumbhash": "6sYJRQp5d3+ISIhIh4xnd3mAhQdn",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/clean-sky-480-525c30bf.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/clean-sky-960-27c2fa9d.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/clean-sky-1600-79927fea.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/clean-sky-2560-5f92ab61.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/clean-sky-3840-8376138b.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/clean-sky-og-084b334b.jpg",
+      "inputHash": "07748242f0cad5d858bd7baf37ec95655d84ab64c02a7203044880d0c53d69ee"
+    },
+    {
+      "slug": "night-interior",
+      "width": 3903,
+      "height": 5918,
+      "hdr": true,
+      "thumbhash": "iOcFDQI6g694V4dHd4iXiPMxWg2l",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/night-interior-480-8dcd1911.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/night-interior-960-c8faeebe.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/night-interior-1600-f80ed4dc.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/night-interior-2560-6bb1aca7.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/night-interior-3840-5cae6cc8.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/night-interior-og-f2feafb5.jpg",
+      "inputHash": "22a9d5fe396aa14a7b1d3c565247835d6b4aefbffd242db81a24cbd45478812d"
+    }
+  ]
+}
