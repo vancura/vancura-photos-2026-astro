@@ -53,6 +53,9 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focus
 
   function layout(): void {
     frame = 0;
+    // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
+    // position) until it shows again. focus() lays it out for a resize that happened meanwhile.
+    if (document.documentElement.dataset['show'] === 'photo') return;
     if (root.clientWidth === width) return; // our own height change also lands here
     width = root.clientWidth;
     const result = layoutGrid(ratios, width, innerWidth);
@@ -104,6 +107,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focus
   }
 
   function focus(slug: string): void {
+    layout(); // the returning tile must sit where the grid is laid out now, before it scrolls into view
     tiles.find((a) => a.dataset['slug'] === slug)?.focus(); // scrolls only when the tile is out of view
   }
 
