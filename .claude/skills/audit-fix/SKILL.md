@@ -86,7 +86,10 @@ Never tell the owner a ticket is done from the report alone.
 2. **No leftover servers**: the report names any port it used; `lsof -nP -iTCP:<port> -sTCP:LISTEN` must print nothing.
    Stop only that port's PID, never one the owner started.
 3. **Look at the diff** for anything the report does not explain (a deleted file, a changed fixture, a skipped finding).
-4. **Update the ledger**, harden the brief if the implementer hit friction the next one would too, then dispatch the
+4. **Security findings.** When an automated security review reports findings on a landed commit, send them to the
+   implementer. For the agent hooks (seatbelts, not sandboxes) stop after two rounds and record the remaining gaps in
+   the ledger.
+5. **Update the ledger**, harden the brief if the implementer hit friction the next one would too, then dispatch the
    next ticket. Tell the owner in a few lines: what landed, what they will notice, new manual checks.
 
 ## Step 3 - checkpoints: push, CI, Linear

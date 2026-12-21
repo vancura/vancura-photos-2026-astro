@@ -32,7 +32,8 @@ the narrow checks the fix needs (touched tests, `pnpm run check`, `pnpm run lint
 
 - `git add <paths>` by explicit path. Never `git add -A` or `git add .`: `manifest.json` and uncommitted photos are
   dirty on purpose and must stay out unless the ticket is about them.
-- Write the message to a scratchpad file with the Write tool and commit with `git commit -F <file>`:
+- Write the message to a scratchpad file with the Write tool, in its own tool call before the commit (when the gate or a
+  hook blocks a combined command, the file is never written), and commit with `git commit -F <file>`:
   `<type>(<scope>): <lowercase subject, no period, header <= 100 chars>`, a body wrapped at 72, and the Co-Authored-By
   trailer from the dispatch last. Types: feat, fix, refactor, docs, test, chore, perf, ci. Scopes: see `git log`.
 - Commits are signed by the owner's git config; never turn signing off.
@@ -54,6 +55,9 @@ source photo or an uncommitted `manifest.json` they destroy exists nowhere else.
 - Only a render-code change that alters the output bumps `PIPELINE_VERSION` (constants, sharp and the encoder are in the
   re-render key); verify with `pnpm run process --no-upload` (renders into `.out/`, touches nothing remote).
 - The rest of CLAUDE.md's "Rules that are easy to break here" applies, docs sync included.
+- Ad-hoc browser scripts import from `@playwright/test`; the `playwright` package is not importable here. For classic
+  scrollbars on macOS launch with `ignoreDefaultArgs: ['--hide-scrollbars']` and
+  `args: ['--disable-features=OverlayScrollbar']`.
 - Out-of-scope bugs you notice: do not fix them; list them in your report.
 
 ## 6. Before reporting
