@@ -54,9 +54,8 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
     const hasStatic = root.dataset['slug'] === view.slug && root.querySelector(':scope > img') !== null;
     showView('photo');
     const shown = showPhoto(view.slug).then((ok) => {
-      const now = current?.view;
-      // No static photo to fall back on: load the page. Not if the visitor has already moved on.
-      if (!ok && !hasStatic && now?.kind === 'photo' && now.slug === view.slug) location.assign(urlFor(view));
+      // No static photo to fall back on: load the page. Not if the visitor has moved on, even to this photo again.
+      if (!ok && !hasStatic && current?.view === view) location.assign(urlFor(view));
     });
     if (from?.kind === 'grid') {
       root.tabIndex = -1;

@@ -261,3 +261,72 @@ test('opening a tile while /photos.json fails loads the static photo page', asyn
   await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toBeVisible();
   expect(await sameDocument(page)).toBe(false); // a full page load, not the empty viewer
 });
+
+// Holds /photos.json until the returned function is called; `edit` can change what it then delivers.
+async function holdPhotos(page: Page, edit = (photos: { slug: string }[]) => photos): Promise<() => void> {
+  let release = (): void => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/photos.json', async (route) => {
+    await held;
+    await route.fulfill({ json: edit(await (await route.fetch()).json()) });
+  });
+  return () => release();
+}
+
+for (const [again, name] of [
+  [0, 'the same photo'],
+  [2, 'another photo'],
+] as const) {
+  test(`open, back, open ${name} before /photos.json arrives leaves one working viewer`, async ({ page }) => {
+    const release = await holdPhotos(page);
+    await openGrid(page);
+    await mark(page);
+    await tiles(page).first().click();
+    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+    await page.goBack(); // does not wait for /photos.json
+    await expect(page.locator('main[data-view=grid]')).not.toHaveAttribute('inert');
+    await tiles(page).nth(again).click();
+    await expect(page).toHaveURL(/\/photos\/.+/);
+    release();
+    const viewer = page.locator('main[data-view=photo]');
+    await expect(viewer.locator('.viewer-track')).toHaveCount(1);
+    await expect(viewer).toHaveAttribute('data-mode', 'fill'); // touch-action: none hangs on it
+    await expect(viewer).toHaveAttribute('data-panels');
+    await expect(page).toHaveTitle(again === 0 ? 'Harbour at dusk - vancura.photos' : 'Plain room - vancura.photos');
+    expect(await sameDocument(page)).toBe(true);
+  });
+}
+
+test('a replaced start that fails does not orphan the viewer that replaced it', async ({ page }) => {
+  const release = await holdPhotos(page, (photos) => photos.filter((p) => p.slug !== 'harbour-dusk'));
+  await openGrid(page);
+  await tiles(page).first().click();
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  await page.goBack();
+  await expect(page.locator('main[data-view=grid]')).not.toHaveAttribute('inert');
+  await tiles(page).nth(2).click();
+  await expect(page).toHaveURL(/\/photos\/plain-room$/);
+  release();
+  await expect(page.locator('.viewer-track')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/photos$/);
+  await expect(page.locator('.viewer-track')).toHaveCount(0);
+});
+
+test('a photo page left before its viewer mounts does not keep its image over the next photo', async ({ page }) => {
+  await openGrid(page);
+  await tiles(page).first().click();
+  await expect(page).toHaveTitle('Harbour at dusk - vancura.photos');
+  const release = await holdPhotos(page);
+  await page.reload();
+  await mark(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/photos$/);
+  release();
+  await expect(tiles(page)).toHaveCount(3);
+  await expect(page).toHaveTitle('Photos - vancura.photos'); // the late start does not rename the grid
+  await tiles(page).nth(2).click();
+  await expect(page).toHaveTitle('Plain room - vancura.photos');
+  await expect(page.locator('main[data-view=photo] > img')).toHaveCount(0);
+  expect(await sameDocument(page)).toBe(true);
+});

@@ -332,6 +332,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     current,
     root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null,
   );
+  // One that was not adopted shows another photo: its page was left before a viewer mounted. It would cover the track.
+  root.querySelector(':scope > img')?.remove();
   render(current, 1);
   showInfo(current); // a root made by app.ts starts with empty panels
   root.dataset['mode'] = mode;
@@ -367,9 +369,14 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   };
 }
 
-let ready: Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> | undefined;
+type Mounted = { handle: ViewerHandle; photos: ClientPhoto[] };
 
-async function start(slug: string): Promise<{ handle: ViewerHandle; photos: ClientPhoto[] }> {
+let ready: Promise<Mounted | null> | undefined;
+let hides = 0; // a start that sees this change was hidden while it waited, and owns neither the root nor `ready`
+
+// Resolves null, leaving the root alone, when hidePhoto ran before the viewer could mount.
+async function start(slug: string): Promise<Mounted | null> {
+  const startedAt = hides;
   const root = document.querySelector<HTMLElement>('main[data-view=photo]');
   if (!root) throw new Error('viewer: no photo markup on this page');
   // Once the entry image has decoded, so /photos.json never competes with it (LCP); a failed one must not block the viewer.
@@ -378,18 +385,22 @@ async function start(slug: string): Promise<{ handle: ViewerHandle; photos: Clie
     ?.decode()
     .catch((e: unknown) => console.error('viewer: the entry image did not load, mounting anyway', e));
   const photos = await loadPhotos();
+  if (hides !== startedAt) return null;
   if (!photos.some((p) => p.slug === slug)) throw new Error(`viewer: ${slug} is not in /photos.json`);
   return { handle: mountViewer(root, photos, slug), photos };
 }
 
-/** The router's photo mount: shows `slug`, mounting the viewer on first use; resolves true once it is shown, false if not. */
+/** The router's photo mount: shows `slug`, mounting the viewer on first use; resolves true once it is shown, false if it failed or was hidden first. */
 export function showPhoto(slug: string): Promise<boolean> {
+  const startedAt = hides;
   ready ??= start(slug).catch((e: unknown) => {
-    ready = undefined;
+    if (hides === startedAt) ready = undefined;
     throw e;
   });
   return ready
-    .then(({ handle, photos }) => {
+    .then((mounted) => {
+      if (!mounted) return false;
+      const { handle, photos } = mounted;
       const index = photos.findIndex((p) => p.slug === slug);
       if (index < 0) throw new Error(`viewer: ${slug} is not in /photos.json`);
       handle.goTo(index, 'jump');
@@ -408,8 +419,9 @@ export function showPhoto(slug: string): Promise<boolean> {
 export function hidePhoto(): void {
   const r = ready;
   ready = undefined;
+  hides++;
   void r?.then(
-    ({ handle }) => handle.destroy(),
+    (mounted) => mounted?.handle.destroy(),
     () => {}, // a failed start is already logged by showPhoto
   );
 }
