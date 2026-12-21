@@ -330,3 +330,60 @@ test('a photo page left before its viewer mounts does not keep its image over th
   await expect(page.locator('main[data-view=photo] > img')).toHaveCount(0);
   expect(await sameDocument(page)).toBe(true);
 });
+
+// Holds /photos.json until the returned function is called, then fails it with a 500.
+async function failPhotosLate(page: Page): Promise<() => void> {
+  let release = (): void => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/photos.json', async (route) => {
+    await held;
+    await route.fulfill({ status: 500 });
+  });
+  return () => release();
+}
+
+// Reload on the photo page (so the client has no static grid), with /photos.json held, then Back to the grid.
+async function reloadOnPhotoThenBack(page: Page) {
+  await openGrid(page);
+  await tiles(page).first().click();
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  const release = await failPhotosLate(page);
+  await page.reload();
+  await mark(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/photos$/);
+  return release;
+}
+
+test('a late /photos.json failure does not pull the visitor off the photo they went forward to', async ({ page }) => {
+  const release = await reloadOnPhotoThenBack(page);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  release();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('a late /photos.json failure on the grid still loads the static /photos page', async ({ page }) => {
+  const release = await reloadOnPhotoThenBack(page);
+  release();
+  await expect(page).toHaveURL(/\/photos$/);
+  await expect.poll(() => sameDocument(page)).toBe(false);
+  await expect(tiles(page)).toHaveCount(3);
+});
+
+test('Back, Forward, Back before the failure ends in exactly one full load of /photos', async ({ page }) => {
+  const release = await reloadOnPhotoThenBack(page);
+  await page.goForward();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/photos$/);
+  let loads = 0;
+  page.on('framenavigated', (f) => {
+    if (f === page.mainFrame()) loads++;
+  });
+  release();
+  await expect(tiles(page)).toHaveCount(3);
+  await page.waitForTimeout(500);
+  expect(loads).toBe(1);
+});

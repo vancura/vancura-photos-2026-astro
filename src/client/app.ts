@@ -64,7 +64,7 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
     }
     return shown;
   },
-  grid: (_view, from) => {
+  grid: (view, from) => {
     hidePhoto();
     const root = viewRoot('grid');
     showView('grid');
@@ -87,7 +87,8 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
       (e: unknown) => {
         grid = undefined;
         console.error('grid: could not mount the client grid', e);
-        if (!root.querySelector('a')) location.assign(urlFor({ kind: 'grid' })); // no static grid here to fall back on
+        // No static grid here to fall back on: load the page. Not if the visitor has moved on, even to the grid again.
+        if (!root.querySelector('a') && current?.view === view) location.assign(urlFor({ kind: 'grid' }));
       },
     );
   },
