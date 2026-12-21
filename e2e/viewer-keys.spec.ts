@@ -197,6 +197,33 @@ test('a photo that fails after it is reached still announces its title with the 
   await expect(page.locator('[aria-live=polite]')).toHaveText('Ridge panorama. This photo could not be loaded.');
 });
 
+test('an entry image that failed is requested again when the photo is reached again', async ({ page }) => {
+  let down = true;
+  await page.route('https://img.vancura.photos/harbour-dusk-*', (route) => (down ? route.abort() : route.fallback()));
+  await open(page, 'harbour-dusk');
+  await expect(page.locator('.viewer-error')).toBeVisible();
+  down = false;
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await page.keyboard.press('ArrowLeft'); // harbour-dusk never left the three slots
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  await expect(page.locator('.viewer-slot:not([inert]) img:not(.pending)')).toBeVisible();
+  await expect(page.locator('.viewer-error')).toHaveCount(0);
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Harbour at dusk');
+});
+
+test('a neighbour that failed while preloading is requested again when first reached', async ({ page }) => {
+  let down = true;
+  await page.route('https://img.vancura.photos/ridge-pano-*', (route) => (down ? route.abort() : route.fallback()));
+  await open(page, 'harbour-dusk');
+  await expect(page.locator('.viewer-slot[inert] .viewer-error')).toHaveCount(1);
+  down = false;
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.viewer-slot:not([inert]) img:not(.pending)')).toBeVisible();
+  await expect(page.locator('.viewer-error')).toHaveCount(0);
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Ridge panorama');
+});
+
 test('a /photos.json without the page slug stays on the static page instead of reloading', async ({ page }) => {
   const navigations: string[] = [];
   page.on('load', (p) => navigations.push(p.url())); // one per document load

@@ -128,7 +128,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         if (slot.img === img) img.classList.remove('pending');
       },
       (e: unknown) => {
-        // reached by navigation: the title goes with the message, as in goTo, even when the failure lands later
+        // reached by navigation: the title goTo announced stays with the message
         if (slot.img === img) fail(slot, img, url, e, `${p.title}. ${FAILED_TEXT}`); // else cancelled on purpose
       },
     );
@@ -185,12 +185,14 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     const slide = how === 'animate' && Math.abs(index - current) === 1;
     stop();
     current = index;
+    // Ask again for a photo that failed earlier; if it fails once more, fail() shows and announces the message anew.
+    const failed = slots.find((s) => s.index === index && s.el.querySelector('.viewer-error'));
+    if (failed) assign(failed, index);
     render(index, direction);
     // Slots already sit at their new places: start the track one width back and slide it home.
     if (slide) slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
     const p = showInfo(index);
-    const failed = slots.some((s) => s.index === index && s.el.querySelector('.viewer-error'));
-    live.textContent = failed ? `${p.title}. ${FAILED_TEXT}` : p.title;
+    live.textContent = p.title;
     void navigate({ kind: 'photo', slug: p.slug });
   }
 
