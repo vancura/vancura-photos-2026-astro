@@ -8,7 +8,7 @@ import { layoutGrid } from './layout';
 import type { Box } from './layout';
 import './grid.css';
 
-export type GridHandle = { focus(slug: string): void; destroy(): void };
+export type GridHandle = { focus(slug: string): void };
 
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
 const isArrow = (key: string): key is ArrowKey => ARROWS.includes(key);
@@ -35,7 +35,7 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
  * Lays the tiles in `root` out as justified, absolutely positioned rows, synchronously. `photos: null` adopts the
  * static grid as it is (same elements, images keep loading); otherwise the tiles are built from `photos` first.
  */
-export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focusSlug?: string): GridHandle {
+export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): GridHandle {
   if (photos) root.replaceChildren(...photos.map(tileFor));
   const tiles = [...root.querySelectorAll<HTMLAnchorElement>(':scope > a[data-slug]')];
   const imgs = tiles.map((a) => {
@@ -77,7 +77,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focus
 
   // Also catches a scrollbar appearing once the tiles make the page scroll.
   const observer = new ResizeObserver(() => {
-    frame ||= requestAnimationFrame(layout);
+    if (!frame) frame = requestAnimationFrame(layout);
   });
 
   const tileOf = (t: EventTarget | null): HTMLAnchorElement | undefined => tiles.find((a) => a === t);
@@ -112,26 +112,13 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null, focus
   }
 
   root.dataset['layout'] = 'justified';
-  const start = tiles.find((a) => a.dataset['slug'] === focusSlug) ?? tiles[0];
+  const start = tiles[0];
   if (start) start.tabIndex = 0;
   layout();
   observer.observe(root);
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('keydown', onKey);
   root.addEventListener('click', onClick);
-  if (focusSlug) focus(focusSlug);
 
-  return {
-    focus,
-    destroy() {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      root.removeEventListener('focusin', onFocusIn);
-      root.removeEventListener('keydown', onKey);
-      root.removeEventListener('click', onClick);
-      root.replaceChildren();
-      root.style.height = '';
-      delete root.dataset['layout'];
-    },
-  };
+  return { focus };
 }
