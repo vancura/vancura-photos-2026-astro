@@ -27,7 +27,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:hooks": "node --test scripts/hooks/",
+    "test:hooks": "node --test \"scripts/hooks/*.test.mjs\"",
     "preflight": "pnpm run lint && pnpm run spell && pnpm run knip && pnpm run check && pnpm run test && pnpm run test:hooks",
     "favicons": "tsx scripts/favicons.ts",
     "process": "tsx --env-file-if-exists=.env scripts/process/index.ts",
