@@ -1,10 +1,14 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import type { Manifest, ManifestEntry, PhotoMeta } from '../../src/content/schema';
+import { JPEG_QUALITY, OG_SIZE, THUMBHASH_BOX, ULTRAHDR_FLAGS } from './config';
+import { WIDTH_LADDER } from './ladder';
 import type { RenderedFile } from './render';
+import { KMIN_CEILING, MAX_PEAK_NITS, MIN_PEAK_NITS, OFFSET, QUANTILE, SDR_WHITE_NITS } from './scaling';
 import type { PhotoSource } from './scan';
 
-/** Bump to force a full re-render of every photo. */
+/** Bump when render code changes the output; renderKey already covers the constants, sharp and the encoder. */
 export const PIPELINE_VERSION = 2; // 2: per-photo -L/-K/-k, 1/64 offsets, quality 90
 export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
 
@@ -26,10 +30,29 @@ export function resolveImageOrigin(env: Record<string, string | undefined>): str
 
 export const IMAGE_ORIGIN = resolveImageOrigin(process.env);
 
-export async function inputHash(source: PhotoSource, meta: PhotoMeta): Promise<string> {
+/** Everything besides the photo that changes its output; `encoder` is the fingerprint from assertUltrahdrHealthy. */
+export const renderKey = (encoder: string): string =>
+  JSON.stringify({
+    PIPELINE_VERSION,
+    encoder,
+    sharp: sharp.versions,
+    ULTRAHDR_FLAGS,
+    JPEG_QUALITY,
+    OG_SIZE,
+    THUMBHASH_BOX,
+    WIDTH_LADDER,
+    SDR_WHITE_NITS,
+    MIN_PEAK_NITS,
+    MAX_PEAK_NITS,
+    KMIN_CEILING,
+    OFFSET,
+    QUANTILE,
+  });
+
+export async function inputHash(source: PhotoSource, meta: PhotoMeta, key: string): Promise<string> {
   const h = createHash('sha256');
   for (const file of source.kind === 'hdr' ? [source.hdr, source.sdr] : [source.sdr]) h.update(await readFile(file));
-  return h.update(JSON.stringify(meta.focus)).update(String(PIPELINE_VERSION)).digest('hex');
+  return h.update(JSON.stringify(meta.focus)).update(key).digest('hex');
 }
 
 export function toEntry(

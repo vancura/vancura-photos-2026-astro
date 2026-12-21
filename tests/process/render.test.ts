@@ -21,7 +21,9 @@ beforeAll(async () => {
 afterAll(removeFixtures);
 
 test('ultrahdr_app passes the P3 red self-test', async () => {
-  await expect(assertUltrahdrHealthy()).resolves.toBeUndefined();
+  const fingerprint = await assertUltrahdrHealthy();
+  expect(fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  expect(await assertUltrahdrHealthy()).toBe(fingerprint); // else every run would render every photo
 });
 
 test('a missing ultrahdr_app fails fast and points at the build script', async () => {

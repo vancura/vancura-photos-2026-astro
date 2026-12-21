@@ -5,8 +5,8 @@ export const SDR_WHITE_NITS = 203;
 export const MIN_PEAK_NITS = SDR_WHITE_NITS;
 export const MAX_PEAK_NITS = 10000;
 export const KMIN_CEILING = 0.25; // never a lower floor than -2 stops unless the data needs it
-const OFFSET = 1 / 64; // ISO 21496-1 / Lightroom offset, matches the patched encoder (scripts/patches/offsets-1-64.patch)
-const QUANTILE = 1e-4; // 0.01%
+export const OFFSET = 1 / 64; // ISO 21496-1 / Lightroom offset, matches the patched encoder (scripts/patches/offsets-1-64.patch)
+export const QUANTILE = 1e-4; // 0.01%
 
 export type GainMapScaling = { peak: number; kmin: number };
 

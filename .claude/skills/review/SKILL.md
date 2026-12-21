@@ -46,7 +46,8 @@ edits it alongside code that suggests a hand edit. List which files changed and 
 - `pnpm run preflight` (lint, spell, knip, check, unit tests, the hook tests). Read the output; a failure is a Critical
   Issue unless it is the known placeholder text in an uncommitted photo (VV-570).
 - `pnpm run test:e2e` when the change touches `src/`, `public/`, `e2e/`, `astro.config.mjs` or `playwright.config.ts`.
-- Changes under `scripts/process/` that alter encoder output: check `PIPELINE_VERSION` was bumped (CLAUDE.md).
+- Render code changes under `scripts/process/` that alter the output: check `PIPELINE_VERSION` was bumped, and that a
+  new output-affecting constant is in `renderKey` (CLAUDE.md).
 - Run in the background when slow, and read the result before reporting.
 
 ### 3. Check the change against the rules
@@ -56,8 +57,8 @@ Read `CLAUDE.md` and every file in `.claude/rules/` first; they are the rulebook
 - **House rules.** No emoji anywhere. Plain hyphen-minus for breaks and ranges, never en or em dashes. TypeScript
   strict: no `any`, no `!` assertions, `import type` for types. Errors handled, never swallowed; input validated at
   trust boundaries (YAML, EXIF, ICC, environment, HTTP).
-- **HDR.** No CSS `filter` on gain-map images. Encoder or encoder-setting changes bump `PIPELINE_VERSION`. Display
-  decisions in `docs/spikes/browser.md` are the owner's; do not undo one silently.
+- **HDR.** No CSS `filter` on gain-map images. Render code changes bump `PIPELINE_VERSION`; new constants go into
+  `renderKey`. Display decisions in `docs/spikes/browser.md` are the owner's; do not undo one silently.
 - **Content and secrets.** `manifest.json` changes only through `scripts/process/`. `.env` is never read, printed or
   committed. Source photos (`hdr.png`, `sdr.tif`, `sdr.jpg`) are never committed. A new photo has a real `alt`.
 - **URLs and hosting.** No trailing slash anywhere (Astro, Workers `html_handling`, RSS, sitemap, links). Pinch-zoom

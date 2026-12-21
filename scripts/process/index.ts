@@ -11,7 +11,7 @@ import {
   type ManifestEntry,
   type PhotoMeta,
 } from '../../src/content/schema';
-import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, entryNames, inputHash, toEntry } from './manifest';
+import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, entryNames, inputHash, renderKey, toEntry } from './manifest';
 import { renderPhoto } from './render';
 import { scanPhotos, type PhotoSource } from './scan';
 import { ensureSidecar } from './sidecar';
@@ -72,12 +72,13 @@ export async function run(opts: RunOptions): Promise<void> {
     if (bare) throw new ContentError(`${bare.source.slug}: alt text is empty; fill it in photo.yaml before uploading`);
   }
 
+  const key = renderKey(await assertUltrahdrHealthy());
   const kept: ManifestEntry[] = [];
   const todo: { source: PhotoSource; meta: PhotoMeta; hash: string }[] = [];
   let inBucket: Set<string> | null = null; // listed once, only when an unchanged photo needs the check
   for (const { source, meta } of work) {
     if (meta.draft) continue;
-    const hash = await inputHash(source, meta);
+    const hash = await inputHash(source, meta, key);
     const old = prevBySlug.get(source.slug);
     if (old?.inputHash === hash) {
       // a restored or reverted manifest can name files prune already deleted: render those again
@@ -92,22 +93,19 @@ export async function run(opts: RunOptions): Promise<void> {
   }
 
   const fresh: ManifestEntry[] = [];
-  if (todo.length) {
-    await assertUltrahdrHealthy();
-    for (const { source, meta, hash } of todo) {
-      console.log(`${source.slug}: rendering`);
-      try {
-        const rendered = await render(source, meta);
-        const dir = join(opts.outDir, source.slug);
-        await mkdir(dir, { recursive: true });
-        for (const f of rendered.files) {
-          await writeFile(join(dir, f.name), f.bytes);
-          await opts.store?.put(f.name, f.bytes);
-        }
-        fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
-      } catch (e) {
-        throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+  for (const { source, meta, hash } of todo) {
+    console.log(`${source.slug}: rendering`);
+    try {
+      const rendered = await render(source, meta);
+      const dir = join(opts.outDir, source.slug);
+      await mkdir(dir, { recursive: true });
+      for (const f of rendered.files) {
+        await writeFile(join(dir, f.name), f.bytes);
+        await opts.store?.put(f.name, f.bytes);
       }
+      fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
+    } catch (e) {
+      throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }
   }
 

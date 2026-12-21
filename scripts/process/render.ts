@@ -89,7 +89,7 @@ const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
  * -L / -K / -k for one photo, shared by every width so all of them scale the gain map alike. PEAK is the PNG's own
  * content peak (else measured at full resolution); KMIN comes from the inputs the encoder gets at the largest rung.
  */
-export async function gainMapScaling(
+async function gainMapScaling(
   source: Extract<PhotoSource, { kind: 'hdr' }>,
   srcWidth: number,
   top: number,

@@ -69,6 +69,10 @@ Zone settings:
 `pnpm run process` only adds files to R2. That is why the live site keeps working between a `process` run and the
 deploy: the old images are still there until step 3.
 
+A changed render setting, sharp version, encoder or `PIPELINE_VERSION` makes the next `process` render and upload every
+photo again. The re-render key itself changed in December 2026 (VV-590), so the first `process` after that does it once
+for both photos; the image bytes should stay the same, so the file names and R2 objects stay too.
+
 Worker settings that matter (`wrangler.jsonc`):
 
 - `assets.html_handling: "drop-trailing-slash"` - pages answer at `/photos/clean-sky`, and `/photos/clean-sky/`

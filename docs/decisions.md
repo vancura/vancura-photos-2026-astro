@@ -27,6 +27,10 @@ wrong.
   `-L 10000` capped highlights visibly on a Pro Display XDR compared with Lightroom's own export. (Owner signed off
   visually.)
 - JPEG and gain-map quality 90 (owner: "90 works well"). `PIPELINE_VERSION` = 2.
+- The re-render key (`inputHash`) covers the source files, `focus`, `PIPELINE_VERSION`, every tuning constant,
+  `sharp.versions` and a fingerprint of the encoder: the sha256 of the self-test's probe JPEG. A hash of the binary was
+  rejected because Homebrew's libjpeg-turbo is linked dynamically and can change without it. sharp is pinned exactly in
+  `package.json`. Cost if wrong: a needless re-render, about 15 s per photo; names are content hashes, so it is safe.
 - Dither PRNG is mulberry32 (deterministic output). Cost if wrong: none, outputs regenerate.
 - `--no-upload` writes its manifest to `.out/manifest.json` only and never touches the committed `manifest.json`, which
   must never point at files that are not in R2.

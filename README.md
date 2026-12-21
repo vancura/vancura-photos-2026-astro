@@ -83,8 +83,8 @@ Renovate (`renovate.json`) opens dependency pull requests on Monday mornings, fo
 
 Work goes straight to `main`; pull requests are not required, and `main` has no branch protection on purpose. A red run
 after a push blocks nothing - it only marks the commit and sends an email. Use a branch and a pull request when you want
-the tests green before a change lands: encoder settings (which also mean bumping `PIPELINE_VERSION`), the viewer's drag
-and navigation code, and dependency upgrades.
+the tests green before a change lands: the encoder or its settings, render code (which also means bumping
+`PIPELINE_VERSION`), the viewer's drag and navigation code, and dependency upgrades.
 
 Deploys are separate: `pnpm run deploy` runs locally and never looks at CI. Check that the latest run is green first
 (`gh run list --limit 1`, or the Actions tab on GitHub).

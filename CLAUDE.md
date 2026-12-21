@@ -50,8 +50,9 @@ exact content: run both after the last edit, fix what they find, then commit. Se
 - Styling is Tailwind utilities for page layout plus plain CSS for grid and viewer state, with no Preflight; plain CSS
   wins over a utility on the same property. See `docs/decisions.md`, "Styling".
 - URLs have no trailing slash anywhere (Astro, Workers `html_handling`, RSS, sitemap).
-- Changing the encoder or its settings means bumping `PIPELINE_VERSION` in `scripts/process/`, which re-renders every
-  photo on the next `process`.
+- Changing the render code in `scripts/process/` so that its output changes means bumping `PIPELINE_VERSION`, which
+  re-renders every photo on the next `process`. A changed setting, sharp version or encoder does that by itself
+  (`renderKey` in `manifest.ts`); add a new output-affecting constant to `renderKey`.
 - The owner's home router may serve stale DNS for this domain; verify live behaviour against Cloudflare (`--resolve`
   with an IP from `dig @aurora.ns.cloudflare.com`), see `DEPLOY.md`.
 - Docs are part of the change: a behaviour, command or workflow change updates `README.md`, `DEPLOY.md` or `docs/` in

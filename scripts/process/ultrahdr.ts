@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -69,9 +70,12 @@ const OFFSET_1_64 = 1 / 64;
 
 /**
  * Fails if the binary lacks the NEON wide-gamut colour fix (stock v2.0.2 returns red 245) or the 1/64 offsets patch
- * (stock writes OffsetSDR 1e-7). Call once per run.
+ * (stock writes OffsetSDR 1e-7). Returns a fingerprint of the encoder (sha256 of the probe JPEG) for the re-render
+ * key: unlike a hash of the binary it also covers Homebrew's libjpeg-turbo, which is linked dynamically.
+ * shortcut: a 64x64 flat patch misses an encoder change that shows only on larger or detailed images, bump
+ * PIPELINE_VERSION for one of those. Call once per run.
  */
-export async function assertUltrahdrHealthy(): Promise<void> {
+export async function assertUltrahdrHealthy(): Promise<string> {
   const size = 64;
   const sdr = new Uint8Array(size * size * 4);
   const hdr = Buffer.alloc(size * size * 4);
@@ -93,4 +97,5 @@ export async function assertUltrahdrHealthy(): Promise<void> {
       `ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`,
     );
   }
+  return createHash('sha256').update(jpg).digest('hex');
 }

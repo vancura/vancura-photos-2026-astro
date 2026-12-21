@@ -188,7 +188,7 @@ importers:
         specifier: ^18.4.2
         version: 18.4.2
       sharp:
-        specifier: ^0.35.6
+        specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
       thumbhash:
         specifier: ^0.1.1
