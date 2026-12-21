@@ -34,6 +34,15 @@
   max-width: 40rem;
   box-sizing: border-box;
 }
+.grid-button {
+  position: relative;
+}
+/* A 44 px touch target for the 24 px icon: right, down and into the gap above, never over the date or the title. */
+.grid-button::after {
+  position: absolute;
+  inset: -8px -20px -12px 0;
+  content: "";
+}
 [data-panel="title"] h1 {
   display: grid; /* both spans share one cell: the shadow layer sits behind the text */
   margin: 0;

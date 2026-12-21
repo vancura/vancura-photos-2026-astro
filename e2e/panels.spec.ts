@@ -185,3 +185,40 @@ test('the hint at load does not replace the failure message', async ({ page }) =
   await page.waitForTimeout(1000); // longer than the hint waits
   await expect(page.locator('[aria-live=polite]')).toHaveText('This photo could not be loaded.');
 });
+
+for (const width of [1280, 390]) {
+  test(`the grid icon has a 44 px hit area clear of the title and date at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, 'harbour-dusk');
+    const hit = await page.evaluate(() => {
+      const icon = document.querySelector('.grid-button svg')?.getBoundingClientRect();
+      const texts = [...document.querySelectorAll('[data-panel=title] h1, [data-panel=title] time')];
+      if (!icon || texts.length !== 2) return null;
+      const on = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('.grid-button') != null;
+      const x = icon.left + 12;
+      const y = icon.top + 12;
+      const run = (dx: number, dy: number) => {
+        let n = 0;
+        while (n < 100 && on(x + dx * n, y + dy * n)) n++;
+        return n;
+      };
+      const covered = texts.some((el) => {
+        const r = el.getBoundingClientRect();
+        // One pixel short of the right edge: the icon itself starts mid-pixel, right at the date's end.
+        for (let tx = r.left + 1; tx < r.right - 1; tx += 2)
+          for (let ty = r.top + 1; ty < r.bottom; ty += 2) if (on(tx, ty)) return true;
+        return false;
+      });
+      return {
+        icon: [icon.width, icon.height],
+        w: run(1, 0) + run(-1, 0) - 1,
+        h: run(0, 1) + run(0, -1) - 1,
+        covered,
+      };
+    });
+    expect(hit?.icon).toEqual([24, 24]);
+    expect(hit?.w).toBeGreaterThanOrEqual(43); // whole-pixel steps from the centre can miss one
+    expect(hit?.h).toBeGreaterThanOrEqual(43);
+    expect(hit?.covered).toBe(false);
+  });
+}

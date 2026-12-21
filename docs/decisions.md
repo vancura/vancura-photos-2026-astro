@@ -71,6 +71,8 @@ wrong.
 - A small inline script in `PhotoView.astro` hides the panels before the first paint when the stored choice is hidden;
   the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
   come back, since the I key is dead then; if its script never loads, they stay hidden.
+- The grid icon is 24 px with a 44 px hit area. It grows right, down and into the gap above, never left over the date,
+  so the title and date stay selectable.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
