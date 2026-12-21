@@ -36,7 +36,8 @@ pnpm run process --no-upload   # safe: renders into .out/, touches nothing remot
 versions deploy, anything touching `.env` or `.dev.vars` (any recursive `grep` included; plain `rg` skips it), and git
 commands that throw work away (`reset --hard`, `clean`, `checkout --` or `-f` or `.`, `switch -f`, `restore`, `rm -f`,
 `stash drop` or `clear`, `branch -D`, and pushes that force, delete or mirror). A plain `git commit` or `git push` does
-not prompt, so your yes in chat is the only gate for them. It is a seatbelt, not permission: still ask in chat first.
+not prompt, so the owner's yes in chat is the only gate for them. It is a seatbelt, not permission: still ask in chat
+first.
 
 Every Claude `git commit` and `gh pr create` is refused unless `/review` and `/ponytail:ponytail-review` both saw the
 exact content: run both after the last edit, fix what they find, then commit. See `.claude/rules/commit-review-gate.md`.

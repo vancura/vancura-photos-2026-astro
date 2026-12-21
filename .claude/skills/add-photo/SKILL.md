@@ -26,8 +26,8 @@ before each one, every time, naming what will happen.
    validate the manifest).
 6. **Commit (ask first).** `photos/<slug>/photo.yaml` and `manifest.json` only, with the owner's yes; propose the
    message `feat(photos): add <slug>` (or `update`). The commit review gate applies: run `/review --base HEAD` and
-   `/ponytail:ponytail-review` first. The deploy builds and prunes against the committed manifest, so this comes before
-   it; a deploy from an uncommitted manifest leaves the live site and `main` apart.
+   `/ponytail:ponytail-review` first. The deploy uses the working-tree `manifest.json`, committed or not, so committing
+   first is what keeps the live site and `main` in step.
 7. **Deploy (ask first, separately from the commit).** `pnpm run deploy`. After the Worker is live it prunes R2 objects
    the manifest no longer references and prints them; read that list and report it.
 8. **Verify live** with the `DEPLOY.md` check loop (pinned to a Cloudflare IP), open the new photo page, and ask the

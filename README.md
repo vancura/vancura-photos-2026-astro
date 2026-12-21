@@ -17,8 +17,8 @@ R2 bucket served from `img.vancura.photos`.
    `focus`. Set `draft: true` to keep a photo off the site.
 5. Run `pnpm run process` (needs the `.env` variables below). It renders, uploads to R2 and updates the committed
    `manifest.json`. It never deletes anything from R2. Commit `photos/<slug>/photo.yaml` and `manifest.json` first, then
-   run `pnpm run deploy` (it builds and prunes against the committed manifest). The source images (`.png`, `.tif`,
-   `.jpg`) are gitignored and never uploaded.
+   run `pnpm run deploy` (it uses the working-tree `manifest.json`, committed or not). The source images (`.png`,
+   `.tif`, `.jpg`) are gitignored and never uploaded.
 
 ## Tools needed once per machine
 
