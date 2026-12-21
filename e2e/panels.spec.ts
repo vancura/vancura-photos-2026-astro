@@ -222,3 +222,19 @@ for (const width of [1280, 390]) {
     expect(hit?.covered).toBe(false);
   });
 }
+
+test('selecting text in a panel keeps the panels, a plain click after it hides them', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  const blurb = page.locator('[data-panel=blurb]');
+  const box = await blurb.boundingBox();
+  if (!box) throw new Error('no blurb');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 20, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(blurb).toBeVisible();
+  expect(await page.evaluate(() => getSelection()?.toString().length ?? 0)).toBeGreaterThan(3);
+  await page.mouse.click(box.x + 60, y); // on the selected text
+  await expect(blurb).toBeHidden();
+});

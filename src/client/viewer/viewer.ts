@@ -17,6 +17,7 @@ export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void
 export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageElement | null; index: number | null };
 
 const SLIDE_MS = 300;
+const SELECT_MIN_PX = 2; // less is a shaky click, or a click event rounded to whole pixels
 
 const FAILED_TEXT = 'This photo could not be loaded.';
 const HIDDEN_TEXT = 'Info hidden. Press I to show.';
@@ -80,6 +81,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   let fitting = false;
   let drag: { id: number; x: number; y: number; t: number; type: 'mouse' | 'touch' | 'pen'; offset: number } | null =
     null;
+  let pressed = { x: 0, y: 0 }; // where the last press began, on the panels too
 
   const rectFor = (index: number, m: 'fill' | 'fit'): Rect => {
     const p = photo(index);
@@ -219,7 +221,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     if (link && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
       e.preventDefault();
       toGrid();
-    } else if (!link && !t.closest('a, button') && t.closest('[data-panel]')) showPanels(false);
+    } else if (!link && !t.closest('a, button') && t.closest('[data-panel]')) {
+      // A drag that selected text also ends in a click. A plain click on selected text did not move, so it still hides.
+      const moved = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) >= SELECT_MIN_PX;
+      if (!moved || getSelection()?.type !== 'Range') showPanels(false);
+    }
   }
 
   // Esc and swipe down. The router goes back when the photo was opened from the grid, else pushes /photos.
@@ -264,6 +270,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   }
 
   function onPointerDown(e: PointerEvent): void {
+    pressed = { x: e.clientX, y: e.clientY };
     if (!e.isPrimary || e.button !== 0) return;
     if (e.target instanceof Element && e.target.closest(NOT_VIEWER)) return;
     stop();
