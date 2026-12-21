@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { prune } from '../../scripts/process/prune';
+import { assertRealSite, prune } from '../../scripts/process/prune';
 import type { ListableStore } from '../../scripts/process/upload';
 
 const made: string[] = [];
@@ -72,4 +72,10 @@ test('refuses a missing manifest', async () => {
   const s = store(['a-480-1.jpg']);
   await expect(prune(s, join(tmpdir(), 'no-such-dir', 'manifest.json'))).rejects.toThrow(/cannot read manifest/);
   expect(s.removed).toEqual([]);
+});
+
+test('assertRealSite refuses when a test-content variable is set', () => {
+  expect(() => assertRealSite({})).not.toThrow();
+  expect(() => assertRealSite({ SITE_CONTENT_DIR: 'tests/fixtures/e2e' })).toThrow(/SITE_CONTENT_DIR/);
+  expect(() => assertRealSite({ SITE_OUT_DIR: '.out/x' })).toThrow(/SITE_OUT_DIR/);
 });

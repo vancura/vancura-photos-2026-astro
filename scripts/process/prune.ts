@@ -26,7 +26,24 @@ export async function prune(store: ListableStore, manifestPath: string): Promise
   return stale;
 }
 
+/** The deploy must see the real repo: these variables point the build or the manifest at test content. */
+export function assertRealSite(env: NodeJS.ProcessEnv): void {
+  const set = ['SITE_CONTENT_DIR', 'SITE_OUT_DIR'].filter((k) => env[k] !== undefined);
+  if (set.length)
+    throw new ContentError(
+      `${set.join(' and ')} set in the shell, refusing to deploy or prune test content. Unset it.`,
+    );
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // `--check-env` is the first deploy step: stop before astro build, not after wrangler deploy.
+  try {
+    assertRealSite(process.env);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  }
+  if (process.argv.includes('--check-env')) process.exit(0);
   prune(r2Store(process.env), sitePaths().manifestPath).catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

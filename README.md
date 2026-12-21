@@ -92,7 +92,7 @@ Deploys are separate: `pnpm run deploy` runs locally and never looks at CI. Chec
 ## Deploy
 
 ```
-pnpm run deploy     # astro build && wrangler deploy && prune old images from R2
+pnpm run deploy     # refuses if SITE_CONTENT_DIR or SITE_OUT_DIR is set; astro build && wrangler deploy && prune old images from R2
 ```
 
 The first deploy needs `wrangler login` once (and the `.env` R2 variables, for the last step). It publishes `dist/` as

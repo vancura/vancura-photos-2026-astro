@@ -31,7 +31,7 @@
     "preflight": "pnpm run lint && pnpm run spell && pnpm run knip && pnpm run check && pnpm run test && pnpm run test:hooks",
     "favicons": "tsx scripts/favicons.ts",
     "process": "tsx --env-file-if-exists=.env scripts/process/index.ts",
-    "deploy": "astro build && wrangler deploy && tsx --env-file-if-exists=.env scripts/process/prune.ts",
+    "deploy": "tsx scripts/process/prune.ts --check-env && astro build && wrangler deploy && tsx --env-file-if-exists=.env scripts/process/prune.ts",
     "prepare": "husky"
   },
   "dependencies": {

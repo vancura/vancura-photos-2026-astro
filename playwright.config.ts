@@ -7,7 +7,7 @@ export default defineConfig({
     {
       command: 'pnpm run build && pnpm exec astro preview --port 4399 --ignore-lock',
       url: 'http://localhost:4399',
-      env: { SITE_CONTENT_DIR: 'tests/fixtures/e2e' },
+      env: { SITE_CONTENT_DIR: 'tests/fixtures/e2e', SITE_OUT_DIR: '.out/dist-e2e' },
       reuseExistingServer: false,
       stdout: 'pipe',
       stderr: 'pipe',

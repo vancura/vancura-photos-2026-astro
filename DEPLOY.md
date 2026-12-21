@@ -57,8 +57,10 @@ Zone settings:
 
 ## How a deploy works
 
-`pnpm run deploy` runs three steps, each only if the one before succeeded:
+`pnpm run deploy` runs four steps, each only if the one before succeeded:
 
+0. `prune.ts --check-env` - refuses to go on when `SITE_CONTENT_DIR` or `SITE_OUT_DIR` is set in the shell (they point
+   the build and the prune at test content). Unset them. The prune script makes the same check.
 1. `astro build` - the static site into `dist/`, with image URLs taken from the committed `manifest.json`.
 2. `wrangler deploy` - uploads `dist/` to the Worker. Hashed assets that did not change are skipped.
 3. `scripts/process/prune.ts` - lists the bucket and deletes every object the manifest does not reference, printing each
