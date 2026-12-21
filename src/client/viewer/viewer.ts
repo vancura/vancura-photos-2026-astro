@@ -208,6 +208,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   }
 
   function showPanels(visible: boolean): void {
+    // Focus on a blurb link would be lost with it. The grid link needs no help: it stays focusable (panels.css).
+    if (!visible && root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
+      root.tabIndex = -1;
+      root.focus({ preventScroll: true });
+    }
     setPanelsVisible(root, visible);
     writePanelsVisible(storage, visible);
     live.textContent = visible ? '' : HIDDEN_TEXT;

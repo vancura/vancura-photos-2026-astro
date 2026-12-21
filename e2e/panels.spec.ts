@@ -238,3 +238,20 @@ test('selecting text in a panel keeps the panels, a plain click after it hides t
   await page.mouse.click(box.x + 60, y); // on the selected text
   await expect(blurb).toBeHidden();
 });
+
+test('hiding the panels moves focus off a blurb link, and leaves it on the grid link', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.locator('[data-panel=blurb]').evaluate((el) => {
+    el.innerHTML = '<a href="/contact">Contact</a>';
+    el.querySelector('a')?.focus();
+  });
+  await page.keyboard.press('i');
+  await expect(page.locator('[data-panel=blurb]')).toBeHidden();
+  await expect(page.locator('main[data-view=photo]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const grid = page.getByRole('link', { name: 'All photos' });
+  await expect(grid).toBeFocused();
+  await page.keyboard.press('i');
+  await page.keyboard.press('i');
+  await expect(grid).toBeFocused();
+});
