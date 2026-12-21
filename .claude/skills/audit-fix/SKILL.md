@@ -27,8 +27,8 @@ ticket to the next. Ported from blit386's `/audit-fix`, cut down for a one-perso
 - **Model and effort** come from the ticket's `Model/effort/plan-mode:` line ("medium-high" means `high`). Implementers
   run on `model: "opus"` unless the ticket names another.
 - **Reviews before every commit**: `/review --base HEAD` and `/ponytail:ponytail-review`, docs and one-liners included,
-  fixed and re-run until no stop item is left (`.claude/rules/commit-review-gate.md`). Only a commit of `manifest.json`
-  alone is exempt.
+  fixed and re-run until no stop item is left (`.claude/rules/commit-review-gate.md`). A commit of `manifest.json` alone
+  is exempt only while no other file is changed or untracked.
 - **Memory**: only the manager writes project memory. Implementers list "memory candidates" in their report.
 - **Stop and tell the owner** only when something is off: an owner decision, a rule that would have to break, a
   checkpoint (Step 3).

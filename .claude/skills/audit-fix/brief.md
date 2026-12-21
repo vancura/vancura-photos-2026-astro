@@ -21,21 +21,12 @@ Linear edits beyond In Progress. A ticket that needs one of those ends with it l
 
 ## 2. Every commit: review first (owner requirement, no exceptions)
 
-Small commits: one logical change each. Before EACH `git commit`:
-
-1. Call the Skill tool with skill `review` and args `--base HEAD` on the uncommitted change.
-2. Call the Skill tool with skill `ponytail:ponytail-review` on the same change.
-3. Fix every `review` Critical Issue and Warning and every ponytail "Must fix" and "Should fix", then run BOTH again;
-   repeat until neither reports one. Suggestions apply only to lines you add - existing tests and untouched code are
-   read-only. List what you left, with the reason.
-4. Re-run the narrow checks the fix needs (the touched tests, `pnpm run check`, `pnpm run lint`), then commit.
-
-Call both skills afresh every time; a checklist remembered from an earlier call does not count. The commit review gate
-(`.claude/rules/commit-review-gate.md`) refuses a commit whose content both reviews did not see. Never work around it
-(no `bash -c "git commit"`, no `--no-verify`); if it blocks you, re-run the reviews. Log each round in
+Small commits: one logical change each. Before EACH `git commit`, call the Skill tool with skill `review` (args
+`--base HEAD`) and then with skill `ponytail:ponytail-review`, afresh every time. Fix and re-run until neither reports a
+stop item, list the suggestions you left, and never work around the gate: `.claude/rules/commit-review-gate.md` has the
+stop items, the loop and what a commit of `manifest.json` alone needs. Suggestions apply only to lines you add. Re-run
+the narrow checks the fix needs (touched tests, `pnpm run check`, `pnpm run lint`) before committing. Log each round in
 `<SCRATCHPAD>/VV-xxx-reviews.md` (commit subject, findings per review, fixed or left).
-
-The only exception: a commit of `manifest.json` alone needs no review round.
 
 ## 3. Commit mechanics
 
@@ -52,19 +43,17 @@ The only exception: a commit of `manifest.json` alone needs no review round.
 
 Never run `git stash`, `git reset`, `git restore`, `git checkout -- <file>`, `git clean`, `git rebase`,
 `git commit --amend`, `git branch -D`, or any push. `remote-guard.sh` prompts only for the ones that destroy work
-(`reset --hard`, `restore`, `checkout --`, `clean`, `branch -D`, force push); nothing stops the rest. A gitignored
+(`reset --hard`, `clean`, `checkout --`, `-f` or `.`, `switch -f`, `restore`, `stash drop` or `clear`, `branch -D`,
+force, delete or mirror pushes); a plain `git stash`, `git rebase` or `git commit --amend` is not stopped. A gitignored
 source photo or an uncommitted `manifest.json` they destroy exists nowhere else. To see the pre-edit state use
 `git show HEAD:<path>` or `git diff`. If you think you need one, stop and report.
 
 ## 5. House rules that bite
 
-- No emoji. Plain hyphen-minus for breaks and ranges, never en or em dashes.
 - `pnpm run <script>`, not bare `pnpm <script>`. Run lint as `RTK_DISABLED=1 pnpm run lint` (RTK mis-parses its output).
-- Docs are part of the change: a behaviour, command or workflow change updates `README.md`, `DEPLOY.md`, `docs/` or the
-  matching skill in the same commit.
-- An encoder or encoder-setting change bumps `PIPELINE_VERSION`; verify with `pnpm run process --no-upload` (renders
-  into `.out/`, touches nothing remote).
-- No CSS `filter` on gain-map images. No trailing slashes in URLs. Pinch-zoom stays off.
+- Only a render-code change that alters the output bumps `PIPELINE_VERSION` (constants, sharp and the encoder are in the
+  re-render key); verify with `pnpm run process --no-upload` (renders into `.out/`, touches nothing remote).
+- The rest of CLAUDE.md's "Rules that are easy to break here" applies, docs sync included.
 - Out-of-scope bugs you notice: do not fix them; list them in your report.
 
 ## 6. Before reporting

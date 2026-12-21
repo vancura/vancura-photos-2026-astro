@@ -7,8 +7,8 @@ Read before changing things:
 
 - `README.md` - add a photo, process, test, deploy.
 - `DEPLOY.md` - Cloudflare, DNS, the deploy and prune steps, checks, rollback, troubleshooting.
-- `docs/design.md` - the spec (the authority). `docs/decisions.md` - what was decided and why. Open items live in
-  Linear, project `vancura.photos` (P-VV-22), team Personal (VV-569 onwards).
+- `docs/design.md` - the spec (the authority). `docs/decisions.md` - what was decided and why, including where the build
+  overruled the spec. Open items live in Linear, project `vancura.photos` (P-VV-22), team Personal (VV-569 onwards).
 - `docs/spikes/pipeline.md` and `docs/spikes/browser.md` - the HDR encoding recipe and the owner's display decisions.
 
 ## Commands
@@ -31,10 +31,12 @@ pnpm run process --no-upload   # safe: renders into .out/, touches nothing remot
 - DNS, Cloudflare dashboard settings, Search Console.
 - `git commit`, `git push`. Work is on `main`, pushed to github.com/vancura/vancura-photos-2026-astro.
 
-`.claude/hooks/remote-guard.sh` (wired in `.claude/settings.json`) forces a permission prompt for the remote commands
-above, for anything touching `.env` or `.dev.vars` (any recursive `grep` included; plain `rg` skips it), and for git
-commands that throw work away (`reset --hard`, `clean`, `checkout --`, `restore`, `rm -f`, force push, `branch -D`,
-`stash drop`). It is a seatbelt, not permission: still ask in chat first.
+`.claude/hooks/remote-guard.sh` (wired in `.claude/settings.json`) forces a permission prompt for `pnpm run deploy`,
+`pnpm run process` without `--no-upload`, `wrangler` deploy (without `--dry-run`), rollback, delete, r2, secret and
+versions deploy, anything touching `.env` or `.dev.vars` (any recursive `grep` included; plain `rg` skips it), and git
+commands that throw work away (`reset --hard`, `clean`, `checkout --` or `-f` or `.`, `switch -f`, `restore`, `rm -f`,
+`stash drop` or `clear`, `branch -D`, and pushes that force, delete or mirror). A plain `git commit` or `git push` does
+not prompt, so your yes in chat is the only gate for them. It is a seatbelt, not permission: still ask in chat first.
 
 Every Claude `git commit` and `gh pr create` is refused unless `/review` and `/ponytail:ponytail-review` both saw the
 exact content: run both after the last edit, fix what they find, then commit. See `.claude/rules/commit-review-gate.md`.

@@ -44,7 +44,7 @@ edits it alongside code that suggests a hand edit. List which files changed and 
 ### 2. Run the automated checks
 
 - `pnpm run preflight` (lint, spell, knip, check, unit tests, the hook tests). Read the output; a failure is a Critical
-  Issue unless it is the known placeholder text in an uncommitted photo (VV-570).
+  Issue unless it is the known placeholder text in an uncommitted photo.
 - `pnpm run test:e2e` when the change touches `src/`, `public/`, `e2e/`, `astro.config.mjs` or `playwright.config.ts`.
 - Render code changes under `scripts/process/` that alter the output: check `PIPELINE_VERSION` was bumped, and that a
   new output-affecting constant is in `renderKey` (CLAUDE.md).

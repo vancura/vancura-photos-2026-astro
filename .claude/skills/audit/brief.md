@@ -36,10 +36,11 @@ Read the rulebook before the unit. The audit is against these rules, not general
 
 For code units, hunt in this order: correctness bugs (wrong results, races, leaks, listeners or observers never removed,
 state not reset between photos or navigations, off-by-one at boundaries, platform API misuse, layout shift), breaks of
-the repo rules (CSS `filter` on gain-map images, encoder changes without a `PIPELINE_VERSION` bump, trailing slashes,
-`manifest.json` written anywhere but `scripts/process/`, `any`, `!` assertions, non-type-only type imports, emoji, en or
-em dashes), error handling that swallows failures, input validation gaps at trust boundaries (photo YAML, EXIF, ICC,
-environment, HTTP, URL parameters), and accessibility (alt text, focus, keyboard paths, live announcements).
+the repo rules (CSS `filter` on gain-map images, render-code changes that alter the output without a `PIPELINE_VERSION`
+bump, trailing slashes, `manifest.json` written anywhere but `scripts/process/`, `any`, `!` assertions, non-type-only
+type imports, emoji, en or em dashes), error handling that swallows failures, input validation gaps at trust boundaries
+(photo YAML, EXIF, ICC, environment, HTTP, URL parameters), and accessibility (alt text, focus, keyboard paths, live
+announcements).
 
 For prose units, hunt in this order: claims that do not match the code (every command, script name, path, option,
 default and behaviour the page names must exist - verify with `rg` and the file tree), steps that would fail when
