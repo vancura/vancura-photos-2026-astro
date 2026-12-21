@@ -119,9 +119,10 @@ Prefer fixing forward: `git revert` the bad commit, then `pnpm run process` and 
 `manifest.json`, R2 and the Worker in step.
 
 `pnpm exec wrangler rollback` returns the Worker to the previous version instantly, but the prune step of the newer
-deploy may already have deleted images the older version references, and `pnpm run process` does not re-upload them on
-its own: it skips every photo whose inputs match its manifest entry. To restore them, delete those photos' entries from
-`manifest.json`, run `pnpm run process` (it re-renders and uploads them) and `pnpm run deploy`.
+deploy may already have deleted images the older version references. `pnpm run process` renders and uploads again an
+unchanged photo whose files are missing from R2, but it checks only the entries of the checked-out `manifest.json`, not
+the ones the older Worker was built from. To restore them, delete those photos' entries from `manifest.json`, run
+`pnpm run process` (it re-renders and uploads them) and `pnpm run deploy`.
 
 ## Troubleshooting
 

@@ -34,6 +34,8 @@ wrong.
   because the first run writes the sidecar with an empty `alt`.
 - `process` never deletes from R2. Deleting happens in the prune step after a successful `wrangler deploy`, so the live
   site never points at deleted images. Cost if wrong: orphans linger if someone deploys with plain `wrangler deploy`.
+- A real `process` run lists the bucket once and renders and uploads again any unchanged photo whose files are missing
+  (a reverted or restored `manifest.json` after a prune). `--no-upload` does not list, so it cannot spot them.
 - R2 checksum options (`WHEN_REQUIRED`) left out, per Cloudflare's aws-sdk-js-v3 page; the first real upload worked
   without them.
 

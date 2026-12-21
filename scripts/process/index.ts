@@ -11,18 +11,18 @@ import {
   type ManifestEntry,
   type PhotoMeta,
 } from '../../src/content/schema';
-import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, inputHash, toEntry } from './manifest';
+import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, entryNames, inputHash, toEntry } from './manifest';
 import { renderPhoto } from './render';
 import { scanPhotos, type PhotoSource } from './scan';
 import { ensureSidecar } from './sidecar';
 import { assertUltrahdrHealthy } from './ultrahdr';
-import { r2Store, type ObjectStore } from './upload';
+import { r2Store, type ListableStore } from './upload';
 
 export type RunOptions = {
   photosDir: string;
   manifestPath: string;
   outDir: string;
-  store: ObjectStore | null;
+  store: ListableStore | null;
   render?: typeof renderPhoto;
 };
 
@@ -74,12 +74,21 @@ export async function run(opts: RunOptions): Promise<void> {
 
   const kept: ManifestEntry[] = [];
   const todo: { source: PhotoSource; meta: PhotoMeta; hash: string }[] = [];
+  let inBucket: Set<string> | null = null; // listed once, only when an unchanged photo needs the check
   for (const { source, meta } of work) {
     if (meta.draft) continue;
     const hash = await inputHash(source, meta);
     const old = prevBySlug.get(source.slug);
-    if (old?.inputHash === hash) kept.push(old);
-    else todo.push({ source, meta, hash });
+    if (old?.inputHash === hash) {
+      // a restored or reverted manifest can name files prune already deleted: render those again
+      if (opts.store) inBucket ??= new Set(await opts.store.list());
+      if (!inBucket || entryNames(old).every((n) => inBucket?.has(n))) {
+        kept.push(old);
+        continue;
+      }
+      console.log(`${source.slug}: files missing from R2, rendering again`);
+    }
+    todo.push({ source, meta, hash });
   }
 
   const fresh: ManifestEntry[] = [];

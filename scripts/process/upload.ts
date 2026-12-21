@@ -5,7 +5,7 @@ export type ObjectStore = {
   remove(names: string[]): Promise<void>;
 };
 
-/** What prune.ts needs on top of ObjectStore. */
+/** What prune.ts and index.ts need on top of ObjectStore. */
 export type ListableStore = ObjectStore & { list(): Promise<string[]> };
 
 const VARS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const;

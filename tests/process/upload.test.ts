@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Manifest } from '../../src/content/schema';
 import { run } from '../../scripts/process/index';
 import type { renderPhoto } from '../../scripts/process/render';
-import type { ObjectStore } from '../../scripts/process/upload';
+import type { ListableStore } from '../../scripts/process/upload';
 
 vi.mock('../../scripts/process/ultrahdr', () => ({ assertUltrahdrHealthy: async () => {} }));
 
@@ -42,12 +42,18 @@ const fakeRender =
     return { files, width: 480, height: 320, thumbhash: 'th' };
   };
 
-function fakeStore(log: string[], manifestPath?: string): ObjectStore & { removed: string[] } {
+function fakeStore(log: string[], manifestPath?: string): ListableStore & { removed: string[]; bucket: Set<string> } {
   const removed: string[] = [];
+  const bucket = new Set<string>();
   return {
     removed,
+    bucket,
     async put(name) {
       log.push(`put ${name}`);
+      bucket.add(name);
+    },
+    async list() {
+      return [...bucket];
     },
     async remove(names) {
       log.push(
@@ -181,4 +187,32 @@ test('--no-upload and drafts accept empty alt', async () => {
   await run({ ...o, store: null, render: fakeRender([]) });
   await writeFile(join(o.photosDir, 'a', 'photo.yaml'), 'title: a\ndate: 2024-03-02\nalt: ""\ndraft: true\n');
   await run({ ...o, store: fakeStore([]), render: fakeRender([]) });
+});
+
+test('an unchanged photo whose files are missing from the store is rendered and uploaded again', async () => {
+  const o = await setup(['a', 'b']);
+  const log: string[] = [];
+  const calls: string[] = [];
+  const store = fakeStore(log);
+  await run({ ...o, store, render: fakeRender(calls) });
+  store.bucket.delete('a-og-bbbbbbbb.jpg');
+  log.length = 0;
+  await run({ ...o, store, render: fakeRender(calls) });
+  expect(calls).toEqual(['a', 'b', 'a']);
+  expect(log).toEqual(['put a-480-aaaaaaaa.jpg', 'put a-og-bbbbbbbb.jpg']);
+  const manifest = JSON.parse(await readFile(o.manifestPath, 'utf8')) as Manifest;
+  expect(manifest.photos.map((p) => p.slug)).toEqual(['a', 'b']);
+});
+
+test('a failing bucket listing stops the run before any upload', async () => {
+  const o = await setup(['a']);
+  const log: string[] = [];
+  const store = fakeStore(log);
+  await run({ ...o, store, render: fakeRender([]) });
+  log.length = 0;
+  store.list = async () => {
+    throw new Error('R2 list failed');
+  };
+  await expect(run({ ...o, store, render: fakeRender([]) })).rejects.toThrow(/R2 list failed/);
+  expect(log).toEqual([]);
 });
