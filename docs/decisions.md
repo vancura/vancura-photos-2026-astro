@@ -80,8 +80,9 @@ wrong.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
 - A drag past the first or last photo moves a third as far as the pointer (rubber-band). A key press during a drag
   cancels it: the track goes back to rest and the rest of that pointer gesture does nothing.
-- Client navigation updates the canonical link and title; the meta description is not updated today (the client data has
-  no description text). VV-577 tracks changing that; whoever closes it updates this line.
+- Client navigation updates the canonical link, the title and `<meta name="description">` (`ClientPhoto.description`,
+  filled by the same `describe` the static page uses; the grid and the entry page's own text are put back by
+  `src/client/app.ts`). The `og:` and `twitter:` tags stay as the entry page rendered them.
 
 ## Styling (2026-12-20)
 

@@ -1,5 +1,6 @@
 import { setCanonical } from './canonical';
 import { loadPhotos } from './data';
+import { getDescription, setDescription } from './description';
 import { mountGrid } from './grid/grid';
 import type { GridHandle } from './grid/grid';
 import { historyStep, initialState, isHistoryState, urlFor, viewFromPath } from './router';
@@ -68,6 +69,7 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
     const root = viewRoot('grid');
     showView('grid');
     document.title = 'Photos - vancura.photos';
+    setDescription('All photos on vancura.photos.'); // as /photos renders it
     // The static grid on /photos is adopted at once (no /photos.json, before the first paint if the script is in
     // time); a grid made on a photo page is built from /photos.json.
     grid ??= root.querySelector('a[data-slug]')
@@ -92,8 +94,8 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
 };
 
 let current: HistoryState | null = null;
-// The page's own title (home has its own, unlike its newest photo) comes back whenever the URL returns to the entry URL.
-const entry = { path: location.pathname, title: document.title };
+// The page's own title and description (home has its own, unlike its newest photo) come back whenever the URL returns to the entry URL.
+const entry = { path: location.pathname, title: document.title, description: getDescription() };
 
 // Grid <-> photo morphs the tile image into the viewer's photo (view-transition-name: photo on both sides).
 function show(state: HistoryState, animate: boolean): Promise<void> {
@@ -103,7 +105,10 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
   if (from) setCanonical(location.pathname); // the entry page keeps its own canonical (home is "/")
   const update = async (): Promise<void> => {
     await (to.kind === 'photo' ? mount.photo(to, from) : mount.grid(to, from));
-    if (location.pathname === entry.path) document.title = entry.title;
+    if (location.pathname === entry.path) {
+      document.title = entry.title;
+      setDescription(entry.description);
+    }
   };
   const slug = to.kind === 'photo' ? to.slug : from?.kind === 'photo' ? from.slug : null;
   if (!animate || !slug || from?.kind === to.kind || !('startViewTransition' in document) || reducedMotion.matches) {

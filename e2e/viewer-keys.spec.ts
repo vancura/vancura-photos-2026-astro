@@ -151,6 +151,39 @@ test('the home page keeps "/" as canonical until the viewer navigates', async ({
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://vancura.photos/photos/ridge-pano');
 });
 
+test('the meta description follows client-side navigation like the static page', async ({ page }) => {
+  const description = page.locator('meta[name=description]');
+  const staticText = async (path: string) =>
+    /<meta name="description" content="([^"]*)"/.exec(await (await page.request.get(path)).text())?.[1] ?? '';
+  const ridge = await staticText('/photos/ridge-pano');
+  const grid = await staticText('/photos');
+  const harbour = await staticText('/photos/harbour-dusk');
+  expect(new Set([ridge, grid, harbour]).size).toBe(3);
+  await open(page, 'harbour-dusk');
+  await expect(description).toHaveAttribute('content', harbour);
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await expect(description).toHaveAttribute('content', ridge);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/photos$/);
+  await expect(description).toHaveAttribute('content', grid);
+  await page.goBack();
+  await expect(description).toHaveAttribute('content', ridge);
+});
+
+test('the home page description comes back when the URL returns to it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[aria-live=polite]')).toBeAttached();
+  const description = page.locator('meta[name=description]');
+  const home = await description.getAttribute('content');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/photos$/);
+  await expect(description).not.toHaveAttribute('content', home ?? '');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(description).toHaveAttribute('content', home ?? '');
+});
+
 test('an entry image that fails to load shows a message and arrows still navigate', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

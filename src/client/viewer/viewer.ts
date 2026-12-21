@@ -2,6 +2,7 @@ import { thumbHashToDataURL } from 'thumbhash';
 import type { ClientPhoto } from '../../lib/client-photo';
 import { navigate } from '../app';
 import { loadPhotos } from '../data';
+import { setDescription } from '../description';
 import { FIT_TOGGLE_MS, setRect, toggleFit } from './fit-toggle';
 import { classifyGesture, zoneAt } from './gestures';
 import type { Intent } from './gestures';
@@ -204,6 +205,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     const p = photo(index);
     renderPanels(root, p);
     document.title = `${p.title} - vancura.photos`;
+    setDescription(p.description);
     return p;
   }
 
