@@ -1,7 +1,7 @@
 ---
 import type { Photo } from '../content/load';
 import { blurbToHtml, cameraLines, formatDate } from '../lib/text';
-import { coverSizes, placeholderUrl, srcset } from '../lib/site';
+import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
 
 interface Props {
   photo: Photo;
@@ -9,8 +9,7 @@ interface Props {
 const { photo } = Astro.props;
 const camera = cameraLines(photo);
 const [fx, fy] = photo.focus;
-const sorted = [...photo.sources].sort((a, b) => a.w - b.w);
-const fallback = sorted.at(-1)?.url;
+const fallback = pickSource(photo.sources, Infinity)?.url;
 const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbhash)});` : '';
 ---
 

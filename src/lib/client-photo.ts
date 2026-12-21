@@ -1,20 +1,10 @@
 import type { Photo } from '../content/load';
 import { blurbToHtml, cameraLines } from './text';
 
-export type ClientPhoto = {
-  slug: string;
-  title: string;
-  date: string;
-  alt: string;
-  blurbHtml?: string;
-  camera: string[];
-  width: number;
-  height: number;
-  hdr: boolean;
-  focus: [number, number];
-  thumbhash: string;
-  sources: { w: number; url: string }[];
-};
+export type ClientPhoto = Pick<
+  Photo,
+  'slug' | 'title' | 'date' | 'alt' | 'width' | 'height' | 'hdr' | 'focus' | 'thumbhash' | 'sources'
+> & { blurbHtml?: string; camera: string[] };
 
 export function toClientPhoto(p: Photo): ClientPhoto {
   return {
