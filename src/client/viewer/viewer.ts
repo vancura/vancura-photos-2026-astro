@@ -276,8 +276,19 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
     if (e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
-    drag.offset = Math.abs(dx) > Math.abs(e.clientY - drag.y) ? dx : 0; // the photo follows horizontal drags only
+    const { prev, next } = neighbours(current, photos.length);
+    const atEnd = (dx > 0 && prev === null) || (dx < 0 && next === null);
+    // the photo follows horizontal drags only, and resists (a third of the way) past the first and last photo
+    drag.offset = Math.abs(dx) > Math.abs(e.clientY - drag.y) ? (atEnd ? dx / 3 : dx) : 0;
     track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
+  }
+
+  // A key acted mid-drag: the drag is over, so the later moves and the release do nothing. Returns where it left the track.
+  function cancelDrag(): number {
+    const offset = drag?.offset ?? 0;
+    drag = null;
+    track.style.transform = '';
+    return offset;
   }
 
   function onPointerEnd(e: PointerEvent): void {
@@ -300,6 +311,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     if (editable(target)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
+      cancelDrag();
       toGrid();
       return;
     }
@@ -310,6 +322,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     if (e.key === ' ' || e.key === 'f' || e.key === 'F') {
       if (target?.closest('a, button')) return; // Space activates them
       e.preventDefault();
+      const offset = cancelDrag();
+      if (offset !== 0) slideHome(`${offset}px`);
       if (!e.repeat) toggleMode();
       return;
     }
@@ -318,7 +332,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     const { prev, next } = neighbours(current, photos.length);
     const to = e.key === 'ArrowRight' ? next : prev;
     if (to === null) return;
-    goTo(to, navMode({ animating: anim !== null, repeat: e.repeat, reducedMotion: reducedMotion.matches }));
+    const how = navMode({ animating: anim !== null, repeat: e.repeat, reducedMotion: reducedMotion.matches });
+    goTo(to, how, cancelDrag());
   }
 
   // shortcut: re-lays out but does not re-pick the source size; fine until a viewport grows past the loaded width.

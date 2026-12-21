@@ -71,6 +71,8 @@ wrong.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
+- A drag past the first or last photo moves a third as far as the pointer (rubber-band). A key press during a drag
+  cancels it: the track goes back to rest and the rest of that pointer gesture does nothing.
 - Client navigation updates the canonical link and title; the meta description is not updated today (the client data has
   no description text). VV-577 tracks changing that; whoever closes it updates this line.
 

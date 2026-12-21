@@ -163,3 +163,54 @@ test.describe('touch', () => {
     await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
   });
 });
+
+const slotX = (page: Page) =>
+  page.locator('.viewer-slot:not([inert])').evaluate((el) => Math.round(el.getBoundingClientRect().x));
+const trackTransform = (page: Page) =>
+  page.locator('.viewer-track').evaluate((el) => (el as HTMLElement).style.transform);
+
+test('a key press during a drag cancels the drag and the photo rests', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.mouse.move(W * 0.7, H / 2);
+  await page.mouse.down();
+  await page.mouse.move(W * 0.6, H / 2, { steps: 3 });
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  await settled(page);
+  expect(await trackTransform(page)).toBe('');
+  expect(await slotX(page)).toBe(0);
+  // The rest of the gesture neither moves the track nor navigates again.
+  await page.mouse.move(W * 0.2, H / 2, { steps: 3 });
+  expect(await trackTransform(page)).toBe('');
+  await page.mouse.up();
+  await settled(page);
+  await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+  expect(await slotX(page)).toBe(0);
+});
+
+test('toggling fit during a drag cancels the drag and the release is not a tap', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.mouse.move(W * 0.7, H / 2);
+  await page.mouse.down();
+  await page.mouse.move(W * 0.6, H / 2, { steps: 3 });
+  await page.keyboard.press('f');
+  expect(await trackTransform(page)).toBe('');
+  expect(await mode(page)).toBe('fit');
+  await page.mouse.up();
+  await settled(page);
+  expect(await mode(page)).toBe('fit');
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+test('dragging past the first photo resists', async ({ page }) => {
+  await open(page, 'harbour-dusk');
+  await page.mouse.move(W * 0.3, H / 2);
+  await page.mouse.down();
+  await page.mouse.move(W * 0.3 + 300, H / 2, { steps: 5 });
+  const x = await slotX(page);
+  expect(x).toBeGreaterThan(0);
+  expect(x).toBeLessThan(150);
+  await page.mouse.up();
+  await settled(page);
+  expect(await slotX(page)).toBe(0);
+});
