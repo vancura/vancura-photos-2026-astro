@@ -2,7 +2,7 @@ import { setCanonical } from './canonical';
 import { loadPhotos } from './data';
 import { mountGrid } from './grid/grid';
 import type { GridHandle } from './grid/grid';
-import { historyStep, initialState, isHistoryState as isState, urlFor, viewFromPath } from './router';
+import { historyStep, initialState, isHistoryState, urlFor, viewFromPath } from './router';
 import type { HistoryState, View } from './router';
 import { hidePhoto, showPhoto } from './viewer/viewer';
 
@@ -50,8 +50,14 @@ function showView(kind: View['kind']): void {
 export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, from?: View) => Promise<void> } = {
   photo: (view, from) => {
     const root = viewRoot('photo');
+    // The viewer drops the static image on mount, and data-slug stays the entry photo's: both are read before it runs.
+    const hasStatic = root.dataset['slug'] === view.slug && root.querySelector(':scope > img') !== null;
     showView('photo');
-    const shown = showPhoto(view.slug);
+    const shown = showPhoto(view.slug).then((ok) => {
+      const now = current?.view;
+      // No static photo to fall back on: load the page. Not if the visitor has already moved on.
+      if (!ok && !hasStatic && now?.kind === 'photo' && now.slug === view.slug) location.assign(urlFor(view));
+    });
     if (from?.kind === 'grid') {
       root.tabIndex = -1;
       root.focus({ preventScroll: true }); // focus moves into the viewer
@@ -134,8 +140,9 @@ export async function navigate(to: View, opts: { transition?: boolean } = {}): P
 }
 
 window.addEventListener('popstate', (e) => {
-  const view = isState(e.state) ? e.state.view : viewFromPath(location.pathname);
-  if (view) void show(isState(e.state) ? e.state : { view, openedFromGrid: false }, true);
+  const state = isHistoryState(e.state) ? e.state : null;
+  const view = state?.view ?? viewFromPath(location.pathname);
+  if (view) void show(state ?? { view, openedFromGrid: false }, true);
 });
 
 const pageView = (): View | null => {

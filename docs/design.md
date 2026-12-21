@@ -217,6 +217,9 @@ image, title, Open Graph tags).
 Back button behaviour: moving between photos replaces the history entry (Back does not step through every photo seen);
 opening the grid from a photo, or a photo from the grid, pushes an entry.
 
+If `/photos.json` cannot be loaded when a photo is opened from the grid, the client falls back to a full page load of
+the photo's static page; a static photo page whose own photo is in its markup just stays.
+
 ## Viewer
 
 ### Display

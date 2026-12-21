@@ -250,3 +250,14 @@ test('/photos.json is prefetched on idle after the grid mounts', async ({ page }
   await openGrid(page);
   await request; // nothing was clicked
 });
+
+test('opening a tile while /photos.json fails loads the static photo page', async ({ page }) => {
+  await page.route('**/photos.json', (route) => route.fulfill({ status: 500 }));
+  await openGrid(page);
+  await mark(page);
+  await tiles(page).first().click();
+  await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+  await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toBeVisible();
+  expect(await sameDocument(page)).toBe(false); // a full page load, not the empty viewer
+});

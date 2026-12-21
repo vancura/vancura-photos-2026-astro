@@ -382,8 +382,8 @@ async function start(slug: string): Promise<{ handle: ViewerHandle; photos: Clie
   return { handle: mountViewer(root, photos, slug), photos };
 }
 
-/** The router's photo mount: shows `slug`, mounting the viewer on first use; resolves once it is shown. */
-export function showPhoto(slug: string): Promise<void> {
+/** The router's photo mount: shows `slug`, mounting the viewer on first use; resolves true once it is shown, false if not. */
+export function showPhoto(slug: string): Promise<boolean> {
   ready ??= start(slug).catch((e: unknown) => {
     ready = undefined;
     throw e;
@@ -393,8 +393,15 @@ export function showPhoto(slug: string): Promise<void> {
       const index = photos.findIndex((p) => p.slug === slug);
       if (index < 0) throw new Error(`viewer: ${slug} is not in /photos.json`);
       handle.goTo(index, 'jump');
+      return true;
     })
-    .catch((e: unknown) => console.error('viewer: staying on the static page', e));
+    .catch((e: unknown) => {
+      console.error(
+        'viewer: could not show the photo, staying on the static page (or loading it when there is none)',
+        e,
+      );
+      return false;
+    });
 }
 
 /** The router's grid mount: tears the viewer down; the next showPhoto mounts a fresh one. */

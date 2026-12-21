@@ -31,6 +31,10 @@ describe('urlFor / viewFromPath', () => {
     expect(viewFromPath('/photos')).toEqual({ kind: 'grid' });
     expect(viewFromPath('/contact')).toBeNull();
   });
+  test('viewFromPath returns null for a malformed escape instead of throwing', () => {
+    expect(viewFromPath('/photos/%E0')).toBeNull();
+    expect(viewFromPath('/photos/a%20b')).toEqual({ kind: 'photo', slug: 'a b' });
+  });
 });
 
 describe('loadPhotos', () => {

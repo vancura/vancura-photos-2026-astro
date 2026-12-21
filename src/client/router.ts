@@ -16,7 +16,12 @@ export const urlFor = (view: View): string => (view.kind === 'photo' ? `/photos/
 export function viewFromPath(path: string): View | null {
   if (path === '/photos' || path === '/photos/') return { kind: 'grid' };
   const m = /^\/photos\/([^/]+)\/?$/.exec(path);
-  return m?.[1] ? { kind: 'photo', slug: decodeURIComponent(m[1]) } : null;
+  if (!m?.[1]) return null;
+  try {
+    return { kind: 'photo', slug: decodeURIComponent(m[1]) };
+  } catch {
+    return null; // a malformed escape such as %E0 is no photo
+  }
 }
 
 export function isHistoryState(s: unknown): s is HistoryState {
