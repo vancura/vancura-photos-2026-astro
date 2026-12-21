@@ -11,6 +11,7 @@ import {
   type ManifestEntry,
   type PhotoMeta,
 } from '../../src/content/schema';
+import { writeFileAtomic } from './atomic';
 import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, entryNames, inputHash, renderKey, toEntry } from './manifest';
 import { renderPhoto } from './render';
 import { scanPhotos, type PhotoSource } from './scan';
@@ -113,7 +114,7 @@ export async function run(opts: RunOptions): Promise<void> {
   // without a store nothing is uploaded, so the repo manifest must not learn about these files
   const target = opts.store ? opts.manifestPath : join(opts.outDir, 'manifest.json');
   await mkdir(opts.outDir, { recursive: true });
-  await writeFile(target, `${JSON.stringify(next, null, 2)}\n`);
+  await writeFileAtomic(target, `${JSON.stringify(next, null, 2)}\n`);
   if (!opts.store) console.log(`no upload: preview manifest written to ${target}, repo manifest untouched`);
   // old files stay in R2 until `pnpm run deploy` has shipped the new manifest (scripts/process/prune.ts)
   console.log(`${fresh.length} rendered, ${kept.length} unchanged`);
