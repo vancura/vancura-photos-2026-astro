@@ -1,5 +1,6 @@
 # Security headers for every response. The CSP holds only directives that cannot block a script, style or image:
-# a full script/style policy needs testing against the live viewer first.
+# a full script/style policy needs testing against the live viewer first,
+# and must allow the inline script in src/components/PhotoView.astro.
 /*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff

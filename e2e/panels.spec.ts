@@ -139,3 +139,49 @@ test('the HDR title has a white fallback under the image', async ({ page }) => {
   });
   expect(bg).toBe('rgb(255, 255, 255)');
 });
+
+const hidePanelsBeforeLoad = (page: Page) => page.addInitScript(() => localStorage.setItem('panels-visible', 'false'));
+
+test('panels stored as hidden are hidden before the client script runs', async ({ page }) => {
+  await hidePanelsBeforeLoad(page);
+  await page.route('**/_astro/*.js', (route) => route.abort());
+  await page.goto('/photos/harbour-dusk');
+  await expect(page.locator('[data-panel=blurb]')).toBeHidden();
+  expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
+});
+
+test('blocked storage leaves the panels visible and throws nothing', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get: () => {
+        throw new DOMException('denied', 'SecurityError');
+      },
+    }),
+  );
+  await open(page, 'harbour-dusk');
+  await expect(page.locator('[data-panel=blurb]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('stored-hidden panels come back when the viewer cannot start', async ({ page }) => {
+  await hidePanelsBeforeLoad(page);
+  await page.route('**/photos.json', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/photos/harbour-dusk');
+  await expect(page.locator('[data-panel=blurb]')).toBeVisible();
+});
+
+test('a page that loads with the panels hidden announces how to show them', async ({ page }) => {
+  await hidePanelsBeforeLoad(page);
+  await open(page, 'harbour-dusk');
+  await expect(page.locator('[aria-live=polite]')).toHaveText('Info hidden. Press I to show.');
+});
+
+test('the hint at load does not replace the failure message', async ({ page }) => {
+  await hidePanelsBeforeLoad(page);
+  await page.route('https://img.vancura.photos/harbour-dusk-*', (route) => route.fulfill({ status: 404 }));
+  await open(page, 'harbour-dusk');
+  await page.waitForTimeout(1000); // longer than the hint waits
+  await expect(page.locator('[aria-live=polite]')).toHaveText('This photo could not be loaded.');
+});

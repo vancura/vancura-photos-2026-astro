@@ -19,6 +19,8 @@ export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageEl
 const SLIDE_MS = 300;
 
 const FAILED_TEXT = 'This photo could not be loaded.';
+const HIDDEN_TEXT = 'Info hidden. Press I to show.';
+const HINT_DELAY_MS = 500; // screen readers skip text that is in a live region from the start
 
 /** Fired on the viewer root by a swipe up; it shows the panels. */
 export const SHOW_PANELS_EVENT = 'viewer:show-panels';
@@ -206,7 +208,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   function showPanels(visible: boolean): void {
     setPanelsVisible(root, visible);
     writePanelsVisible(storage, visible);
-    live.textContent = visible ? '' : 'Info hidden. Press I to show.';
+    live.textContent = visible ? '' : HIDDEN_TEXT;
   }
 
   // The grid button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.
@@ -355,6 +357,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   showInfo(current); // a root made by app.ts starts with empty panels
   root.dataset['mode'] = mode;
   setPanelsVisible(root, readPanelsVisible(storage));
+  setTimeout(() => {
+    // Only if still hidden, and never over a title, a mode or a failure announced meanwhile.
+    if (root.dataset['panels'] === 'hidden' && !live.textContent) live.textContent = HIDDEN_TEXT;
+  }, HINT_DELAY_MS);
   const onShowPanels = (): void => showPanels(true);
   root.addEventListener(SHOW_PANELS_EVENT, onShowPanels);
   root.addEventListener('click', onClick);
@@ -411,7 +417,11 @@ async function start(slug: string): Promise<Mounted | null> {
 export function showPhoto(slug: string): Promise<boolean> {
   const startedAt = hides;
   ready ??= start(slug).catch((e: unknown) => {
-    if (hides === startedAt) ready = undefined;
+    if (hides === startedAt) {
+      ready = undefined;
+      // No viewer means no I key: undo the hiding PhotoView.astro's inline script may have done.
+      delete document.querySelector<HTMLElement>('main[data-view=photo]')?.dataset['panels'];
+    }
     throw e;
   });
   return ready
