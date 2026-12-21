@@ -95,9 +95,10 @@ async function gainMapScaling(
   top: number,
 ): Promise<GainMapScaling> {
   try {
-    const peak = await resolvePeak(peakFromXmp(await readFile(source.hdr)), async () =>
-      measurePeakNits((await read16(source.hdr, srcWidth)).rgb16),
+    const xmpPeak = peakFromXmp(await readFile(source.hdr), (reason) =>
+      console.warn(`${source.slug}: unreadable HDR peak metadata (${reason}), using the measured peak instead`),
     );
+    const peak = await resolvePeak(xmpPeak, async () => measurePeakNits((await read16(source.hdr, srcWidth)).rgb16));
     const [hdr, sdr] = await Promise.all([read16(source.hdr, top), read16(source.sdr, top)]);
     const rgba = toRgba(quantize16To8(sdr.rgb16, top), sdr.width * sdr.height);
     return { peak, kmin: minBoost(ratioQuantile(packHdrRaw(hdr.rgb16, hdr.width, hdr.height), rgba)) };

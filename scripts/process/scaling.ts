@@ -1,3 +1,5 @@
+import { inflateSync } from 'node:zlib';
+
 import { ULTRAHDR_FLAGS } from './config';
 
 // Per-photo gain-map scaling (docs/spikes/pipeline.md, "Peak and min boost per photo").
@@ -26,17 +28,58 @@ function pqToNits(e: number): number {
 
 const srgbToLin = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
-/** The PNG's `XMP-hdr:CCVMaxLuminanceNits` (stored as hdr_metadata:ccv_max_luminance_nits), or undefined if absent or unreadable. */
-export function peakFromXmp(png: Buffer): number | undefined {
+const XMP_KEYWORD = 'XML:com.adobe.xmp';
+const PEAK_TAG = /(?:ccv_max_luminance_nits|CCVMaxLuminanceNits)\s*(?:=\s*"|>)\s*([^"<\s]+)/i;
+const MAX_XMP_BYTES = 4 * 1024 * 1024; // a real XMP packet is a few KB; this only bounds a corrupt zlib stream
+
+/** Text of one iTXt chunk body, or a reason it cannot be read. A chunk that is not the XMP packet gives ''. */
+function itxtText(body: Buffer): string | { problem: string } {
+  const kEnd = body.indexOf(0);
+  if (kEnd < 0 || kEnd + 3 > body.length) return { problem: 'truncated iTXt chunk' };
+  if (body.toString('latin1', 0, kEnd) !== XMP_KEYWORD) return '';
+  const compressed = body[kEnd + 1];
+  const method = body[kEnd + 2];
+  const langEnd = body.indexOf(0, kEnd + 3);
+  const transEnd = langEnd < 0 ? -1 : body.indexOf(0, langEnd + 1);
+  if (transEnd < 0) return { problem: 'truncated iTXt chunk' };
+  const data = body.subarray(transEnd + 1);
+  if (compressed !== 1) return data.toString('utf8');
+  if (method !== 0) return { problem: `unknown iTXt compression method ${method}` };
+  try {
+    return inflateSync(data, { maxOutputLength: MAX_XMP_BYTES }).toString('utf8');
+  } catch (e) {
+    return { problem: `cannot decompress iTXt chunk (${e instanceof Error ? e.message : String(e)})` };
+  }
+}
+
+/**
+ * The PNG's `XMP-hdr:CCVMaxLuminanceNits` (stored as hdr_metadata:ccv_max_luminance_nits), or undefined. A PNG without
+ * the tag is normal and silent. A chunk that may carry it but cannot be read (corrupt or truncated, unknown
+ * compression, a value that is not a positive number) is reported through `onProblem`, and the caller falls back.
+ */
+export function peakFromXmp(png: Buffer, onProblem?: (reason: string) => void): number | undefined {
   let at = 8; // PNG signature
   while (at + 12 <= png.length) {
     const len = png.readUInt32BE(at);
     const type = png.toString('latin1', at + 4, at + 8);
     if (type === 'iTXt' || type === 'tEXt') {
-      const text = png.toString('latin1', at + 8, Math.min(png.length, at + 8 + len));
-      const m = /(?:ccv_max_luminance_nits|CCVMaxLuminanceNits)\s*(?:=\s*"|>)\s*([^"<\s]+)/i.exec(text);
-      const nits = m ? Number(m[1]) : Number.NaN;
-      if (Number.isFinite(nits) && nits > 0) return nits;
+      if (at + 8 + len > png.length) {
+        onProblem?.(`${type} chunk length ${len} runs past the end of the file`);
+        return undefined;
+      }
+      const body = png.subarray(at + 8, at + 8 + len);
+      const text = type === 'iTXt' ? itxtText(body) : body.toString('latin1');
+      if (typeof text !== 'string') {
+        onProblem?.(text.problem);
+        return undefined;
+      }
+      const m = PEAK_TAG.exec(text);
+      if (m) {
+        const nits = Number(m[1]);
+        if (Number.isFinite(nits) && nits > 0) return nits;
+        onProblem?.(`peak value "${m[1]}" is not a positive number`);
+        return undefined;
+      }
     }
     if (type === 'IDAT') break; // metadata chunks of interest come before the pixel data
     at += 12 + len;

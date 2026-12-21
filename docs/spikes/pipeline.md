@@ -36,8 +36,11 @@ Two values per photo, computed once (`scripts/process/scaling.ts`) and reused fo
 share one gain-map scaling:
 
 - `PEAK` = the HDR PNG's `XMP-hdr:CCVMaxLuminanceNits` (PNG iTXt, stored as `hdr_metadata:ccv_max_luminance_nits`); if
-  the tag is missing, the measured peak of the full-resolution PNG in nits. Clamped to [203, 10000]. Sky photo 5898,
-  night photo 10000. This is what Lightroom does: the capacity is the photo's own peak, not 10000.
+  the tag is missing, the measured peak of the full-resolution PNG in nits (silently: that is a normal input). A
+  zlib-compressed iTXt chunk is decoded; a chunk that cannot be read (corrupt, unknown compression, a value that is not
+  a number, a length past the end of the file) falls back the same way but prints a warning with the photo slug and the
+  reason. Clamped to [203, 10000]. Sky photo 5898, night photo 10000. This is what Lightroom does: the capacity is the
+  photo's own peak, not 10000.
 - `KMIN` = `min(0.25, 0.01% quantile of (hdr + 1/64) / (sdr + 1/64))` over all samples and channels of the encoder's own
   inputs (RGBA1010102 PQ and the dithered RGBA8888) at the largest rendered width (<= 3840), in SDR-white units. Sky
   about 0.043, night 0.25. The sky's red channel goes to zero in the HDR rendition, so it must not be clamped by the old
