@@ -27,8 +27,12 @@ export class ExifParseError extends Error {
 
 /** EXIF exposure time as written in photo.yaml: `1/250` when the reciprocal is whole, else decimal seconds. */
 export function shutterText(seconds: number): string {
-  if (seconds >= 1) return String(seconds);
+  if (seconds >= 1) {
+    return String(seconds);
+  }
+
   const r = 1 / seconds;
+
   return seconds <= 0.25 || Math.abs(r - Math.round(r)) < 0.01
     ? `1/${Math.round(r)}`
     : String(Number(seconds.toFixed(1)));
@@ -38,14 +42,20 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   // I/O errors propagate. The whole file is read because exifr's path overload fails with
   // 'The "options" argument must be of type object' on current Node (its fs.open call is outdated).
   const buf = await readFile(file);
+
   let t: Record<string, unknown> | undefined;
+
   try {
     // pick + gps:false: GPS tags are never parsed.
     t = await exifr.parse(buf, { pick, gps: false });
   } catch (e) {
     throw new ExifParseError(e instanceof Error ? e.message : String(e), { cause: e });
   }
-  if (!t) return {};
+
+  if (!t) {
+    return {};
+  }
+
   const make = str(t.Make);
   const model = str(t.Model);
   const time = num(t.ExposureTime);
@@ -61,6 +71,7 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   const aperture = num(t.FNumber);
   const iso = num(t.ISO);
   const exposure_comp = num(t.ExposureCompensation);
+
   // only defined values are set (exactOptionalPropertyTypes)
   return {
     ...(date !== undefined && { date }),

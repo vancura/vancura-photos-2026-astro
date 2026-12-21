@@ -54,29 +54,49 @@ function dropImage(img: HTMLImageElement): void {
 
 function makeSlot(): Slot {
   const el = document.createElement('div');
+
   el.className = 'viewer-slot';
+
   const frame = document.createElement('div');
+
   frame.className = 'viewer-frame';
+
   el.append(frame);
+
   return { el, frame, img: null, index: null };
 }
 
 export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug: string): ViewerHandle {
   let current = photos.findIndex((p) => p.slug === startSlug);
-  if (current < 0) throw new Error(`viewer: ${startSlug} is not in /photos.json`);
+
+  if (current < 0) {
+    throw new Error(`viewer: ${startSlug} is not in /photos.json`);
+  }
+
   const photo = (i: number): ClientPhoto => {
     const p = photos[i];
-    if (!p) throw new Error(`viewer: no photo at index ${i}`);
+
+    if (!p) {
+      throw new Error(`viewer: no photo at index ${i}`);
+    }
+
     return p;
   };
+
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const track = document.createElement('div');
+
   track.className = 'viewer-track';
+
   const slots = [makeSlot(), makeSlot(), makeSlot()];
+
   track.append(...slots.map((s) => s.el));
+
   const live = document.createElement('p');
+
   live.className = 'sr-only';
   live.setAttribute('aria-live', 'polite');
+
   let anim: Animation | null = null;
   let mode: 'fill' | 'fit' = 'fill';
   let fitting = false;
@@ -86,55 +106,88 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
   const rectFor = (index: number, m: 'fill' | 'fit'): Rect => {
     const p = photo(index);
+
     return fitRect(p, { width: root.clientWidth, height: root.clientHeight }, m, p.focus);
   };
 
   function layout(slot: Slot): Rect | null {
-    if (slot.index === null) return null;
-    for (const a of slot.frame.getAnimations()) a.cancel(); // a running fit toggle gives way to the new geometry
+    if (slot.index === null) {
+      return null;
+    }
+
+    for (const a of slot.frame.getAnimations()) {
+      a.cancel();
+    } // a running fit toggle gives way to the new geometry
+
     const r = rectFor(slot.index, mode);
+
     setRect(slot.frame, r);
+
     return r;
   }
 
   // Points a slot at a photo (or at nothing); the image shows only once decoded, the thumbhash until then.
   function assign(slot: Slot, index: number | null, adopted?: HTMLImageElement | null): void {
-    if (slot.img) dropImage(slot.img);
+    if (slot.img) {
+      dropImage(slot.img);
+    }
+
     slot.el.querySelector('.viewer-error')?.remove();
     slot.img = null;
     slot.index = index;
     slot.el.hidden = index === null;
+
     const rect = layout(slot);
+
     if (index === null || !rect) {
       slot.frame.style.backgroundImage = 'none';
+
       return;
     }
+
     const p = photo(index);
+
     slot.frame.style.backgroundImage = placeholder(p.thumbhash);
+
     const img = adopted ?? document.createElement('img');
+
     img.draggable = false; // a mouse drag swipes; it must not start a native image drag
+
     slot.img = img;
     slot.frame.append(img);
+
     if (adopted) {
       // the static page's image, already loaded and shown, unless it failed to load
-      if (adopted.complete && adopted.naturalWidth === 0)
+      if (adopted.complete && adopted.naturalWidth === 0) {
         fail(slot, adopted, adopted.currentSrc, new Error('the entry image did not load'), FAILED_TEXT);
+      }
+
       return;
     }
+
     img.alt = p.alt;
     img.className = 'pending';
+
     // Always the file for fill: it is never smaller than fit, so toggling to fill later is not soft.
     const w = pickSource(p.sources, rectFor(index, 'fill').width, devicePixelRatio);
     const url = p.sources.find((s) => s.w === w)?.url;
-    if (!url) return;
+
+    if (!url) {
+      return;
+    }
+
     img.src = url;
     img.decode().then(
       () => {
-        if (slot.img === img) img.classList.remove('pending');
+        if (slot.img === img) {
+          img.classList.remove('pending');
+        }
       },
       (e: unknown) => {
         // reached by navigation: the title goTo announced stays with the message
-        if (slot.img === img) fail(slot, img, url, e, `${p.title}. ${FAILED_TEXT}`); // else cancelled on purpose
+        if (slot.img === img) {
+          fail(slot, img, url, e, `${p.title}. ${FAILED_TEXT}`);
+        } // else cancelled on purpose
       },
     );
   }
@@ -142,70 +195,124 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   // A photo that cannot load shows a message instead of a blank slot; navigation keeps working.
   function fail(slot: Slot, img: HTMLImageElement, url: string, e: unknown, announce: string): void {
     console.error(`viewer: could not load ${url}`, e);
+
     img.classList.add('pending');
+
     const msg = document.createElement('p');
+
     msg.className = 'viewer-error';
     msg.textContent = FAILED_TEXT;
+
     slot.el.append(msg);
-    if (slot.index === current) live.textContent = announce;
+
+    if (slot.index === current) {
+      live.textContent = announce;
+    }
   }
 
   // Keeps slots already holding a wanted photo; reuses the rest in load order; empties what is left.
   function render(index: number, direction: 1 | -1): void {
     const wanted = loadOrder(index, direction, photos.length);
     const free = slots.filter((s) => s.index === null || !wanted.includes(s.index));
+
     for (const i of wanted) {
-      if (slots.some((s) => s.index === i)) continue;
+      if (slots.some((s) => s.index === i)) {
+        continue;
+      }
+
       const slot = free.shift();
-      if (slot) assign(slot, i);
+
+      if (slot) {
+        assign(slot, i);
+      }
     }
-    for (const s of free) if (s.index !== null) assign(s, null);
-    for (const s of slots) s.el.inert = s.index !== index; // off-screen neighbours stay out of the a11y tree
+
+    for (const s of free) {
+      if (s.index !== null) {
+        assign(s, null);
+      }
+    }
+
+    for (const s of slots) {
+      s.el.inert = s.index !== index;
+    } // off-screen neighbours stay out of the a11y tree
+
     // The shared element of the grid <-> photo view transition (app.ts); only one element may carry the name.
-    for (const s of slots) s.frame.style.viewTransitionName = s.index === index ? 'photo' : '';
-    for (const s of slots) s.el.style.transform = `translate3d(${((s.index ?? index) - index) * 100}%, 0, 0)`;
+    for (const s of slots) {
+      s.frame.style.viewTransitionName = s.index === index ? 'photo' : '';
+    }
+
+    for (const s of slots) {
+      s.el.style.transform = `translate3d(${((s.index ?? index) - index) * 100}%, 0, 0)`;
+    }
   }
 
   function stop(): void {
     anim?.cancel();
     anim = null;
+
     track.classList.remove('animating');
   }
 
   // Slides the track from `from` back home; no-op under reduced motion.
   function slideHome(from: string): void {
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches) {
+      return;
+    }
+
     track.classList.add('animating');
+
     anim = track.animate([{ transform: `translate3d(${from}, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }], {
       duration: SLIDE_MS,
       easing: 'ease-out',
     });
+
     anim.onfinish = stop;
   }
 
   // `offsetPx`: where a drag left the track, so the slide continues from under the finger.
   function goTo(index: number, how: 'animate' | 'jump', offsetPx = 0): void {
-    if (index === current || index < 0 || index >= photos.length) return;
+    if (index === current || index < 0 || index >= photos.length) {
+      return;
+    }
+
     const direction = index > current ? 1 : -1;
     const slide = how === 'animate' && Math.abs(index - current) === 1;
+
     stop();
+
     current = index;
+
     // Ask again for a photo that failed earlier; if it fails once more, fail() shows and announces the message anew.
     const failed = slots.find((s) => s.index === index && s.el.querySelector('.viewer-error'));
-    if (failed) assign(failed, index);
+
+    if (failed) {
+      assign(failed, index);
+    }
+
     render(index, direction);
+
     // Slots already sit at their new places: start the track one width back and slide it home.
-    if (slide) slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
+    if (slide) {
+      slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
+    }
+
     const p = showInfo(index);
+
     live.textContent = p.title;
+
     void navigate({ kind: 'photo', slug: p.slug });
   }
 
   function showInfo(index: number): ClientPhoto {
     const p = photo(index);
+
     renderPanels(root, p);
+
     document.title = `${p.title} - vancura.photos`;
+
     setDescription(p.description);
+
     return p;
   }
 
@@ -215,23 +322,35 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
       root.tabIndex = -1;
       root.focus({ preventScroll: true });
     }
+
     setPanelsVisible(root, visible);
+
     writePanelsVisible(storage, visible);
+
     live.textContent = visible ? '' : HIDDEN_TEXT;
   }
 
   // The grid button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.
   function onClick(e: MouseEvent): void {
     const t = e.target instanceof Element ? e.target : null;
-    if (!t) return;
+
+    if (!t) {
+      return;
+    }
+
     const link = t.closest('a.grid-button');
+
     if (link && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
       e.preventDefault();
+
       toGrid();
     } else if (!link && !t.closest('a, button') && t.closest('[data-panel]')) {
       // A drag that selected text also ends in a click. A plain click on selected text did not move, so it still hides.
       const moved = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) >= SELECT_MIN_PX;
-      if (!moved || getSelection()?.type !== 'Range') showPanels(false);
+
+      if (!moved || getSelection()?.type !== 'Range') {
+        showPanels(false);
+      }
     }
   }
 
@@ -243,13 +362,27 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   // Fill <-> fit for the current photo (animated); the other slots and later photos follow the new mode.
   function toggleMode(): void {
     const slot = slots.find((s) => s.index === current);
-    if (fitting || !slot) return;
+
+    if (fitting || !slot) {
+      return;
+    }
+
     const from = rectFor(current, mode);
+
     mode = mode === 'fill' ? 'fit' : 'fill';
+
     root.dataset['mode'] = mode;
+
     live.textContent = mode === 'fit' ? 'Fit' : 'Fill';
-    for (const s of slots) if (s !== slot) layout(s);
+
+    for (const s of slots) {
+      if (s !== slot) {
+        layout(s);
+      }
+    }
+
     fitting = true;
+
     toggleFit(slot.frame, from, rectFor(current, mode), reducedMotion.matches ? 0 : FIT_TOGGLE_MS)
       .catch((e: unknown) => console.error('viewer: fill/fit toggle failed', e))
       .finally(() => (fitting = false));
@@ -257,98 +390,194 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
   function act(intent: Intent, offsetPx: number): void {
     const { prev, next } = neighbours(current, photos.length);
+
     let target: number | null = null;
-    if (intent.kind === 'tap' && intent.zone !== 'centre') target = intent.zone === 'left' ? prev : next;
-    if (intent.kind === 'swipe' && intent.dir === 'left') target = next;
-    if (intent.kind === 'swipe' && intent.dir === 'right') target = prev;
-    if (target !== null) return goTo(target, 'animate', offsetPx);
-    if (offsetPx !== 0) slideHome(`${offsetPx}px`); // spring back
-    if (intent.kind === 'tap' && intent.zone === 'centre') toggleMode();
-    if (intent.kind === 'swipe' && intent.dir === 'down') toGrid();
-    if (intent.kind === 'swipe' && intent.dir === 'up') root.dispatchEvent(new CustomEvent(SHOW_PANELS_EVENT));
+
+    if (intent.kind === 'tap' && intent.zone !== 'centre') {
+      target = intent.zone === 'left' ? prev : next;
+    }
+
+    if (intent.kind === 'swipe' && intent.dir === 'left') {
+      target = next;
+    }
+
+    if (intent.kind === 'swipe' && intent.dir === 'right') {
+      target = prev;
+    }
+
+    if (target !== null) {
+      return goTo(target, 'animate', offsetPx);
+    }
+
+    if (offsetPx !== 0) {
+      slideHome(`${offsetPx}px`);
+    } // spring back
+
+    if (intent.kind === 'tap' && intent.zone === 'centre') {
+      toggleMode();
+    }
+
+    if (intent.kind === 'swipe' && intent.dir === 'down') {
+      toGrid();
+    }
+
+    if (intent.kind === 'swipe' && intent.dir === 'up') {
+      root.dispatchEvent(new CustomEvent(SHOW_PANELS_EVENT));
+    }
   }
 
   // The root is fixed at inset 0, so clientX is already a position within it.
   function updateCursor(x: number): void {
     const { prev, next } = neighbours(current, photos.length);
     const zone = zoneAt(x / root.clientWidth);
+
     track.style.cursor =
       zone === 'left' && prev !== null ? 'w-resize' : zone === 'right' && next !== null ? 'e-resize' : '';
   }
 
   function onPointerDown(e: PointerEvent): void {
     pressed = { x: e.clientX, y: e.clientY };
-    if (!e.isPrimary || e.button !== 0) return;
-    if (e.target instanceof Element && e.target.closest(NOT_VIEWER)) return;
+
+    if (!e.isPrimary || e.button !== 0) {
+      return;
+    }
+
+    if (e.target instanceof Element && e.target.closest(NOT_VIEWER)) {
+      return;
+    }
+
     stop();
+
     root.setPointerCapture(e.pointerId); // keep getting the moves and the release outside the window
+
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, type: pointerKind(e.pointerType), offset: 0 };
   }
 
   function onPointerMove(e: PointerEvent): void {
     if (!drag) {
-      if (e.pointerType === 'mouse') updateCursor(e.clientX);
+      if (e.pointerType === 'mouse') {
+        updateCursor(e.clientX);
+      }
+
       return;
     }
-    if (e.pointerId !== drag.id) return;
+
+    if (e.pointerId !== drag.id) {
+      return;
+    }
+
     const dx = e.clientX - drag.x;
     const { prev, next } = neighbours(current, photos.length);
     const atEnd = (dx > 0 && prev === null) || (dx < 0 && next === null);
+
     // the photo follows horizontal drags only, and resists (a third of the way) past the first and last photo
     drag.offset = Math.abs(dx) > Math.abs(e.clientY - drag.y) ? (atEnd ? dx / 3 : dx) : 0;
+
     track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
   }
 
   // A key acted mid-drag: the drag is over, so the later moves and the release do nothing. Returns where it left the track.
   function cancelDrag(): number {
     const offset = drag?.offset ?? 0;
+
     drag = null;
+
     track.style.transform = '';
+
     return offset;
   }
 
   function onPointerEnd(e: PointerEvent): void {
-    if (!drag || e.pointerId !== drag.id) return;
-    const d = drag;
-    drag = null;
-    track.style.transform = '';
-    if (e.type === 'pointercancel') {
-      if (d.offset !== 0) slideHome(`${d.offset}px`);
+    if (!drag || e.pointerId !== drag.id) {
       return;
     }
+
+    const d = drag;
+
+    drag = null;
+
+    track.style.transform = '';
+
+    if (e.type === 'pointercancel') {
+      if (d.offset !== 0) {
+        slideHome(`${d.offset}px`);
+      }
+
+      return;
+    }
+
     const g = { startX: d.x, dx: e.clientX - d.x, dy: e.clientY - d.y, dtMs: e.timeStamp - d.t };
+
     act(classifyGesture({ ...g, width: root.clientWidth, height: root.clientHeight, pointerType: d.type }), d.offset);
-    if (d.type === 'mouse') updateCursor(e.clientX);
+
+    if (d.type === 'mouse') {
+      updateCursor(e.clientX);
+    }
   }
 
   function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
+      return;
+    }
+
     const target = e.target instanceof Element ? e.target : null;
-    if (editable(target)) return;
+
+    if (editable(target)) {
+      return;
+    }
+
     if (e.key === 'Escape') {
       e.preventDefault();
+
       cancelDrag();
       toGrid();
+
       return;
     }
+
     if (e.key === 'i' || e.key === 'I') {
-      if (!e.repeat) showPanels(root.dataset['panels'] === 'hidden');
+      if (!e.repeat) {
+        showPanels(root.dataset['panels'] === 'hidden');
+      }
+
       return;
     }
+
     if (e.key === ' ' || e.key === 'f' || e.key === 'F') {
-      if (target?.closest('a, button')) return; // Space activates them
+      if (target?.closest('a, button')) {
+        return;
+      } // Space activates them
+
       e.preventDefault();
+
       const offset = cancelDrag();
-      if (offset !== 0) slideHome(`${offset}px`);
-      if (!e.repeat) toggleMode();
+
+      if (offset !== 0) {
+        slideHome(`${offset}px`);
+      }
+
+      if (!e.repeat) {
+        toggleMode();
+      }
+
       return;
     }
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+      return;
+    }
+
     e.preventDefault();
+
     const { prev, next } = neighbours(current, photos.length);
     const to = e.key === 'ArrowRight' ? next : prev;
-    if (to === null) return;
+
+    if (to === null) {
+      return;
+    }
+
     const how = navMode({ animating: anim !== null, repeat: e.repeat, reducedMotion: reducedMotion.matches });
+
     goTo(to, how, cancelDrag());
   }
 
@@ -356,30 +585,46 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
   const onResize = (): void => slots.forEach(layout);
 
   const [first] = slots;
-  if (!first) throw new Error('viewer: no slots');
+
+  if (!first) {
+    throw new Error('viewer: no slots');
+  }
+
   root.prepend(track);
   root.append(live);
+
   // The static page's image, unless it shows another photo (or was dropped by an earlier viewer).
   assign(
     first,
     current,
     root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null,
   );
+
   // One that was not adopted shows another photo: its page was left before a viewer mounted. It would cover the track.
   root.querySelector(':scope > img')?.remove();
+
   render(current, 1);
   showInfo(current); // a root made by app.ts starts with empty panels
+
   root.dataset['mode'] = mode;
+
   setPanelsVisible(root, readPanelsVisible(storage));
+
   setTimeout(() => {
     // Only if still hidden, and never over a title, a mode or a failure announced meanwhile.
-    if (root.dataset['panels'] === 'hidden' && !live.textContent) live.textContent = HIDDEN_TEXT;
+    if (root.dataset['panels'] === 'hidden' && !live.textContent) {
+      live.textContent = HIDDEN_TEXT;
+    }
   }, HINT_DELAY_MS);
+
   const onShowPanels = (): void => showPanels(true);
+
   root.addEventListener(SHOW_PANELS_EVENT, onShowPanels);
   root.addEventListener('click', onClick);
+
   addEventListener('keydown', onKey);
   addEventListener('resize', onResize);
+
   root.addEventListener('pointerdown', onPointerDown);
   root.addEventListener('pointermove', onPointerMove);
   root.addEventListener('pointerup', onPointerEnd);
@@ -390,16 +635,23 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     destroy() {
       removeEventListener('keydown', onKey);
       removeEventListener('resize', onResize);
+
       root.removeEventListener('pointerdown', onPointerDown);
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('pointerup', onPointerEnd);
       root.removeEventListener('pointercancel', onPointerEnd);
       root.removeEventListener(SHOW_PANELS_EVENT, onShowPanels);
       root.removeEventListener('click', onClick);
+
       delete root.dataset['mode'];
       delete root.dataset['panels'];
+
       stop();
-      for (const s of slots) assign(s, null);
+
+      for (const s of slots) {
+        assign(s, null);
+      }
+
       track.remove();
       live.remove();
     },
@@ -415,36 +667,61 @@ let hides = 0; // a start that sees this change was hidden while it waited, and 
 async function start(slug: string): Promise<Mounted | null> {
   const startedAt = hides;
   const root = document.querySelector<HTMLElement>('main[data-view=photo]');
-  if (!root) throw new Error('viewer: no photo markup on this page');
+
+  if (!root) {
+    throw new Error('viewer: no photo markup on this page');
+  }
+
   // Once the entry image has decoded, so /photos.json never competes with it (LCP); a failed one must not block the viewer.
   const entry = root.querySelector<HTMLImageElement>(':scope > img');
+
   await entry
     ?.decode()
     .catch((e: unknown) => console.error('viewer: the entry image did not load, mounting anyway', e));
+
   const photos = await loadPhotos();
-  if (hides !== startedAt) return null;
-  if (!photos.some((p) => p.slug === slug)) throw new Error(`viewer: ${slug} is not in /photos.json`);
+
+  if (hides !== startedAt) {
+    return null;
+  }
+
+  if (!photos.some((p) => p.slug === slug)) {
+    throw new Error(`viewer: ${slug} is not in /photos.json`);
+  }
+
   return { handle: mountViewer(root, photos, slug), photos };
 }
 
 /** The router's photo mount: shows `slug`, mounting the viewer on first use; resolves true once it is shown, false if it failed or was hidden first. */
 export function showPhoto(slug: string): Promise<boolean> {
   const startedAt = hides;
+
   ready ??= start(slug).catch((e: unknown) => {
     if (hides === startedAt) {
       ready = undefined;
+
       // No viewer means no I key: undo the hiding PhotoView.astro's inline script may have done.
       delete document.querySelector<HTMLElement>('main[data-view=photo]')?.dataset['panels'];
     }
+
     throw e;
   });
+
   return ready
     .then((mounted) => {
-      if (!mounted) return false;
+      if (!mounted) {
+        return false;
+      }
+
       const { handle, photos } = mounted;
       const index = photos.findIndex((p) => p.slug === slug);
-      if (index < 0) throw new Error(`viewer: ${slug} is not in /photos.json`);
+
+      if (index < 0) {
+        throw new Error(`viewer: ${slug} is not in /photos.json`);
+      }
+
       handle.goTo(index, 'jump');
+
       return true;
     })
     .catch((e: unknown) => {
@@ -452,6 +729,7 @@ export function showPhoto(slug: string): Promise<boolean> {
         'viewer: could not show the photo, staying on the static page (or loading it when there is none)',
         e,
       );
+
       return false;
     });
 }
@@ -459,8 +737,11 @@ export function showPhoto(slug: string): Promise<boolean> {
 /** The router's grid mount: tears the viewer down; the next showPhoto mounts a fresh one. */
 export function hidePhoto(): void {
   const r = ready;
+
   ready = undefined;
+
   hides++;
+
   void r?.then(
     (mounted) => mounted?.handle.destroy(),
     () => {}, // a failed start is already logged by showPhoto

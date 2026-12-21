@@ -18,5 +18,6 @@ export const placeholderUrl = (b64: string) => thumbHashToDataURL(Uint8Array.fro
 /** The largest source not above `w`, else the smallest one. */
 export function pickSource(sources: { w: number; url: string }[], w: number) {
   const sorted = [...sources].sort((a, b) => a.w - b.w);
+
   return sorted.filter((s) => s.w <= w).at(-1) ?? sorted[0];
 }

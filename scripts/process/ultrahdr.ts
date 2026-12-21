@@ -15,11 +15,13 @@ const HINT =
 async function binary(): Promise<string> {
   const bin =
     process.env['ULTRAHDR_APP'] ?? fileURLToPath(new URL('../../tools/libultrahdr/bin/ultrahdr_app', import.meta.url));
+
   try {
     await access(bin);
   } catch {
     throw new Error(`ultrahdr_app not found at ${bin}: ${HINT}`);
   }
+
   return bin;
 }
 
@@ -33,13 +35,16 @@ export async function encodeGainMap(input: {
 }): Promise<Buffer> {
   const bin = await binary();
   const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
+
   try {
     const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [
       string,
       string,
       string,
     ];
+
     await Promise.all([writeFile(hdrPath, input.hdr), writeFile(sdrPath, input.sdr)]);
+
     const args = [
       ...encoderFlags(input.scaling),
       '-p',
@@ -53,12 +58,14 @@ export async function encodeGainMap(input: {
       '-z',
       outPath,
     ];
+
     try {
       await run(bin, args, { maxBuffer: 64 * 1024 * 1024 });
     } catch (e) {
       const stderr = e instanceof Error && 'stderr' in e ? String(e.stderr) : '';
       throw new Error(`ultrahdr_app failed (${input.width}x${input.height}): ${stderr || String(e)}`, { cause: e });
     }
+
     return await readFile(outPath);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -79,23 +86,29 @@ export async function assertUltrahdrHealthy(): Promise<string> {
   const size = 64;
   const sdr = new Uint8Array(size * size * 4);
   const hdr = Buffer.alloc(size * size * 4);
+
   for (let i = 0; i < size * size; i++) {
     sdr.set([255, 0, 0, 255], i * 4);
     hdr.writeUInt32LE(((1023 & 0x3ff) | (3 * 2 ** 30)) >>> 0, i * 4); // HDR red at PQ code 1023
   }
+
   const jpg = await encodeGainMap({ hdr, sdr, width: size, height: size, scaling: { peak: PROBE_PEAK, kmin: 0.25 } });
   const { data } = await sharp(jpg).keepIccProfile().raw().toBuffer({ resolveWithObject: true });
   const red = data[0] ?? 0;
+
   if (red < 250) {
     throw new Error(
       `ultrahdr_app self-test failed: P3 red decoded as ${red}, expected >= 250 (colour bug in stock v2.0.2): ${HINT}`,
     );
   }
+
   const offset = Number(/hdrgm:OffsetSDR="([^"]+)"/.exec(jpg.toString('latin1'))?.[1]);
+
   if (!(Math.abs(offset - OFFSET_1_64) < 1e-6)) {
     throw new Error(
       `ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`,
     );
   }
+
   return createHash('sha256').update(jpg).digest('hex');
 }

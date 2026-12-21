@@ -4,7 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.route('https://img.vancura.photos/**', async (route) => {
     const slug = /img\.vancura\.photos\/(.+)-(?:\d+|og)-[0-9a-f]{8}\.jpg$/.exec(route.request().url())?.[1];
-    if (!slug) return route.abort();
+
+    if (!slug) {
+      return route.abort();
+    }
+
     return route.fulfill({ contentType: 'image/jpeg', body: await readFile(`tests/fixtures/e2e/img/${slug}.jpg`) });
   });
 });
@@ -46,6 +50,7 @@ test('grid button opens the grid without a page load', async ({ page }) => {
   await page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
   await page.getByRole('link', { name: 'All photos' }).click();
   await expect(page).toHaveURL(/\/photos$/);
+
   expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
 });
 
@@ -69,10 +74,12 @@ test('fit and fill are announced', async ({ page }) => {
 
 test('the blurb scrolls vertically by touch and is height-limited', async ({ page }) => {
   await open(page, 'harbour-dusk');
+
   const s = await page.locator('[data-panel=blurb]').evaluate((el) => {
     const c = getComputedStyle(el);
     return { ta: c.touchAction, ov: c.overflowY, mh: c.maxHeight };
   });
+
   expect(s).toMatchObject({ ta: 'pan-y', ov: 'auto' });
   expect(s.mh).not.toBe('none');
 });
@@ -84,28 +91,39 @@ for (const [w, h] of [
   test(`panels do not overlap at ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'harbour-dusk');
+
     const boxes = await page.evaluate(() =>
       ['title', 'blurb', 'camera'].map((n) => {
         const r = document.querySelector(`[data-panel=${n}]`)?.getBoundingClientRect();
+
         return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
       }),
     );
+
     for (const b of boxes) {
       expect(b).not.toBeNull();
+
       if (b) {
         expect(b.l).toBeGreaterThanOrEqual(0);
         expect(b.r).toBeLessThanOrEqual(w);
         expect(b.b).toBeLessThanOrEqual(h);
       }
     }
-    for (let i = 0; i < boxes.length; i++)
+
+    for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i];
         const c = boxes[j];
-        if (!a || !c) continue;
+
+        if (!a || !c) {
+          continue;
+        }
+
         const apart = a.r <= c.l || c.r <= a.l || a.b <= c.t || c.b <= a.t;
+
         expect(apart, `panel ${i} vs ${j}`).toBe(true);
       }
+    }
   });
 }
 
@@ -114,13 +132,21 @@ test('hidden panels keep the title heading and a focusable grid link', async ({ 
   await page.keyboard.press('i');
   await expect(page.locator('[aria-live=polite]')).toHaveText('Info hidden. Press I to show.');
   await expect(page.getByRole('heading', { level: 1, name: 'Harbour at dusk', exact: true })).toHaveCount(1);
+
   const link = page.getByRole('link', { name: 'All photos' });
+
   await expect(link).toHaveCount(1);
+
   expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
-  for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i++)
+
+  for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press('Tab');
+  }
+
   await expect(link).toBeFocused();
+
   expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeGreaterThan(10);
+
   await page.keyboard.press('i');
   await expect(page.locator('[aria-live=polite]')).toHaveText('');
 });
@@ -129,14 +155,23 @@ test('hidden panels keep the title heading and a focusable grid link', async ({ 
 test('the HDR title has a white fallback under the image', async ({ page }) => {
   await page.route('**/hdr-white.jpg', (route) => route.fulfill({ status: 404 }));
   await open(page, 'harbour-dusk');
+
   const bg = await page.evaluate(() => {
-    for (const sheet of document.styleSheets)
-      for (const rule of sheet.cssRules)
-        if (rule instanceof CSSMediaRule && rule.conditionText.includes('dynamic-range'))
-          for (const r of rule.cssRules)
-            if (r instanceof CSSStyleRule && r.selectorText === '.hdr-text') return r.style.backgroundColor;
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes('dynamic-range')) {
+          for (const r of rule.cssRules) {
+            if (r instanceof CSSStyleRule && r.selectorText === '.hdr-text') {
+              return r.style.backgroundColor;
+            }
+          }
+        }
+      }
+    }
+
     return null;
   });
+
   expect(bg).toBe('rgb(255, 255, 255)');
 });
 
@@ -147,12 +182,15 @@ test('panels stored as hidden are hidden before the client script runs', async (
   await page.route('**/_astro/*.js', (route) => route.abort());
   await page.goto('/photos/harbour-dusk');
   await expect(page.locator('[data-panel=blurb]')).toBeHidden();
+
   expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
 });
 
 test('blocked storage leaves the panels visible and throws nothing', async ({ page }) => {
   const errors: string[] = [];
+
   page.on('pageerror', (e) => errors.push(e.message));
+
   await page.addInitScript(() =>
     Object.defineProperty(window, 'localStorage', {
       get: () => {
@@ -160,8 +198,10 @@ test('blocked storage leaves the panels visible and throws nothing', async ({ pa
       },
     }),
   );
+
   await open(page, 'harbour-dusk');
   await expect(page.locator('[data-panel=blurb]')).toBeVisible();
+
   expect(errors).toEqual([]);
 });
 
@@ -190,25 +230,41 @@ for (const width of [1280, 390]) {
   test(`the grid icon has a 44 px hit area clear of the title and date at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await open(page, 'harbour-dusk');
+
     const hit = await page.evaluate(() => {
       const icon = document.querySelector('.grid-button svg')?.getBoundingClientRect();
       const texts = [...document.querySelectorAll('[data-panel=title] h1, [data-panel=title] time')];
-      if (!icon || texts.length !== 2) return null;
+
+      if (!icon || texts.length !== 2) {
+        return null;
+      }
+
       const on = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('.grid-button') != null;
       const x = icon.left + 12;
       const y = icon.top + 12;
+
       const run = (dx: number, dy: number) => {
         let n = 0;
-        while (n < 100 && on(x + dx * n, y + dy * n)) n++;
+        while (n < 100 && on(x + dx * n, y + dy * n)) {
+          n++;
+        }
         return n;
       };
+
       const covered = texts.some((el) => {
         const r = el.getBoundingClientRect();
+
         // One pixel short of the right edge: the icon itself starts mid-pixel, right at the date's end.
-        for (let tx = r.left + 1; tx < r.right - 1; tx += 2)
-          for (let ty = r.top + 1; ty < r.bottom; ty += 2) if (on(tx, ty)) return true;
+        for (let tx = r.left + 1; tx < r.right - 1; tx += 2) {
+          for (let ty = r.top + 1; ty < r.bottom; ty += 2) {
+            if (on(tx, ty)) {
+              return true;
+            }
+          }
+        }
         return false;
       });
+
       return {
         icon: [icon.width, icon.height],
         w: run(1, 0) + run(-1, 0) - 1,
@@ -216,6 +272,7 @@ for (const width of [1280, 390]) {
         covered,
       };
     });
+
     expect(hit?.icon).toEqual([24, 24]);
     expect(hit?.w).toBeGreaterThanOrEqual(43); // whole-pixel steps from the centre can miss one
     expect(hit?.h).toBeGreaterThanOrEqual(43);
@@ -225,26 +282,36 @@ for (const width of [1280, 390]) {
 
 test('selecting text in a panel keeps the panels, a plain click after it hides them', async ({ page }) => {
   await open(page, 'harbour-dusk');
+
   const blurb = page.locator('[data-panel=blurb]');
   const box = await blurb.boundingBox();
-  if (!box) throw new Error('no blurb');
+
+  if (!box) {
+    throw new Error('no blurb');
+  }
+
   const y = box.y + box.height / 2;
+
   await page.mouse.move(box.x + 20, y);
   await page.mouse.down();
   await page.mouse.move(box.x + 120, y, { steps: 5 });
   await page.mouse.up();
   await expect(blurb).toBeVisible();
+
   expect(await page.evaluate(() => getSelection()?.toString().length ?? 0)).toBeGreaterThan(3);
+
   await page.mouse.click(box.x + 60, y); // on the selected text
   await expect(blurb).toBeHidden();
 });
 
 test('hiding the panels moves focus off a blurb link, and leaves it on the grid link', async ({ page }) => {
   await open(page, 'harbour-dusk');
+
   await page.locator('[data-panel=blurb]').evaluate((el) => {
     el.innerHTML = '<a href="/contact">Contact</a>';
     el.querySelector('a')?.focus();
   });
+
   await page.keyboard.press('i');
   await expect(page.locator('[data-panel=blurb]')).toBeHidden();
   await expect(page.locator('main[data-view=photo]')).toBeFocused();
@@ -260,9 +327,14 @@ for (const width of [1280, 375]) {
   test(`the grid icon sits below the date, in line with it, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/photos/harbour-dusk');
+
     const date = await page.locator('[data-panel=title] time').boundingBox();
     const icon = await page.locator('.grid-button svg').boundingBox();
-    if (!date || !icon) throw new Error('the date or the grid icon is not rendered');
+
+    if (!date || !icon) {
+      throw new Error('the date or the grid icon is not rendered');
+    }
+
     expect(icon.y).toBeGreaterThanOrEqual(date.y + date.height);
     expect(icon.x).toBe(date.x);
   });

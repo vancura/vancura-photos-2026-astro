@@ -6,6 +6,7 @@ export { formatDate } from './date';
 
 export function cameraLines(p: Photo): string[] {
   const comp = p.exposure_comp;
+
   const exposure = [
     p.shutter && `${p.shutter} s`,
     p.aperture && `f/${p.aperture}`,
@@ -14,6 +15,7 @@ export function cameraLines(p: Photo): string[] {
   ]
     .filter(Boolean)
     .join('   ');
+
   return [p.camera, p.lens, exposure].filter((l): l is string => Boolean(l));
 }
 
@@ -46,7 +48,11 @@ function plain(tokens: Token[]): string {
 }
 
 export function describe(p: Photo): string {
-  if (!p.blurb) return p.alt;
+  if (!p.blurb) {
+    return p.alt;
+  }
+
   const text = plain(Lexer.lexInline(p.blurb)).replace(/\s+/g, ' ').trim();
+
   return text.split(/(?<=[.!?])\s/)[0] ?? p.alt;
 }

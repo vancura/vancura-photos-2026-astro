@@ -49,5 +49,6 @@ export const AlbumSchema = z.object({
   cover: z.string(),
   photos: z.array(z.string()),
 });
+
 export const AlbumsSchema = z.array(AlbumSchema);
 export type Album = z.infer<typeof AlbumSchema>;

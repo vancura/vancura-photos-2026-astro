@@ -14,6 +14,7 @@ const GENERATED = 'manifest.json';
 const COMMIT = 'git commit -m change';
 
 const fixtures = [];
+
 after(() => {
   for (const dir of fixtures) {
     rmSync(dir, { recursive: true, force: true });
@@ -31,7 +32,9 @@ function write(repo, path, content) {
 /** A fresh repo with one committed source file. Signing is off in this throwaway repo only. */
 function makeRepo() {
   const repo = mkdtempSync(join(tmpdir(), 'review-gate-'));
+
   fixtures.push(repo);
+
   git(repo, 'init', '--quiet');
   git(repo, 'config', 'user.email', 'test@example.com');
   git(repo, 'config', 'user.name', 'Test');
@@ -59,7 +62,9 @@ const commit = (cwd, command = COMMIT, env = undefined) =>
 describe('review-gate commit gate', () => {
   test('blocks an unreviewed staged change', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
+
     git(repo, 'add', '-A');
 
     const result = commit(repo);
@@ -71,6 +76,7 @@ describe('review-gate commit gate', () => {
 
   test('finds a commit in any command position', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
 
@@ -101,6 +107,7 @@ describe('review-gate commit gate', () => {
   test('checks every commit in a compound command, in the directory each one runs in', () => {
     const reviewed = makeRepo();
     const unreviewed = makeRepo();
+
     write(reviewed, SOURCE, 'two\n');
     git(reviewed, 'add', '-A');
     reviewBoth(reviewed);
@@ -108,10 +115,12 @@ describe('review-gate commit gate', () => {
     git(unreviewed, 'add', '-A');
 
     const both = commit(reviewed, `git -C "${reviewed}" commit -m a && git -C "${unreviewed}" commit -m b`);
+
     assert.equal(both.status, 2);
     assert.match(both.stderr, /src\/a\.ts/u);
     assert.equal(commit(reviewed, `git status && cd "${unreviewed}" && ${COMMIT}`).status, 2);
     assert.equal(commit(reviewed, `git status && ${COMMIT}`).status, 0);
+
     // A cd inside a subshell does not move the commit that follows it.
     assert.equal(commit(unreviewed, `(cd "${reviewed}") && ${COMMIT}`).status, 2);
     assert.equal(commit(unreviewed, `echo "$(cd "${reviewed}")" && ${COMMIT}`).status, 2);
@@ -119,6 +128,7 @@ describe('review-gate commit gate', () => {
 
   test('passes when both reviews saw the change, even if it was staged after the review', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     reviewBoth(repo);
     git(repo, 'add', '-A');
@@ -146,6 +156,7 @@ describe('review-gate commit gate', () => {
 
   test('blocks when one review marker is missing', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
     review(repo, 'review');
@@ -159,6 +170,7 @@ describe('review-gate commit gate', () => {
 
   test('blocks when the staged diff changed after the review', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
     reviewBoth(repo);
@@ -170,6 +182,7 @@ describe('review-gate commit gate', () => {
 
   test('blocks a commit -a when the working tree changed after the review', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     reviewBoth(repo);
     write(repo, SOURCE, 'three\n');
@@ -179,6 +192,7 @@ describe('review-gate commit gate', () => {
 
   test('passes a reviewed intent-to-add file, whose index entry is only a placeholder', () => {
     const repo = makeRepo();
+
     write(repo, 'src/new.ts', 'new\n');
     git(repo, 'add', '-N', 'src/new.ts');
     reviewBoth(repo);
@@ -188,6 +202,7 @@ describe('review-gate commit gate', () => {
 
   test('passes a generated-only commit with no review', () => {
     const repo = makeRepo();
+
     write(repo, GENERATED, 'generated\n');
     git(repo, 'add', '-A');
 
@@ -196,6 +211,7 @@ describe('review-gate commit gate', () => {
 
   test('blocks generated plus unreviewed source, naming only the source', () => {
     const repo = makeRepo();
+
     write(repo, GENERATED, 'generated\n');
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
@@ -209,6 +225,7 @@ describe('review-gate commit gate', () => {
 
   test('records reviews typed as slash commands', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
     hook({ hook_event_name: 'UserPromptSubmit', prompt: '/review root', cwd: repo });
@@ -220,12 +237,15 @@ describe('review-gate commit gate', () => {
   test('targets the repo named by a cd prefix or git -C, not the hook cwd', () => {
     const repo = makeRepo();
     const elsewhere = mkdtempSync(join(tmpdir(), 'review-gate-cwd-'));
+
     fixtures.push(elsewhere);
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
 
     // From a non-repo cwd the gate would fail open (exit 0), so exit 2 proves it found the repo.
     const viaCd = commit(elsewhere, `cd "${repo}" && ${COMMIT}`);
+
     assert.equal(viaCd.status, 2);
     assert.match(viaCd.stderr, /reviews count only for the checkout they run in/u);
     assert.equal(commit(elsewhere, `git -C "${repo}" commit -m change`).status, 2);
@@ -234,6 +254,7 @@ describe('review-gate commit gate', () => {
   test('a review run from another checkout does not count for the committing one', () => {
     const repo = makeRepo();
     const other = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
     reviewBoth(other);
@@ -252,6 +273,7 @@ describe('review-gate commit gate', () => {
     ]) {
       const started = Date.now();
       const result = commit(repo, command);
+
       assert.equal(result.status, 0);
       assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`);
     }
@@ -259,6 +281,7 @@ describe('review-gate commit gate', () => {
 
   test('ignores commands that are not a commit', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
 
@@ -271,6 +294,7 @@ describe('review-gate commit gate', () => {
       `gh pr view --json body | grep '${COMMIT}'`,
     ]) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 0, command);
       assert.equal(result.stderr, '', command);
     }
@@ -278,6 +302,7 @@ describe('review-gate commit gate', () => {
 
   test('fails open with a stderr note on an internal error', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
 
@@ -294,6 +319,7 @@ const PR_CREATE = 'gh pr create --title t --body b';
 /** A repo with origin/main at the initial commit and one committed, unreviewed source change on the branch. */
 function makePrRepo(path = SOURCE, content = 'two\n') {
   const repo = makeRepo();
+
   git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
   write(repo, path, content);
@@ -318,6 +344,7 @@ describe('review-gate pull request gate', () => {
 
   test('passes when both reviews saw the committed branch content', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     assert.equal(commit(repo, PR_CREATE).status, 0);
@@ -325,6 +352,7 @@ describe('review-gate pull request gate', () => {
 
   test('blocks again after an uncommitted tracked edit made after the reviews', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
     write(repo, SOURCE, 'three\n');
 
@@ -333,6 +361,7 @@ describe('review-gate pull request gate', () => {
 
   test('blocks when only one review ran', () => {
     const repo = makePrRepo();
+
     review(repo, 'review');
 
     const result = commit(repo, PR_CREATE);
@@ -380,6 +409,7 @@ describe('review-gate pull request gate', () => {
       'gh issue create --title t',
     ]) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 0, command);
       assert.equal(result.stderr, '', command);
     }
@@ -388,6 +418,7 @@ describe('review-gate pull request gate', () => {
   test('checks the checkout a cd prefix names, and a review elsewhere does not count', () => {
     const repo = makePrRepo();
     const other = makeRepo();
+
     reviewBoth(other);
 
     const result = commit(other, `cd "${repo}" && ${PR_CREATE}`);
@@ -398,6 +429,7 @@ describe('review-gate pull request gate', () => {
 
   test('names both a commit and a pull request in one command', () => {
     const repo = makePrRepo();
+
     write(repo, SOURCE, 'four\n');
     git(repo, 'add', '-A');
 
@@ -409,6 +441,7 @@ describe('review-gate pull request gate', () => {
 
   test('blocks committed branch content that the index and working tree no longer hold', () => {
     const repo = makePrRepo();
+
     git(repo, 'restore', '--source=origin/main', '--staged', '--worktree', SOURCE);
     reviewBoth(repo);
 
@@ -420,6 +453,7 @@ describe('review-gate pull request gate', () => {
 
   test('blocks when a reviewed working-tree correction sits over unreviewed committed content', () => {
     const repo = makePrRepo();
+
     write(repo, SOURCE, 'corrected\n');
     reviewBoth(repo);
 
@@ -428,10 +462,12 @@ describe('review-gate pull request gate', () => {
 
   test('measures from the base named by --base, not always main', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
 
     assert.equal(commit(repo, PR_CREATE).status, 0);
+
     for (const flags of ['--base release', '--base=release', '-B release']) {
       assert.equal(commit(repo, `${PR_CREATE} ${flags}`).status, 2, flags);
     }
@@ -439,10 +475,12 @@ describe('review-gate pull request gate', () => {
 
   test('refuses a --head override it cannot check', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     for (const flags of ['--head feature', '--head=feature', '-H feature']) {
       const result = commit(repo, `${PR_CREATE} ${flags}`);
+
       assert.equal(result.status, 2, flags);
       assert.match(result.stderr, /only the checked-out branch/u);
     }
@@ -450,6 +488,7 @@ describe('review-gate pull request gate', () => {
 
   test('reads --base the way gh does: operands, last one wins, -B=x', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
 
@@ -465,10 +504,12 @@ describe('review-gate pull request gate', () => {
 
   test('a branch switch in the same command cannot be checked, so it is refused', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     for (const command of ['git switch feature', 'git checkout feature', 'git -C . switch -c x']) {
       const result = commit(repo, `${command} && ${PR_CREATE}`);
+
       assert.equal(result.status, 2, command);
       assert.match(result.stderr, /separate call/u);
     }
@@ -479,11 +520,13 @@ describe('review-gate pull request gate', () => {
 
   test('keeps a commit block when a pull request entry in the same command cannot be resolved', () => {
     const repo = makePrRepo();
+
     write(repo, SOURCE, 'five\n');
     git(repo, 'add', '-A');
 
     for (const command of [`${COMMIT} && ${PR_CREATE} --base nope`, `${PR_CREATE} --base nope && ${COMMIT}`]) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 2, command);
       assert.match(result.stderr, /this commit contains changes/u);
     }
@@ -491,6 +534,7 @@ describe('review-gate pull request gate', () => {
 
   test('without --base, uses the branch gh-merge-base, then the remote default branch', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/trunk', 'HEAD~1');
@@ -507,6 +551,7 @@ describe('review-gate pull request gate', () => {
 
   test('reads short clusters and treats an empty base as omitted', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
 
@@ -522,6 +567,7 @@ describe('review-gate pull request gate', () => {
 
   test('refuses when the PR base cannot be determined, instead of guessing main', () => {
     const repo = makePrRepo();
+
     git(repo, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD');
     reviewBoth(repo);
 
@@ -534,6 +580,7 @@ describe('review-gate pull request gate', () => {
 
   test('stops short-flag scanning at a boolean assignment', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
@@ -543,10 +590,12 @@ describe('review-gate pull request gate', () => {
 
   test('refuses a --repo override it cannot check', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     for (const command of ['gh pr -R owner/upstream create --base main', 'gh --repo=owner/upstream pr create']) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 2, command);
       assert.match(result.stderr, /only this checkout's own PRs/u);
     }
@@ -554,6 +603,7 @@ describe('review-gate pull request gate', () => {
 
   test('a switch from a subdirectory, or before a cd, is still refused', () => {
     const repo = makePrRepo();
+
     write(repo, 'scripts/x.txt', 'x\n');
     reviewBoth(repo);
 
@@ -567,6 +617,7 @@ describe('review-gate pull request gate', () => {
 
   test('one pull request command cannot hide another in the same command line', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     for (const command of [
@@ -579,6 +630,7 @@ describe('review-gate pull request gate', () => {
 
   test('keeps the outer command across a command substitution in its arguments', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
 
@@ -596,6 +648,7 @@ describe('review-gate pull request gate', () => {
 
   test('fails open when origin/main does not exist', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
 
@@ -609,6 +662,7 @@ describe('review-gate pull request gate', () => {
 describe('review-gate command substitutions', () => {
   test('refuses a base that comes from a command substitution', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     for (const flags of [
@@ -621,6 +675,7 @@ describe('review-gate command substitutions', () => {
       '-B=re$(printf lease)',
     ]) {
       const result = commit(repo, `${PR_CREATE} ${flags}`);
+
       assert.equal(result.status, 2, flags);
       assert.match(result.stderr, /pass the base name literally/u, flags);
     }
@@ -628,6 +683,7 @@ describe('review-gate command substitutions', () => {
 
   test('a substitution that never closes still leaves its outer commit or PR judged', () => {
     const repo = makePrRepo();
+
     write(repo, SOURCE, 'six\n');
     git(repo, 'add', '-A');
 
@@ -642,20 +698,25 @@ describe('review-gate command substitutions', () => {
 
   test('reads a heredoc: a quoted body is inert, an unquoted body still runs $(, apostrophes are literal', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
     // A quoted body with an apostrophe closes cleanly, so --base release after it is read and checked.
     const quoted = `gh pr create --body "$(cat <<'EOF'\nIt's ready.\nEOF\n)" --base release`;
     const blocked = commit(repo, quoted);
+
     assert.equal(blocked.status, 2);
     assert.match(blocked.stderr, /did not see/u);
+
     reviewBoth(repo);
+
     assert.equal(commit(repo, quoted).status, 0);
 
     // Unquoted: the substitution runs, whatever the apostrophe before it.
     for (const body of ["It's # PR $(@@)", '# PR $(@@)', "x 'y $(@@)"]) {
       const command = `cat <<EOF\n${body.replace('@@', PR_CREATE)}\nEOF`;
+
       assert.equal(commit(makePrRepo(), command).status, 2, command);
     }
 
@@ -683,6 +744,7 @@ describe('review-gate command substitutions', () => {
   test('refuses an unterminated PR command even from a directory that is not a repository', () => {
     const repo = makePrRepo();
     const elsewhere = mkdtempSync(join(tmpdir(), 'review-gate-cwd-'));
+
     fixtures.push(elsewhere);
 
     const result = commit(repo, `cd ${elsewhere} && gh pr create --title "$(cat`);
@@ -700,6 +762,7 @@ describe('review-gate command substitutions', () => {
       `echo x # it's $(${PR_CREATE})\necho y`,
     ]) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 0, command);
       assert.equal(result.stderr, '', command);
     }
@@ -710,10 +773,12 @@ describe('review-gate command substitutions', () => {
 
   test('refuses gh pr create after a cd whose target comes from a substitution', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     for (const command of [`cd "$(mktemp -d)" && ${PR_CREATE}`, `cd x$(pwd) && ${PR_CREATE} --base main`]) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 2, command);
       assert.match(result.stderr, /directory from a command substitution/u, command);
     }
@@ -725,6 +790,7 @@ describe('review-gate command substitutions', () => {
 
   test('fails closed when a substitution opened in a heredoc body never closes', () => {
     const repo = makePrRepo();
+
     reviewBoth(repo);
 
     // The unquoted body runs $(, which never closes; the apostrophe after it could hide the real command below.
@@ -789,6 +855,7 @@ describe('review-gate command substitutions', () => {
 
   test('a redirection operand is not a command argument', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
@@ -811,6 +878,7 @@ describe('review-gate command substitutions', () => {
 
   test('only a plain digit run before > is a file descriptor, and scopes do not leak', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     git(repo, 'update-ref', 'refs/remotes/origin/2', 'HEAD~1');
 
@@ -831,6 +899,7 @@ describe('review-gate command substitutions', () => {
 
   test('a substitution as a redirection operand does not turn its output into the command name', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
@@ -847,6 +916,7 @@ describe('review-gate command substitutions', () => {
 
   test('a process substitution is a word of the command, not a redirection', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
@@ -867,6 +937,7 @@ describe('review-gate command substitutions', () => {
 
   test('inside arithmetic, <( is a comparison and a paren, so << there is still a shift', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
@@ -879,6 +950,7 @@ describe('review-gate command substitutions', () => {
 
   test('&> and &>> are redirections, not a command separator', () => {
     const repo = makePrRepo();
+
     git(repo, 'update-ref', 'refs/remotes/origin/release', 'HEAD~1');
     git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
 
@@ -894,11 +966,13 @@ describe('review-gate command substitutions', () => {
 
   test('a directory taken from a substitution leaves the directory unchanged', () => {
     const repo = makePrRepo();
+
     write(repo, SOURCE, 'six\n');
     git(repo, 'add', '-A');
 
     for (const command of [`cd "$(git rev-parse --show-toplevel)" && ${COMMIT}`, `git -C "$(pwd)" commit -m change`]) {
       const result = commit(repo, command);
+
       assert.equal(result.status, 2, command);
       assert.doesNotMatch(result.stderr, /internal error/u, command);
     }
@@ -908,6 +982,7 @@ describe('review-gate command substitutions', () => {
 describe('review-gate audit holes (VV-586)', () => {
   test('blocks an untracked file that a git add -A in the same command would commit', () => {
     const repo = makeRepo();
+
     write(repo, 'photos/new/photo.yaml', 'title: x\n');
 
     const result = commit(repo, `git add -A && ${COMMIT}`);
@@ -918,16 +993,19 @@ describe('review-gate audit holes (VV-586)', () => {
 
   test('passes a reviewed untracked file, and blocks it again after an edit', () => {
     const repo = makeRepo();
+
     write(repo, 'photos/new/photo.yaml', 'title: x\n');
     write(repo, '.gitignore', 'ignored.png\n');
     write(repo, 'ignored.png', 'a\n');
     reviewBoth(repo);
+
     // An ignored file is never committed by add -A, so editing it does not need a review.
     write(repo, 'ignored.png', 'b\n');
 
     assert.equal(commit(repo, `git add -A && ${COMMIT}`).status, 0);
 
     write(repo, 'photos/new/photo.yaml', 'title: y\n');
+
     const result = commit(repo, `git add -A && ${COMMIT}`);
 
     assert.equal(result.status, 2);
@@ -936,6 +1014,7 @@ describe('review-gate audit holes (VV-586)', () => {
 
   test('finds a commit after a shell reserved word, behind time -p and rtk proxy, and by path', () => {
     const repo = makeRepo();
+
     write(repo, SOURCE, 'two\n');
     git(repo, 'add', '-A');
 

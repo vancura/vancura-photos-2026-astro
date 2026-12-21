@@ -23,6 +23,7 @@ const C3 = 18.6875;
 /** ST 2084 EOTF: signal in [0, 1] to nits. */
 function pqToNits(e: number): number {
   const p = e ** (1 / M2);
+
   return 10000 * (Math.max(p - C1, 0) / (C2 - C3 * p)) ** (1 / M1);
 }
 
@@ -35,16 +36,34 @@ const MAX_XMP_BYTES = 4 * 1024 * 1024; // a real XMP packet is a few KB; this on
 /** Text of one iTXt chunk body, or a reason it cannot be read. A chunk that is not the XMP packet gives ''. */
 function itxtText(body: Buffer): string | { problem: string } {
   const kEnd = body.indexOf(0);
-  if (kEnd < 0 || kEnd + 3 > body.length) return { problem: 'truncated iTXt chunk' };
-  if (body.toString('latin1', 0, kEnd) !== XMP_KEYWORD) return '';
+
+  if (kEnd < 0 || kEnd + 3 > body.length) {
+    return { problem: 'truncated iTXt chunk' };
+  }
+
+  if (body.toString('latin1', 0, kEnd) !== XMP_KEYWORD) {
+    return '';
+  }
+
   const compressed = body[kEnd + 1];
   const method = body[kEnd + 2];
   const langEnd = body.indexOf(0, kEnd + 3);
   const transEnd = langEnd < 0 ? -1 : body.indexOf(0, langEnd + 1);
-  if (transEnd < 0) return { problem: 'truncated iTXt chunk' };
+
+  if (transEnd < 0) {
+    return { problem: 'truncated iTXt chunk' };
+  }
+
   const data = body.subarray(transEnd + 1);
-  if (compressed !== 1) return data.toString('utf8');
-  if (method !== 0) return { problem: `unknown iTXt compression method ${method}` };
+
+  if (compressed !== 1) {
+    return data.toString('utf8');
+  }
+
+  if (method !== 0) {
+    return { problem: `unknown iTXt compression method ${method}` };
+  }
+
   try {
     return inflateSync(data, { maxOutputLength: MAX_XMP_BYTES }).toString('utf8');
   } catch (e) {
@@ -59,38 +78,61 @@ function itxtText(body: Buffer): string | { problem: string } {
  */
 export function peakFromXmp(png: Buffer, onProblem?: (reason: string) => void): number | undefined {
   let at = 8; // PNG signature
+
   while (at + 12 <= png.length) {
     const len = png.readUInt32BE(at);
     const type = png.toString('latin1', at + 4, at + 8);
+
     if (type === 'iTXt' || type === 'tEXt') {
       if (at + 8 + len > png.length) {
         onProblem?.(`${type} chunk length ${len} runs past the end of the file`);
         return undefined;
       }
+
       const body = png.subarray(at + 8, at + 8 + len);
       const text = type === 'iTXt' ? itxtText(body) : body.toString('latin1');
+
       if (typeof text !== 'string') {
         onProblem?.(text.problem);
+
         return undefined;
       }
+
       const m = PEAK_TAG.exec(text);
+
       if (m) {
         const nits = Number(m[1]);
-        if (Number.isFinite(nits) && nits > 0) return nits;
+
+        if (Number.isFinite(nits) && nits > 0) {
+          return nits;
+        }
+
         onProblem?.(`peak value "${m[1]}" is not a positive number`);
+
         return undefined;
       }
     }
-    if (type === 'IDAT') break; // metadata chunks of interest come before the pixel data
+
+    if (type === 'IDAT') {
+      break;
+    } // metadata chunks of interest come before the pixel data
+
     at += 12 + len;
   }
+
   return undefined;
 }
 
 /** Brightest sample of a 16-bit PQ buffer, in nits. */
 export function measurePeakNits(rgb16: Uint16Array): number {
   let max = 0;
-  for (const v of rgb16) if (v > max) max = v;
+
+  for (const v of rgb16) {
+    if (v > max) {
+      max = v;
+    }
+  }
+
   return pqToNits(max / 65535);
 }
 
@@ -109,30 +151,52 @@ export async function resolvePeak(
  */
 export function ratioQuantile(hdrRaw: Buffer, sdrRgba: Uint8Array): number {
   const pixels = sdrRgba.length / 4;
-  if (hdrRaw.length !== sdrRgba.length)
+
+  if (hdrRaw.length !== sdrRgba.length) {
     throw new Error(`ratioQuantile: hdr ${hdrRaw.length} bytes vs sdr ${sdrRgba.length} bytes`);
+  }
+
   const counts = new Uint32Array(1024 * 256);
+
   for (let i = 0; i < pixels; i++) {
     const w = hdrRaw.readUInt32LE(i * 4);
+
     for (let c = 0; c < 3; c++) {
       const k = ((w >>> (10 * c)) & 0x3ff) * 256 + (sdrRgba[i * 4 + c] ?? 0);
+
       counts[k] = (counts[k] ?? 0) + 1;
     }
   }
+
   const hdrLin = Float64Array.from({ length: 1024 }, (_, c) => pqToNits(c / 1023) / SDR_WHITE_NITS);
   const sdrLin = Float64Array.from({ length: 256 }, (_, c) => srgbToLin(c / 255));
   const used: { ratio: number; n: number }[] = [];
+
   for (let k = 0; k < counts.length; k++) {
     const n = counts[k] ?? 0;
-    if (n) used.push({ ratio: ((hdrLin[k >> 8] ?? 0) + OFFSET) / ((sdrLin[k & 255] ?? 0) + OFFSET), n });
+
+    if (n) {
+      used.push({
+        ratio: ((hdrLin[k >> 8] ?? 0) + OFFSET) / ((sdrLin[k & 255] ?? 0) + OFFSET),
+        n,
+      });
+    }
   }
+
   used.sort((a, b) => a.ratio - b.ratio);
+
   const index = Math.floor(pixels * 3 * QUANTILE);
+
   let seen = 0;
+
   for (const { ratio, n } of used) {
     seen += n;
-    if (seen > index) return ratio;
+
+    if (seen > index) {
+      return ratio;
+    }
   }
+
   throw new Error('ratioQuantile: no samples');
 }
 

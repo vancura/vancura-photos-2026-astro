@@ -5,6 +5,7 @@
   visibility: hidden;
   animation: grid-reveal 0s 2s forwards;
 }
+
 @keyframes grid-reveal {
   to {
     visibility: visible;
@@ -16,13 +17,16 @@
   display: block;
   position: relative;
 }
+
 .grid[data-layout="justified"] > a {
   position: absolute;
 }
+
 .grid > a {
   position: relative;
   background-color: var(--color-tile);
 }
+
 .grid > a:focus-visible {
   z-index: 1;
   outline: 2px solid #fff;
@@ -40,21 +44,25 @@
     transition: opacity 200ms;
     pointer-events: none;
   }
+
   .grid > a:hover::after,
   .grid > a:focus-visible::after {
     opacity: 0;
   }
 }
+
 @media (hover: hover) and (dynamic-range: high) {
   .grid img {
     dynamic-range-limit: standard;
     transition: dynamic-range-limit 200ms;
   }
+
   .grid > a:hover img,
   .grid > a:focus-visible img {
     dynamic-range-limit: no-limit;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .grid > a::after,
   .grid img {

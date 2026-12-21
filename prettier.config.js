@@ -10,6 +10,5 @@ export default {
   printWidth: 120,
   endOfLine: 'lf',
   proseWrap: 'always',
-  // Long YAML values (cache keys, expressions) stay on one line.
   overrides: [{ files: ['*.yml', '*.yaml'], options: { proseWrap: 'preserve' } }],
 };

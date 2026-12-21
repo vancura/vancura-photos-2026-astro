@@ -9,5 +9,6 @@ export async function thumbhashOf(rgb8: Uint8Array, width: number, height: numbe
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
+
   return Buffer.from(rgbaToThumbHash(info.width, info.height, data)).toString('base64');
 }

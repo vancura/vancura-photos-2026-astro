@@ -26,12 +26,15 @@ test('the feed escapes every special character in the alt text once', async () =
   const { GET } = await import('../../src/pages/rss.xml');
   const xml = await (await GET({ site: new URL('https://vancura.photos') } as never)).text();
   const content = /<content:encoded>([\s\S]*?)<\/content:encoded>/.exec(xml)?.[1] ?? '';
+
   const html = content
-    .replace(/^<!\[CDATA\[|\]\]>$/g, '')
+    .replace(/^<!\[CDATA\[|]]>$/g, '')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&');
+
   const attr = /alt="([^"]*)"/.exec(html)?.[1] ?? '';
+
   expect(attr).toBe('Tom &amp; Jerry &lt;b&gt; &quot;quoted&quot; &gt; end');
 });

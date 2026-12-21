@@ -16,6 +16,7 @@ await writeFile(`${dir}apple-touch-icon.png`, await png(180)); // opaque, square
 
 const icon = await png(32);
 const header = Buffer.alloc(22); // ICONDIR + one ICONDIRENTRY pointing at the embedded PNG
+
 header.writeUInt16LE(1, 2); // type: icon
 header.writeUInt16LE(1, 4); // image count
 header.writeUInt8(32, 6);
@@ -24,4 +25,5 @@ header.writeUInt16LE(1, 10); // colour planes
 header.writeUInt16LE(32, 12); // bits per pixel
 header.writeUInt32LE(icon.length, 14);
 header.writeUInt32LE(22, 18);
+
 await writeFile(`${dir}favicon.ico`, Buffer.concat([header, icon]));

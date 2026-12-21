@@ -8,7 +8,9 @@ const SCRIPT = fileURLToPath(new URL('../../.claude/hooks/remote-guard.sh', impo
 /** The guard's verdict for one Bash command: 'ask' (permission prompt) or 'allow'. */
 function verdict(command) {
   const result = spawnSync('bash', [SCRIPT], { input: JSON.stringify({ tool_input: { command } }), encoding: 'utf8' });
+
   assert.equal(result.status, 0, result.stderr);
+
   return result.stdout.includes('"permissionDecision":"ask"') ? 'ask' : 'allow';
 }
 

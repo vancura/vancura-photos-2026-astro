@@ -15,16 +15,23 @@ export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
 /** IMAGE_ORIGIN overrides the default for local previews only (index.ts refuses it together with an upload). */
 export function resolveImageOrigin(env: Record<string, string | undefined>): string {
   const v = env['IMAGE_ORIGIN'];
-  if (v === undefined) return DEFAULT_IMAGE_ORIGIN;
+
+  if (v === undefined) {
+    return DEFAULT_IMAGE_ORIGIN;
+  }
+
   let url: URL;
+
   try {
     url = new URL(v);
   } catch {
     throw new Error(`IMAGE_ORIGIN "${v}" is not a valid URL`);
   }
+
   if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !v.endsWith('/')) {
     throw new Error(`IMAGE_ORIGIN "${v}" must be an http(s) URL ending in "/"`);
   }
+
   return v;
 }
 
@@ -51,7 +58,11 @@ export const renderKey = (encoder: string): string =>
 
 export async function inputHash(source: PhotoSource, meta: PhotoMeta, key: string): Promise<string> {
   const h = createHash('sha256');
-  for (const file of source.kind === 'hdr' ? [source.hdr, source.sdr] : [source.sdr]) h.update(await readFile(file));
+
+  for (const file of source.kind === 'hdr' ? [source.hdr, source.sdr] : [source.sdr]) {
+    h.update(await readFile(file));
+  }
+
   return h.update(JSON.stringify(meta.focus)).update(key).digest('hex');
 }
 
@@ -64,8 +75,13 @@ export function toEntry(
   const sources = rendered.files
     .flatMap((f) => (f.width === 'og' ? [] : [{ w: f.width, url: IMAGE_ORIGIN + f.name }]))
     .sort((a, b) => a.w - b.w);
+
   const og = rendered.files.find((f) => f.width === 'og');
-  if (!og) throw new Error(`${slug}: rendering produced no OG image`);
+
+  if (!og) {
+    throw new Error(`${slug}: rendering produced no OG image`);
+  }
+
   return {
     slug,
     width: rendered.width,
@@ -84,5 +100,6 @@ export const entryNames = (e: ManifestEntry): string[] =>
 /** Every file name referenced in prev and not in next. */
 export function staleNames(prev: Manifest, next: Manifest): string[] {
   const keep = new Set(next.photos.flatMap(entryNames));
+
   return prev.photos.flatMap(entryNames).filter((n) => !keep.has(n));
 }

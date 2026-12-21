@@ -38,8 +38,10 @@ const url = `${ORIGIN}${canonicalPath}`;
     {ogImage && <meta name="twitter:image" content={ogImage} />}
     <slot name="head" />
   </head>
+
   <body class="m-0 bg-black font-sans">
     <slot />
+
     <script>
       import '../client/app';
     </script>

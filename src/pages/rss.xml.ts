@@ -5,6 +5,7 @@ import { loadPhotos, ORIGIN, pickSource } from '../lib/site';
 
 export async function GET(context: APIContext) {
   const photos = await loadPhotos();
+
   return rss({
     title: 'vancura.photos',
     description: 'New photos on vancura.photos.',

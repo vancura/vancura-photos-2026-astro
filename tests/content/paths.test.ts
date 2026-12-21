@@ -5,6 +5,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 test('sitePaths honours SITE_CONTENT_DIR', () => {
   vi.stubEnv('SITE_CONTENT_DIR', '/tmp/site');
+
   expect(sitePaths()).toEqual({
     photosDir: '/tmp/site/photos',
     manifestPath: '/tmp/site/manifest.json',

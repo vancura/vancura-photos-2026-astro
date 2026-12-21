@@ -5,7 +5,11 @@ import { expect, test, type Page } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.route('https://img.vancura.photos/**', async (route) => {
     const slug = /img\.vancura\.photos\/(.+)-(?:\d+|og)-[0-9a-f]{8}\.jpg$/.exec(route.request().url())?.[1];
-    if (!slug) return route.abort();
+
+    if (!slug) {
+      return route.abort();
+    }
+
     return route.fulfill({ contentType: 'image/jpeg', body: await readFile(`tests/fixtures/e2e/img/${slug}.jpg`) });
   });
 });
@@ -14,6 +18,7 @@ test.beforeEach(async ({ page }) => {
 const tiles = (page: Page) => page.locator('[data-layout=justified] > a');
 const focusedSlug = (page: Page) =>
   page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset['slug']);
+
 // A property on window survives only while the document does: proves a navigation stayed in place.
 const mark = (page: Page) => page.evaluate(() => Object.assign(window, { sameDocument: true }));
 const sameDocument = (page: Page) => page.evaluate(() => 'sameDocument' in window);
@@ -27,14 +32,19 @@ test('tiles have placeholders with the right ratio before images load', async ({
   await page.unrouteAll();
   await page.route('https://img.vancura.photos/**', (route) => route.abort());
   await openGrid(page);
+
   const photos: { width: number; height: number }[] = await (await page.request.get('/photos.json')).json();
+
   // Every tile keeps its photo's ratio, also harbour-dusk alone above the panorama (720x480, the row stays ragged).
   for (const [i, p] of photos.entries()) {
     const box = await tiles(page).nth(i).boundingBox();
+
     expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(p.width / p.height, 1);
   }
+
   for (const tile of await tiles(page).all()) {
     await expect(tile).toHaveCSS('background-image', /^url\("data:image\/png/);
+
     expect(await tile.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
   }
 });
@@ -44,28 +54,39 @@ test('arrow keys move a visible focus and Enter opens the photo', async ({ page 
   await page.keyboard.press('Tab'); // vancura.photos
   await page.keyboard.press('Tab'); // Contact
   await page.keyboard.press('Tab'); // the one tile in the tab order
+
   expect(await focusedSlug(page)).toBe('harbour-dusk');
+
   await page.keyboard.press('ArrowDown');
+
   expect(await focusedSlug(page)).toBe('ridge-pano');
+
   await expect(page.locator(':focus')).toHaveCSS('outline-style', 'solid');
   await expect(page.locator('[data-layout=justified] > a[tabindex="0"]')).toHaveCount(1);
   await page.keyboard.press('ArrowRight');
+
   expect(await focusedSlug(page)).toBe('plain-room');
+
   await page.keyboard.press('ArrowLeft');
   await mark(page);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
   await expect(page.getByRole('heading', { name: 'Ridge panorama' })).toBeVisible();
   await expect(page).toHaveTitle('Ridge panorama - vancura.photos');
+
   expect(await sameDocument(page)).toBe(true);
 });
 
 test('Esc from a photo opened in the grid returns with focus on its tile', async ({ page }) => {
   await openGrid(page);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+
   const y = await page.evaluate(() => scrollY);
+
   expect(y).toBeGreaterThan(0);
+
   const length = await page.evaluate(() => history.length);
+
   await mark(page);
   await tiles(page).nth(2).click();
   await expect(page).toHaveURL(/\/photos\/plain-room$/);
@@ -74,9 +95,12 @@ test('Esc from a photo opened in the grid returns with focus on its tile', async
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/photos$/);
   await expect.poll(() => focusedSlug(page)).toBe('plain-room');
+
   expect(await page.evaluate(() => history.length)).toBe(length + 1); // one push, then back (not a second push)
   expect(await page.evaluate(() => scrollY)).toBe(y);
+
   await expect(page).toHaveTitle('Photos - vancura.photos');
+
   expect(await sameDocument(page)).toBe(true);
 });
 
@@ -94,6 +118,7 @@ test('Esc on a photo entered directly mounts the grid in place, and Back returns
   await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
   await expect(page.getByRole('heading', { name: 'Ridge panorama' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'A long mountain ridge under a flat sky' })).toBeVisible();
+
   expect(await sameDocument(page)).toBe(true);
 });
 
@@ -101,23 +126,33 @@ test('opening and closing a photo animate the shared photo, except under reduced
   // Counts transitions whose ::view-transition-group(photo) ran, i.e. one element per side carried the name.
   await page.addInitScript(() => {
     const counts = { started: 0, shared: 0 };
+
     Object.assign(window, { counts });
+
     const start = document.startViewTransition.bind(document);
+
     document.startViewTransition = (update?: ViewTransitionUpdateCallback) => {
       counts.started++;
+
       const t = start(update);
+
       t.ready.then(
         () => {
           const names = document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement);
-          if (names.includes('::view-transition-group(photo)')) counts.shared++;
+
+          if (names.includes('::view-transition-group(photo)')) {
+            counts.shared++;
+          }
         },
         () => {},
       );
       return t;
     };
   });
+
   const counts = () =>
     page.evaluate(() => (window as unknown as { counts: { started: number; shared: number } }).counts);
+
   await openGrid(page);
   await tiles(page).first().click();
   await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
@@ -126,6 +161,7 @@ test('opening and closing a photo animate the shared photo, except under reduced
   await expect.poll(() => focusedSlug(page)).toBe('harbour-dusk');
   await expect.poll(counts).toEqual({ started: 2, shared: 2 });
   await page.waitForFunction(() => document.getAnimations().length === 0);
+
   // The name is only lent to the tile for the transition.
   expect(
     await tiles(page)
@@ -138,6 +174,7 @@ test('opening and closing a photo animate the shared photo, except under reduced
   await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect.poll(() => focusedSlug(page)).toBe('harbour-dusk');
+
   expect((await counts()).started).toBe(2);
 });
 
@@ -147,37 +184,54 @@ for (const [width, height] of [
 ]) {
   test(`the client grid takes over the static one in place at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width: width ?? 0, height: height ?? 0 });
+
     // Hold the app script back, as on a slow network, so the static page gets its first paint before the client runs.
     await page.route('**/_astro/*.js', async (route) => {
       await new Promise((r) => setTimeout(r, 300));
       await route.continue();
     });
+
     const requested: string[] = [];
+
     page.on('request', (r) => {
-      if (r.url().startsWith('https://img.vancura.photos/')) requested.push(r.url());
+      if (r.url().startsWith('https://img.vancura.photos/')) {
+        requested.push(r.url());
+      }
     });
+
     await page.addInitScript(() => {
       const shift = { sum: 0, firstImg: null as Element | null };
+
       Object.assign(window, { shift });
+
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) shift.sum += (e as PerformanceEntry & { value: number }).value;
+        for (const e of list.getEntries()) {
+          shift.sum += (e as PerformanceEntry & { value: number }).value;
+        }
       }).observe({ type: 'layout-shift', buffered: true });
+
       // 'interactive' comes after parsing and before module scripts run: the static grid, not yet adopted.
       document.addEventListener('readystatechange', () => {
-        if (document.readyState === 'interactive') shift.firstImg = document.querySelector('main img');
+        if (document.readyState === 'interactive') {
+          shift.firstImg = document.querySelector('main img');
+        }
       });
     });
+
     await page.goto('/photos');
     await expect(tiles(page)).toHaveCount(3);
     await page.waitForFunction(() => [...document.images].every((i) => i.complete));
     await page.waitForTimeout(100);
+
     const result = await page.evaluate(() => {
       const { shift } = window as unknown as { shift: { sum: number; firstImg: Element | null } };
+
       return {
         sum: shift.sum,
         same: shift.firstImg !== null && shift.firstImg === document.querySelector('[data-layout=justified] > a img'),
       };
     });
+
     expect(result.same).toBe(true);
     expect(result.sum).toBeLessThan(0.1);
     expect(requested.length).toBeGreaterThan(0);
@@ -187,6 +241,7 @@ for (const [width, height] of [
 
 test('only one main landmark is exposed, in either view', async ({ page }) => {
   const exposed = page.locator('main:not([hidden]):not([aria-hidden="true"])');
+
   await openGrid(page);
   await expect(exposed).toHaveCount(1);
   await tiles(page).first().click();
@@ -201,11 +256,14 @@ test('only one main landmark is exposed, in either view', async ({ page }) => {
 
 test('inactive tiles are dimmed by an overlay, not a filter, until hovered', async ({ page }) => {
   await openGrid(page);
+
   const overlay = () =>
     tiles(page)
       .first()
       .evaluate((a) => getComputedStyle(a, '::after').opacity);
+
   expect(Number(await overlay())).toBeGreaterThan(0);
+
   await tiles(page).first().hover();
   await expect.poll(overlay).toBe('0');
   await expect(tiles(page).locator('img').first()).toHaveCSS('filter', 'none');
@@ -215,6 +273,7 @@ test('pinch-zoom is off on every page, and the page still pans', async ({ page }
   for (const path of ['/', '/photos', '/contact']) {
     await page.goto(path);
     await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1, user-scalable=no/);
+
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
   }
 });
@@ -224,9 +283,13 @@ test.describe('touch', () => {
 
   test('touch devices are not dimmed', async ({ page }) => {
     await openGrid(page);
+
     expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+
     const tile = tiles(page).first();
+
     expect(await tile.evaluate((a) => getComputedStyle(a, '::after').content)).toBe('none'); // no overlay
+
     await expect(tile.locator('img')).toHaveCSS('filter', 'none');
   });
 });
@@ -236,8 +299,11 @@ test.describe('without JavaScript', () => {
 
   test('the static grid links every photo, and every image has a src and a srcset', async ({ page }) => {
     await page.goto('/photos');
+
     const imgs = page.locator('main.grid img');
+
     await expect(imgs).toHaveCount(3);
+
     for (const img of await imgs.all()) {
       await expect(img).toHaveAttribute('src', /^https:\/\/img\.vancura\.photos\//);
       await expect(img).toHaveAttribute('srcset', /480w/);
@@ -247,6 +313,7 @@ test.describe('without JavaScript', () => {
 
 test('/photos.json is prefetched on idle after the grid mounts', async ({ page }) => {
   const request = page.waitForRequest((r) => r.url().endsWith('/photos.json'));
+
   await openGrid(page);
   await request; // nothing was clicked
 });
@@ -259,17 +326,21 @@ test('opening a tile while /photos.json fails loads the static photo page', asyn
   await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
   await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Boats moored in a harbour at dusk' })).toBeVisible();
+
   expect(await sameDocument(page)).toBe(false); // a full page load, not the empty viewer
 });
 
 // Holds /photos.json until the returned function is called; `edit` can change what it then delivers.
 async function holdPhotos(page: Page, edit = (photos: { slug: string }[]) => photos): Promise<() => void> {
   let release = (): void => {};
+
   const held = new Promise<void>((r) => (release = r));
+
   await page.route('**/photos.json', async (route) => {
     await held;
     await route.fulfill({ json: edit(await (await route.fetch()).json()) });
   });
+
   return () => release();
 }
 
@@ -287,18 +358,22 @@ for (const [again, name] of [
     await expect(page.locator('main[data-view=grid]')).not.toHaveAttribute('inert');
     await tiles(page).nth(again).click();
     await expect(page).toHaveURL(/\/photos\/.+/);
+
     release();
+
     const viewer = page.locator('main[data-view=photo]');
     await expect(viewer.locator('.viewer-track')).toHaveCount(1);
     await expect(viewer).toHaveAttribute('data-mode', 'fill'); // touch-action: none hangs on it
     await expect(viewer).toHaveAttribute('data-panels');
     await expect(page).toHaveTitle(again === 0 ? 'Harbour at dusk - vancura.photos' : 'Plain room - vancura.photos');
+
     expect(await sameDocument(page)).toBe(true);
   });
 }
 
 test('a replaced start that fails does not orphan the viewer that replaced it', async ({ page }) => {
   const release = await holdPhotos(page, (photos) => photos.filter((p) => p.slug !== 'harbour-dusk'));
+
   await openGrid(page);
   await tiles(page).first().click();
   await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
@@ -306,7 +381,9 @@ test('a replaced start that fails does not orphan the viewer that replaced it', 
   await expect(page.locator('main[data-view=grid]')).not.toHaveAttribute('inert');
   await tiles(page).nth(2).click();
   await expect(page).toHaveURL(/\/photos\/plain-room$/);
+
   release();
+
   await expect(page.locator('.viewer-track')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/photos$/);
@@ -317,28 +394,36 @@ test('a photo page left before its viewer mounts does not keep its image over th
   await openGrid(page);
   await tiles(page).first().click();
   await expect(page).toHaveTitle('Harbour at dusk - vancura.photos');
+
   const release = await holdPhotos(page);
+
   await page.reload();
   await mark(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/photos$/);
+
   release();
+
   await expect(tiles(page)).toHaveCount(3);
   await expect(page).toHaveTitle('Photos - vancura.photos'); // the late start does not rename the grid
   await tiles(page).nth(2).click();
   await expect(page).toHaveTitle('Plain room - vancura.photos');
   await expect(page.locator('main[data-view=photo] > img')).toHaveCount(0);
+
   expect(await sameDocument(page)).toBe(true);
 });
 
 // Holds /photos.json until the returned function is called, then fails it with a 500.
 async function failPhotosLate(page: Page): Promise<() => void> {
   let release = (): void => {};
+
   const held = new Promise<void>((r) => (release = r));
+
   await page.route('**/photos.json', async (route) => {
     await held;
     await route.fulfill({ status: 500 });
   });
+
   return () => release();
 }
 
@@ -347,45 +432,63 @@ async function reloadOnPhotoThenBack(page: Page) {
   await openGrid(page);
   await tiles(page).first().click();
   await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+
   const release = await failPhotosLate(page);
+
   await page.reload();
   await mark(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/photos$/);
+
   return release;
 }
 
 test('a late /photos.json failure does not pull the visitor off the photo they went forward to', async ({ page }) => {
   const release = await reloadOnPhotoThenBack(page);
+
   await page.goForward();
   await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+
   release();
+
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+
   expect(await sameDocument(page)).toBe(true);
 });
 
 test('a late /photos.json failure on the grid still loads the static /photos page', async ({ page }) => {
   const release = await reloadOnPhotoThenBack(page);
   const loaded = page.waitForEvent('load');
+
   release();
+
   await loaded;
   await expect(page).toHaveURL(/\/photos$/);
+
   expect(await sameDocument(page)).toBe(false);
+
   await expect(tiles(page)).toHaveCount(3);
 });
 
 test('Back, Forward, Back before the failure ends in exactly one full load of /photos', async ({ page }) => {
   const release = await reloadOnPhotoThenBack(page);
+
   await page.goForward();
   await page.goBack();
   await expect(page).toHaveURL(/\/photos$/);
+
   let loads = 0;
+
   page.on('load', () => loads++); // full loads only: history moves within a document do not fire it
+
   const loaded = page.waitForEvent('load');
+
   release();
+
   await loaded;
   await expect(tiles(page)).toHaveCount(3);
   await page.waitForTimeout(500);
+
   expect(loads).toBe(1);
 });

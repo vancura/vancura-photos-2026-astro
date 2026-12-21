@@ -12,6 +12,7 @@ export function setRect(el: HTMLElement, r: Rect): void {
  */
 export async function toggleFit(el: HTMLElement, from: Rect, to: Rect, durationMs: 300 | 0): Promise<void> {
   const transform = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.width}, ${to.height / from.height})`;
+
   const anim =
     durationMs > 0
       ? el.animate(
@@ -25,9 +26,14 @@ export async function toggleFit(el: HTMLElement, from: Rect, to: Rect, durationM
   try {
     await anim?.finished;
   } catch (e: unknown) {
-    if (e instanceof DOMException && e.name === 'AbortError') return;
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      return;
+    }
+
     throw e;
   }
+
   setRect(el, to);
+
   anim?.cancel(); // drop the held end frame only once the geometry matches it
 }

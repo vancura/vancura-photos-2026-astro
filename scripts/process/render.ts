@@ -20,6 +20,7 @@ type Rung = { rgb16: Uint16Array; width: number; height: number };
 
 // Display P3 profile for plain JPEGs; sharp would colour-convert a raw input if asked to tag it, so it is attached by hand.
 let p3Icc: Promise<Buffer> | undefined;
+
 export const displayP3 = (): Promise<Buffer> =>
   (p3Icc ??= sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } })
     .withIccProfile('p3')
@@ -27,7 +28,11 @@ export const displayP3 = (): Promise<Buffer> =>
     .toBuffer()
     .then(async (b) => {
       const { icc } = await sharp(b).metadata();
-      if (!icc) throw new Error('sharp built-in p3 profile missing');
+
+      if (!icc) {
+        throw new Error('sharp built-in p3 profile missing');
+      }
+
       return icc;
     }));
 
@@ -42,8 +47,13 @@ async function read16(file: string, width: number): Promise<Rung> {
     .resize({ width, withoutEnlargement: true })
     .raw({ depth: 'ushort' })
     .toBuffer({ resolveWithObject: true });
-  if (info.channels !== 3) throw new Error(`${file}: expected 3 channels, got ${info.channels}`);
+
+  if (info.channels !== 3) {
+    throw new Error(`${file}: expected 3 channels, got ${info.channels}`);
+  }
+
   const copy = new Uint8Array(data).buffer; // copy: Buffer byteOffset may be odd
+
   return { rgb16: new Uint16Array(copy), width: info.width, height: info.height };
 }
 
@@ -52,8 +62,10 @@ async function checkSdr(slug: string, file: string, p3: Buffer): Promise<void> {
   const { icc } = await sharp(file).metadata();
   const have = readIccColorants(icc);
   const want = readIccColorants(p3);
+
   if (!have || !want || have.some((v, i) => Math.abs(v - (want[i] ?? 0)) > 0.002)) {
     const name = file.split('/').at(-1);
+
     throw new ContentError(
       `${slug}: ${name} is not tagged Display P3 (${have ? 'different primaries' : 'no usable ICC profile'}); export it as Display P3`,
     );
@@ -63,12 +75,14 @@ async function checkSdr(slug: string, file: string, p3: Buffer): Promise<void> {
 /** Pixel size after the EXIF orientation is applied (orientations 5-8 swap the axes). */
 async function orientedSize(file: string): Promise<{ width: number; height: number }> {
   const { width = 0, height = 0, orientation = 1 } = await sharp(file).metadata();
+
   return orientation >= 5 ? { width: height, height: width } : { width, height };
 }
 
 async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<void> {
   const { icc } = await sharp(source.hdr).metadata();
   const cicp = readIccCicp(icc)?.join(',');
+
   if (cicp !== '12,16,0,1') {
     throw new ContentError(
       `${source.slug}: hdr.png must be Display P3 + PQ, full range (cICP 12,16,0,1); found ${cicp ?? 'no cICP tag'}`,
@@ -78,10 +92,12 @@ async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<
 
 const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
   const rgba = new Uint8Array(pixels * 4);
+
   for (let i = 0; i < pixels; i++) {
     rgba.set(rgb8.subarray(i * 3, i * 3 + 3), i * 4);
     rgba[i * 4 + 3] = 255;
   }
+
   return rgba;
 };
 
@@ -98,6 +114,7 @@ async function gainMapScaling(
     const xmpPeak = peakFromXmp(await readFile(source.hdr), (reason) =>
       console.warn(`${source.slug}: unreadable HDR peak metadata (${reason}), using the measured peak instead`),
     );
+
     const peak = await resolvePeak(xmpPeak, async () => measurePeakNits((await read16(source.hdr, srcWidth)).rgb16));
     const [hdr, sdr] = await Promise.all([read16(source.hdr, top), read16(source.sdr, top)]);
     const rgba = toRgba(quantize16To8(sdr.rgb16, top), sdr.width * sdr.height);
@@ -115,11 +132,18 @@ export async function renderPhoto(
   meta: PhotoMeta,
 ): Promise<{ files: RenderedFile[]; width: number; height: number; thumbhash: string }> {
   const icc = await displayP3();
+
   await checkSdr(source.slug, source.sdr, icc);
-  if (source.kind === 'hdr') await checkHdr(source);
+
+  if (source.kind === 'hdr') {
+    await checkHdr(source);
+  }
+
   const { width: srcWidth, height: srcHeight } = await orientedSize(source.sdr);
+
   if (source.kind === 'hdr') {
     const hm = await orientedSize(source.hdr);
+
     if (hm.width !== srcWidth || hm.height !== srcHeight) {
       throw new ContentError(
         `${source.slug}: hdr.png is ${hm.width}x${hm.height} but the sdr file is ${srcWidth}x${srcHeight}`,
@@ -128,19 +152,26 @@ export async function renderPhoto(
   }
 
   const files: RenderedFile[] = [];
+
   let thumbhash = '';
   let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
 
   const ladder = ladderFor(srcWidth);
   const scaling = source.kind === 'hdr' ? await gainMapScaling(source, srcWidth, ladder.at(-1) ?? srcWidth) : undefined;
+
   for (const w of ladder) {
     const sdr = await read16(source.sdr, w);
     const sdr8 = quantize16To8(sdr.rgb16, w);
+
     let jpeg: Buffer;
+
     if (source.kind === 'hdr' && scaling) {
       const hdr = await read16(source.hdr, w);
-      if (hdr.width !== sdr.width || hdr.height !== sdr.height)
+
+      if (hdr.width !== sdr.width || hdr.height !== sdr.height) {
         throw new Error(`${source.slug}: size mismatch at ${w}`);
+      }
+
       jpeg = await encodeGainMap({
         hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height),
         sdr: toRgba(sdr8, sdr.width * sdr.height),
@@ -152,19 +183,30 @@ export async function renderPhoto(
       const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
         .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
         .toBuffer();
+
       jpeg = attachIcc(plain, icc);
     }
+
     files.push({ name: outputName(source.slug, w, jpeg), width: w, bytes: jpeg });
-    if (!thumbhash) thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);
+
+    if (!thumbhash) {
+      thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);
+    }
+
     // OG comes from the first rung that covers 1200x630, else the largest
     if (!ogSource && ((sdr.width >= OG_SIZE.width && sdr.height >= OG_SIZE.height) || w === ladder.at(-1))) {
       ogSource = { rgb8: sdr8, width: sdr.width, height: sdr.height };
     }
   }
 
-  if (!ogSource) throw new Error(`${source.slug}: no rendition to build the OG image from`);
+  if (!ogSource) {
+    throw new Error(`${source.slug}: no rendition to build the OG image from`);
+  }
+
   const ogPlain = await renderOg(ogSource.rgb8, ogSource.width, ogSource.height, meta.focus);
   const og = attachIcc(ogPlain, icc);
+
   files.push({ name: outputName(source.slug, 'og', og), width: 'og', bytes: og });
+
   return { files, width: srcWidth, height: srcHeight, thumbhash };
 }

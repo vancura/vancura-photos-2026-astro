@@ -3,31 +3,38 @@
   position: absolute;
   inset: 0;
 }
+
 .viewer-slot {
   overflow: hidden;
 }
+
 .viewer-frame {
   position: absolute;
   background-size: 100% 100%;
 }
+
 .viewer-frame > img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
 .viewer-frame > img.pending {
   visibility: hidden;
 }
+
 /* Set once the client viewer runs, so the static page keeps the browser's own touch handling until then. */
 [data-view="photo"][data-mode] {
   touch-action: none;
   overscroll-behavior: none;
 }
+
 .viewer-track {
   user-select: none;
   -webkit-user-select: none;
 }
+
 .viewer-error {
   position: absolute;
   inset: auto 0 50% 0;

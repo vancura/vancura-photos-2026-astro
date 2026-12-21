@@ -16,9 +16,13 @@ test('panels default visible and survive storage errors', () => {
 
 test('writePanelsVisible stores the choice and only warns when storage throws', () => {
   const setItem = vi.fn();
+
   writePanelsVisible({ setItem }, false);
+
   expect(setItem).toHaveBeenCalledWith('panels-visible', 'false');
+
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
   expect(() =>
     writePanelsVisible(
       {
@@ -29,6 +33,8 @@ test('writePanelsVisible stores the choice and only warns when storage throws', 
       true,
     ),
   ).not.toThrow();
+
   expect(warn).toHaveBeenCalledOnce();
+
   warn.mockRestore();
 });

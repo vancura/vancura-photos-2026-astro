@@ -7,6 +7,7 @@ import { describe } from '../../lib/text';
 export async function getStaticPaths() {
   return (await loadPhotos()).map((photo) => ({ params: { slug: photo.slug }, props: { photo } }));
 }
+
 const { photo } = Astro.props;
 ---
 

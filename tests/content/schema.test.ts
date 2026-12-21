@@ -3,19 +3,24 @@ import { PhotoMetaSchema } from '../../src/content/schema';
 
 test('accepts minimal yaml and fills defaults', () => {
   const m = PhotoMetaSchema.parse({ title: 'Žižkov v mlze', date: '2023-11-02', alt: 'Fog' });
+
   expect(m.focus).toEqual([0.5, 0.5]);
   expect(m.draft).toBe(false);
 });
+
 test('shutter written as a number becomes a string', () => {
   expect(PhotoMetaSchema.parse({ title: 't', date: '2023-01-01', alt: 'a', shutter: 2 }).shutter).toBe('2');
 });
+
 test('rejects unknown keys and bad dates', () => {
   expect(() => PhotoMetaSchema.parse({ title: 't', date: '2023-1-1', alt: 'a' })).toThrow();
   expect(() => PhotoMetaSchema.parse({ title: 't', date: '2023-01-01', alt: 'a', gps: 1 })).toThrow();
 });
+
 test('rejects impossible calendar dates', () => {
   for (const date of ['2024-13-45', '2024-02-30', '2023-02-29']) {
     expect(() => PhotoMetaSchema.parse({ title: 't', date, alt: 'a' })).toThrow('not a real calendar date');
   }
+
   expect(PhotoMetaSchema.parse({ title: 't', date: '2024-02-29', alt: 'a' }).date).toBe('2024-02-29');
 });

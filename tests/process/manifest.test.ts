@@ -27,6 +27,7 @@ const entry = (slug: string, names: string[]) => ({
   og: `https://img.vancura.photos/${names.find((n) => n.includes('-og-')) ?? ''}`,
   inputHash: 'x',
 });
+
 const m = (names: string[]): Manifest => ({ version: 1, photos: [entry('a', names)] });
 
 test('staleNames', () => {
@@ -35,6 +36,7 @@ test('staleNames', () => {
 
 test('toEntry builds urls and sorts sources by width', () => {
   const bytes = Buffer.alloc(0);
+
   const e = toEntry(
     'a',
     {
@@ -50,11 +52,14 @@ test('toEntry builds urls and sorts sources by width', () => {
     'h',
     true,
   );
+
   expect(e.sources).toEqual([
     { w: 480, url: 'https://img.vancura.photos/a-480-1.jpg' },
     { w: 960, url: 'https://img.vancura.photos/a-960-2.jpg' },
   ]);
+
   expect(e.og).toBe('https://img.vancura.photos/a-og-3.jpg');
+
   expect(e.hdr).toBe(true);
 });
 
@@ -80,24 +85,33 @@ test('staleNames is independent of the origin', () => {
     version: 1,
     photos: [{ ...entry('a', ['a-480-1.jpg']), sources: [{ w: 1, url: 'http://10.0.0.1:4401/a-480-1.jpg' }] }],
   };
+
   expect(staleNames(lan, m(['a-480-2.jpg']))).toEqual(['a-480-1.jpg']);
 });
 
 test('inputHash changes with the source, the focus, the encoder and sharp', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'hash-'));
+
   try {
     const sdr = join(dir, 'sdr.jpg');
+
     await writeFile(sdr, 'one');
+
     const source: PhotoSource = { slug: 'a', dir, kind: 'sdr', sdr };
     const meta = { focus: [0.5, 0.5] } as PhotoMeta;
     const key = renderKey('encoder 1');
     const base = await inputHash(source, meta, key);
+
     expect(await inputHash(source, meta, renderKey('encoder 1'))).toBe(base);
 
     expect(await inputHash(source, meta, renderKey('encoder 2'))).not.toBe(base);
+
     expect(await inputHash(source, { ...meta, focus: [0.2, 0.2] }, key)).not.toBe(base);
+
     expect(key).toContain(`"vips":"${sharp.versions.vips}"`);
+
     await writeFile(sdr, 'two');
+
     expect(await inputHash(source, meta, key)).not.toBe(base);
   } finally {
     await rm(dir, { recursive: true, force: true });

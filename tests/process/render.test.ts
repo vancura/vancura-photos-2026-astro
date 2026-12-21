@@ -22,13 +22,16 @@ afterAll(removeFixtures);
 
 test('ultrahdr_app passes the P3 red self-test', async () => {
   const fingerprint = await assertUltrahdrHealthy();
+
   expect(fingerprint).toMatch(/^[0-9a-f]{64}$/);
   expect(await assertUltrahdrHealthy()).toBe(fingerprint); // else every run would render every photo
 });
 
 test('a missing ultrahdr_app fails fast and points at the build script', async () => {
   const saved = process.env['ULTRAHDR_APP'];
+
   process.env['ULTRAHDR_APP'] = '/nonexistent/ultrahdr_app';
+
   try {
     await expect(
       encodeGainMap({
@@ -40,8 +43,11 @@ test('a missing ultrahdr_app fails fast and points at the build script', async (
       }),
     ).rejects.toThrow(/build-ultrahdr\.sh/);
   } finally {
-    if (saved === undefined) delete process.env['ULTRAHDR_APP'];
-    else process.env['ULTRAHDR_APP'] = saved;
+    if (saved === undefined) {
+      delete process.env['ULTRAHDR_APP'];
+    } else {
+      process.env['ULTRAHDR_APP'] = saved;
+    }
   }
 });
 
@@ -52,12 +58,17 @@ test('cicp is read from an ICC profile', async () => {
 
 test('hdr source yields every ladder width with a gain map, P3 ICC, no EXIF', async () => {
   const { files, width, height, thumbhash } = await renderPhoto(await fixtureHdrPair(3000, 2000), meta);
+
   expect([width, height]).toEqual([3000, 2000]);
   expect(thumbhash).toMatch(/^[A-Za-z0-9+/]+=*$/);
+
   const sizes = files.filter((f) => f.width !== 'og');
+
   expect(sizes.map((f) => f.width)).toEqual([480, 960, 1600, 2560, 3000]);
+
   for (const f of sizes) {
     const m = await sharp(f.bytes).metadata();
+
     expect(m.width).toBe(f.width);
     expect(m.exif).toBeUndefined();
     expect(iccText(m.icc)).toMatch(/Display P3/);
@@ -68,12 +79,17 @@ test('hdr source yields every ladder width with a gain map, P3 ICC, no EXIF', as
 
 test('sdr source yields plain JPEGs without gain map, and no GPS survives', async () => {
   const source = await fixtureSdrJpgWithGps(1800, 1200);
+
   expect((await exifr.parse(await readFile(source.sdr), GPS))?.latitude).toBeTypeOf('number'); // the fixture does carry GPS
+
   const { files } = await renderPhoto(source, meta);
   const sizes = files.filter((f) => f.width !== 'og');
+
   expect(sizes.map((f) => f.width)).toEqual([480, 960, 1600, 1800]);
+
   for (const f of files) {
     const m = await sharp(f.bytes).metadata();
+
     expect(m.exif).toBeUndefined();
     expect(m.icc).toEqual(await displayP3()); // sharp's compact P3 profile (sRGB transfer), described as "sP3C"
     expect(hasGainMap(f.bytes)).toBe(false);
@@ -83,14 +99,20 @@ test('sdr source yields plain JPEGs without gain map, and no GPS survives', asyn
 
 test('no GPS bytes in hdr outputs either', async () => {
   const { files } = await renderPhoto(await fixtureHdrPair(1000, 700), meta);
-  for (const f of files) expect((await exifr.parse(f.bytes, GPS))?.latitude).toBeUndefined();
+
+  for (const f of files) {
+    expect((await exifr.parse(f.bytes, GPS))?.latitude).toBeUndefined();
+  }
 }, 60_000);
 
 test('og is 1200x630 and has no gain map', async () => {
   const { files } = await renderPhoto(await fixtureHdrPair(2000, 1000), meta);
   const og = files.filter((f) => f.width === 'og');
+
   expect(og).toHaveLength(1);
+
   const m = await sharp(og[0]?.bytes).metadata();
+
   expect([m.width, m.height]).toEqual([1200, 630]);
   expect(hasGainMap(og[0]?.bytes ?? Buffer.alloc(0))).toBe(false);
   expect(og[0]?.name).toMatch(/^fixture-og-[0-9a-f]{8}\.jpg$/);
@@ -100,24 +122,30 @@ test('og crop follows the focus point', async () => {
   const w = 2000;
   const h = 1000;
   const rgb = new Uint8Array(w * h * 3);
-  for (let i = 0; i < w * h; i++) rgb.fill(Math.round(((i % w) / w) * 255), i * 3, i * 3 + 3); // horizontal ramp
+
+  for (let i = 0; i < w * h; i++) {
+    rgb.fill(Math.round(((i % w) / w) * 255), i * 3, i * 3 + 3);
+  } // horizontal ramp
   const firstPixel = async (fx: number) =>
     (
       await sharp(await renderOg(rgb, w, h, [fx, 0.5]))
         .raw()
         .toBuffer()
     )[0] ?? 0;
+
   expect(await firstPixel(1)).toBeGreaterThan((await firstPixel(0)) + 10);
 });
 
 test('an hdr.png that is not P3 PQ full range is rejected, naming the slug', async () => {
   const source = await fixtureHdrPair(600, 400, [9, 16, 0, 1]);
+
   await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
   await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture.*12,16,0,1/);
 });
 
 test('fixtures are really 16 bit', async () => {
   const s = await fixtureHdrPair(64, 64);
+
   expect((await sharp(s.hdr).metadata()).depth).toBe('ushort');
   expect((await sharp(s.sdr).metadata()).depth).toBe('ushort');
 });
@@ -126,6 +154,7 @@ test.each(['none', 'srgb'] as const)(
   'an sdr.jpg that is %s instead of Display P3 is rejected, naming slug and file',
   async (profile) => {
     const source = await fixtureSdrJpgWithGps(600, 400, profile);
+
     await expect(renderPhoto(source, meta)).rejects.toThrow(ContentError);
     await expect(renderPhoto(source, meta)).rejects.toThrow(/fixture: sdr\.jpg.*Display P3/);
   },
@@ -133,13 +162,19 @@ test.each(['none', 'srgb'] as const)(
 
 test('an sdr.jpg with an EXIF orientation is rendered upright', async () => {
   const source = await fixtureSdrJpgWithGps(1800, 1200);
+
   // minimal big-endian EXIF APP1 with Orientation = 6 (rotate 90 clockwise), right after SOI
   const exif = Buffer.from('ffe100224578696600004d4d002a00000008000101120003000000010006000000000000', 'hex');
   const jpeg = await readFile(source.sdr);
+
   await writeFile(source.sdr, Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]));
+
   const { files, width, height } = await renderPhoto(source, meta);
+
   expect([width, height]).toEqual([1200, 1800]);
+
   const rung = files.find((f) => f.width === 960);
   const out = await sharp(rung?.bytes).metadata();
+
   expect([out.width, out.height]).toEqual([960, 1440]);
 });

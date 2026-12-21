@@ -12,6 +12,7 @@ export async function renderOg(
   const scale = Math.max(ow / width, oh / height);
   const rw = Math.max(ow, Math.round(width * scale));
   const rh = Math.max(oh, Math.round(height * scale));
+
   return sharp(rgb8, { raw: { width, height, channels: 3 } })
     .resize(rw, rh)
     .extract({ left: Math.round((rw - ow) * focus[0]), top: Math.round((rh - oh) * focus[1]), width: ow, height: oh })

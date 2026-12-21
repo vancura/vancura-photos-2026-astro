@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
     const body = await sharp({ create: { width: 48, height: 32, channels: 3, background: '#668' } })
       .jpeg()
       .toBuffer();
+
     return route.fulfill({ contentType: 'image/jpeg', body });
   });
 });
@@ -19,24 +20,34 @@ for (const [width, height] of [
 ] as const) {
   test(`layout shift on /photos with 24 mixed-ratio photos at ${width}x${height}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
+
     await page.route('**/_astro/*.js', async (route) => {
       await new Promise((r) => setTimeout(r, 300)); // slow script: the static grid paints first
       await route.continue();
     });
+
     await page.addInitScript(() => {
       const shift = { sum: 0 };
+
       Object.assign(window, { shift });
+
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) shift.sum += (e as PerformanceEntry & { value: number }).value;
+        for (const e of list.getEntries()) {
+          shift.sum += (e as PerformanceEntry & { value: number }).value;
+        }
       }).observe({ type: 'layout-shift', buffered: true });
     });
+
     await page.goto('/photos');
     await expect(page.locator('[data-layout=justified] > a')).toHaveCount(24);
     await page.waitForFunction(() => [...document.images].every((i) => i.complete));
     await page.waitForTimeout(100);
     const sum = await page.evaluate(() => (window as unknown as { shift: { sum: number } }).shift.sum);
+
     console.log(`CLS ${width}x${height}: ${sum}`);
+
     info.annotations.push({ type: 'cls', description: String(sum) });
+
     expect(sum).toBeLessThan(0.1);
   });
 }
@@ -44,6 +55,7 @@ for (const [width, height] of [
 test('the static grid is visible with JavaScript off', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:4398' });
   const page = await context.newPage();
+
   await page.goto('/photos');
   await expect(page.locator('main.grid')).toHaveCSS('visibility', 'visible');
   await context.close();
@@ -54,10 +66,15 @@ test('the grid is hidden before the client lays it out and visible within 1 s', 
     await new Promise((r) => setTimeout(r, 500));
     await route.continue();
   });
+
   const images: string[] = [];
+
   page.on('request', (r) => {
-    if (r.url().startsWith('https://img.vancura.photos/')) images.push(r.url());
+    if (r.url().startsWith('https://img.vancura.photos/')) {
+      images.push(r.url());
+    }
   });
+
   await page.goto('/photos', { waitUntil: 'commit' });
   await expect(page.locator('main.grid')).toHaveCSS('visibility', 'hidden');
   await expect.poll(() => images.length, { timeout: 400 }).toBeGreaterThan(0); // eager images load before the script

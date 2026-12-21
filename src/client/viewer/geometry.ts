@@ -1,9 +1,11 @@
 export type Rect = { x: number; y: number; width: number; height: number };
+
 type Size = { width: number; height: number };
 
 /** The `w` of the smallest source covering `cssWidth` device pixels, else the largest. */
 export function pickSource(sources: { w: number }[], cssWidth: number, dpr: number): number {
   const ws = sources.map((s) => s.w).sort((a, b) => a - b);
+
   return ws.find((w) => w >= cssWidth * dpr) ?? ws.at(-1) ?? 0;
 }
 
@@ -14,5 +16,6 @@ export function fitRect(img: Size, view: Size, mode: 'fill' | 'fit', focus: [num
   const [fx, fy] = mode === 'fill' ? focus : [0.5, 0.5];
   const width = img.width * scale;
   const height = img.height * scale;
+
   return { x: (view.width - width) * fx, y: (view.height - height) * fy, width, height };
 }

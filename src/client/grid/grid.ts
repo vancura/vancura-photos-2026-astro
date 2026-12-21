@@ -11,23 +11,33 @@ import './grid.css';
 export type GridHandle = { focus(slug: string): void };
 
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
+
 const isArrow = (key: string): key is ArrowKey => ARROWS.includes(key);
 
 // The same markup as the static grid in src/pages/photos/index.astro, for a document that has none.
 function tileFor(p: ClientPhoto): HTMLAnchorElement {
   const a = document.createElement('a');
+
   a.href = urlFor({ kind: 'photo', slug: p.slug });
   a.dataset['slug'] = p.slug;
   a.style.backgroundImage = placeholder(p.thumbhash);
+
   const img = document.createElement('img');
+
   img.loading = 'lazy'; // before src, or the first request is eager
   img.alt = p.alt;
   img.width = p.width;
   img.height = p.height;
   img.srcset = p.sources.map((s) => `${s.url} ${s.w}w`).join(', ');
+
   const smallest = [...p.sources].sort((x, y) => x.w - y.w)[0];
-  if (smallest) img.src = smallest.url;
+
+  if (smallest) {
+    img.src = smallest.url;
+  }
+
   a.append(img);
+
   return a;
 }
 
@@ -36,17 +46,31 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
  * static grid as it is (same elements, images keep loading); otherwise the tiles are built from `photos` first.
  */
 export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): GridHandle {
-  if (photos) root.replaceChildren(...photos.map(tileFor));
+  if (photos) {
+    root.replaceChildren(...photos.map(tileFor));
+  }
+
   const tiles = [...root.querySelectorAll<HTMLAnchorElement>(':scope > a[data-slug]')];
+
   const imgs = tiles.map((a) => {
     const img = a.querySelector('img');
-    if (!img) throw new Error(`grid: tile ${a.dataset['slug'] ?? '?'} has no image`);
+
+    if (!img) {
+      throw new Error(`grid: tile ${a.dataset['slug'] ?? '?'} has no image`);
+    }
+
     img.draggable = false;
+
     return img;
   });
+
   // The width/height attributes are the photo's own size (the properties would be the rendered size).
   const ratios = imgs.map((img) => Number(img.getAttribute('width')) / Number(img.getAttribute('height')));
-  for (const a of tiles) a.tabIndex = -1;
+
+  for (const a of tiles) {
+    a.tabIndex = -1;
+  }
+
   let boxes: Box[] = [];
   let width = -1;
   let frame = 0;
@@ -55,29 +79,47 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     frame = 0;
     // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
     // position) until it shows again. focus() lays it out for a resize that happened meanwhile.
-    if (document.documentElement.dataset['show'] === 'photo') return;
-    if (root.clientWidth === width) return; // our own height change also lands here
+
+    if (document.documentElement.dataset['show'] === 'photo') {
+      return;
+    }
+
+    if (root.clientWidth === width) {
+      return;
+    } // our own height change also lands here
+
     width = root.clientWidth;
+
     const result = layoutGrid(ratios, width, innerWidth);
+
     boxes = result.boxes;
+
     root.style.height = `${result.height}px`;
+
     boxes.forEach((b, i) => {
       const a = tiles[i];
       const img = imgs[i];
-      if (!a || !img) return;
+
+      if (!a || !img) {
+        return;
+      }
+
       Object.assign(a.style, {
         top: `${b.top}px`,
         left: `${b.left}px`,
         width: `${b.width}px`,
         height: `${b.height}px`,
       });
+
       img.sizes = `${Math.ceil(b.width)}px`; // srcset picks the source for the tile's real width
     });
   }
 
   // Also catches a scrollbar appearing once the tiles make the page scroll.
   const observer = new ResizeObserver(() => {
-    if (!frame) frame = requestAnimationFrame(layout);
+    if (!frame) {
+      frame = requestAnimationFrame(layout);
+    }
   });
 
   const tileOf = (t: EventTarget | null): HTMLAnchorElement | undefined => tiles.find((a) => a === t);
@@ -85,15 +127,29 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
   // Roving tabindex: whichever tile gets focus (keys, click, script) becomes the one in the tab order.
   function onFocusIn(e: FocusEvent): void {
     const a = tileOf(e.target);
-    if (!a) return;
-    for (const t of tiles) t.tabIndex = t === a ? 0 : -1;
+
+    if (!a) {
+      return;
+    }
+
+    for (const t of tiles) {
+      t.tabIndex = t === a ? 0 : -1;
+    }
   }
 
   function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) {
+      return;
+    }
+
     const a = tileOf(e.target);
-    if (!a) return;
+
+    if (!a) {
+      return;
+    }
+
     e.preventDefault();
+
     tiles[nextIndex(boxes, tiles.indexOf(a), e.key)]?.focus();
   }
 
@@ -101,21 +157,34 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
   function onClick(e: MouseEvent): void {
     const slug =
       e.target instanceof Element ? e.target.closest<HTMLElement>('a[data-slug]')?.dataset['slug'] : undefined;
-    if (!slug || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+    if (!slug || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+
     e.preventDefault();
+
     void navigate({ kind: 'photo', slug }, { transition: true });
   }
 
   function focus(slug: string): void {
     layout(); // the returning tile must sit where the grid is laid out now, before it scrolls into view
+
     tiles.find((a) => a.dataset['slug'] === slug)?.focus(); // scrolls only when the tile is out of view
   }
 
   root.dataset['layout'] = 'justified';
+
   const start = tiles[0];
-  if (start) start.tabIndex = 0;
+
+  if (start) {
+    start.tabIndex = 0;
+  }
+
   layout();
+
   observer.observe(root);
+
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('keydown', onKey);
   root.addEventListener('click', onClick);
