@@ -7,7 +7,13 @@ const unit = z.number().min(0).max(1);
 export const PhotoMetaSchema = z
   .object({
     title: z.string().min(1),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .refine((v) => {
+        const d = new Date(`${v}T00:00:00Z`);
+        return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+      }, 'not a real calendar date'),
     alt: z.string(),
     blurb: z.string().optional(),
     focus: z.tuple([unit, unit]).default([0.5, 0.5]),

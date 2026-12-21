@@ -36,3 +36,19 @@ test('describe uses the first blurb sentence, else alt', () => {
 test('blurbToHtml renders inline Markdown and escapes raw HTML', () => {
   expect(blurbToHtml('a *b* <script>x</script>')).toBe('a <em>b</em> &lt;script&gt;x&lt;/script&gt;');
 });
+
+test('blurbToHtml keeps http, mailto and site-relative links and their formatting', () => {
+  expect(blurbToHtml('[*a*](https://x.test/p "t")')).toBe('<a href="https://x.test/p" title="t"><em>a</em></a>');
+  expect(blurbToHtml('[a](mailto:me@x.test)')).toContain('href="mailto:me@x.test"');
+  expect(blurbToHtml('[a](/photos/b)')).toContain('href="/photos/b"');
+});
+
+test('blurbToHtml renders links with other schemes or protocol-relative links as escaped text', () => {
+  for (const href of ['javascript:alert(1)', 'data:text/html,x', '//evil.test/x', '/\\evil.test/x']) {
+    expect(blurbToHtml(`[<b>x</b> *y*](${href})`)).toBe('&lt;b&gt;x&lt;/b&gt; <em>y</em>');
+  }
+});
+
+test('blurbToHtml renders an image as its escaped alt text only', () => {
+  expect(blurbToHtml('![a "<b>"](https://any.test/p.gif)')).toBe('a &quot;&lt;b&gt;&quot;');
+});

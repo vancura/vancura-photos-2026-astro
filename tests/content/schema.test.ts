@@ -13,3 +13,9 @@ test('rejects unknown keys and bad dates', () => {
   expect(() => PhotoMetaSchema.parse({ title: 't', date: '2023-1-1', alt: 'a' })).toThrow();
   expect(() => PhotoMetaSchema.parse({ title: 't', date: '2023-01-01', alt: 'a', gps: 1 })).toThrow();
 });
+test('rejects impossible calendar dates', () => {
+  for (const date of ['2024-13-45', '2024-02-30', '2023-02-29']) {
+    expect(() => PhotoMetaSchema.parse({ title: 't', date, alt: 'a' })).toThrow('not a real calendar date');
+  }
+  expect(PhotoMetaSchema.parse({ title: 't', date: '2024-02-29', alt: 'a' }).date).toBe('2024-02-29');
+});
