@@ -329,7 +329,7 @@ for (const width of [1280, 375]) {
     await page.goto('/photos/harbour-dusk');
 
     const date = await page.locator('[data-panel=title] time').boundingBox();
-    const icon = await page.locator('.grid-button svg').boundingBox();
+    const icon = await page.locator('.grid-button svg path').boundingBox(); // the squares, not their empty edge
 
     if (!date || !icon) {
       throw new Error('the date or the grid icon is not rendered');
