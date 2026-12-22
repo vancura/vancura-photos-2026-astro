@@ -1,5 +1,6 @@
 import { DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
+/** Where rendered files are kept: R2 in real runs, an in-memory fake in tests. */
 export type ObjectStore = {
   put(name: string, bytes: Buffer): Promise<void>;
   remove(names: string[]): Promise<void>;
@@ -10,6 +11,10 @@ export type ListableStore = ObjectStore & { list(): Promise<string[]> };
 
 const VARS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const;
 
+/**
+ * The R2 bucket named by the R2_* environment variables; throws, naming them, if any is missing. Files are stored as
+ * cacheable forever, which is safe because a changed image gets a new name.
+ */
 export function r2Store(env: NodeJS.ProcessEnv): ListableStore {
   const missing = VARS.filter((v) => !env[v]);
 

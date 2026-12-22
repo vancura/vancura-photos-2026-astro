@@ -1,6 +1,7 @@
 import type { ClientPhoto } from '../../lib/client-photo';
 import { formatDate } from '../../lib/date';
 
+/** The localStorage key that remembers whether the info panels are shown. */
 export const PANELS_KEY = 'panels-visible';
 
 /** Stored choice; visible by default, also when storage is unreadable (private mode, blocked). */
@@ -21,7 +22,10 @@ export function writePanelsVisible(storage: Pick<Storage, 'setItem'>, visible: b
   }
 }
 
-// Blurb and camera share a bottom wrapper so narrow screens can stack them (panels.css).
+/**
+ * Finds or creates the wrapper after the title panel. Blurb and camera share it so narrow screens can stack them
+ * (panels.css).
+ */
 function bottom(root: HTMLElement, after: Element): HTMLElement {
   let el = root.querySelector<HTMLElement>('[data-bottom]');
 
@@ -35,7 +39,7 @@ function bottom(root: HTMLElement, after: Element): HTMLElement {
   return el;
 }
 
-// Finds, creates or removes an optional panel so it matches the photo; blurb goes first, camera last.
+/** Finds, creates or removes an optional panel so it matches the photo; blurb goes first, camera last. */
 function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, title: Element): HTMLElement | null {
   let el = root.querySelector<HTMLElement>(`[data-panel=${name}]`);
 

@@ -2,12 +2,23 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SLUG_RE } from '../../src/content/schema';
 
+/**
+ * A photo folder and its source files (full paths): an HDR photo has an SDR version next to it, an SDR photo has only
+ * that.
+ */
 export type PhotoSource =
   | { slug: string; dir: string; kind: 'hdr'; hdr: string; sdr: string }
   | { slug: string; dir: string; kind: 'sdr'; sdr: string };
 
+/**
+ * Files that may sit in a photo folder without being a source: hidden files, XMP sidecars, photo.yaml, Finder icons.
+ */
 const ignored = (n: string) => n.startsWith('.') || n.endsWith('.xmp') || n === 'photo.yaml' || n === 'Icon\r';
 
+/**
+ * Finds every photo folder and works out its kind from the files in it. Problems are collected in `errors`, not thrown,
+ * so one run reports them all.
+ */
 export async function scanPhotos(photosDir: string): Promise<{ sources: PhotoSource[]; errors: string[] }> {
   const sources: PhotoSource[] = [];
   const errors: string[] = [];

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import exifr from 'exifr';
 import type { PhotoMeta } from '../../src/content/schema';
 
+/** The photo.yaml fields that can be filled in from EXIF; those the file does not have are left out. */
 export type ExifDefaults = Partial<
   Pick<PhotoMeta, 'date' | 'camera' | 'lens' | 'shutter' | 'aperture' | 'iso' | 'exposure_comp'>
 >;
@@ -16,8 +17,12 @@ const pick = [
   'ExposureCompensation',
   'DateTimeOriginal',
 ];
+/** The value if it is a finite number, else undefined. */
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+
+/** The value, trimmed, if it is text with something in it, else undefined. */
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Thrown when the file was read but its EXIF block could not be parsed. */
@@ -38,6 +43,10 @@ export function shutterText(seconds: number): string {
     : String(Number(seconds.toFixed(1)));
 }
 
+/**
+ * Reads date, camera, lens and exposure from a photo's EXIF, or `{}` if it has none. The make is put before the model
+ * unless the model already starts with it. Throws ExifParseError for a damaged EXIF block.
+ */
 export async function readExifDefaults(file: string): Promise<ExifDefaults> {
   // I/O errors propagate. The whole file is read because exifr's path overload fails with
   // 'The "options" argument must be of type object' on current Node (its fs.open call is outdated).

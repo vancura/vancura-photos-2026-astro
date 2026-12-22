@@ -145,6 +145,7 @@ function gitOut(cwd, args, env) {
   return result.stdout.trim();
 }
 
+/** Replaces a leading `~` with the home directory, as the shell would. */
 const expandHome = (path) => path.replace(/^~(?=\/|$)/u, homedir());
 
 /** Repo top level and git dir for `cwd`. */

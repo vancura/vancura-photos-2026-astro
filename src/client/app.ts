@@ -9,7 +9,7 @@ import { hidePhoto, showPhoto } from './viewer/viewer';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// A view's root: the page's own markup, or made on first use, so either page can show both views.
+/** A view's root: the page's own markup, or made on first use, so either page can show both views. */
 function viewRoot(kind: View['kind']): HTMLElement {
   const found = document.querySelector<HTMLElement>(`main[data-view=${kind}]`);
   if (found) return found;
@@ -31,10 +31,13 @@ function viewRoot(kind: View['kind']): HTMLElement {
   return root;
 }
 
+/** The mounted grid, kept for the life of the page; unset until first shown, and again after a failed mount. */
 let grid: Promise<GridHandle> | undefined;
 
-// Exactly one view's <main> is exposed. The grid stays laid out under the viewer (scroll kept), so it is made
-// inert and aria-hidden rather than hidden; the photo root is simply hidden.
+/**
+ * Exactly one view's <main> is exposed. The grid stays laid out under the viewer (scroll kept), so it is made inert and
+ * aria-hidden rather than hidden; the photo root is simply hidden.
+ */
 function showView(kind: View['kind']): void {
   document.documentElement.dataset['show'] = kind;
   const photo = document.querySelector<HTMLElement>('main[data-view=photo]');
@@ -47,7 +50,10 @@ function showView(kind: View['kind']): void {
   }
 }
 
-// The grid stays mounted (hidden, scroll kept) while a photo is open; the viewer is torn down when it closes.
+/**
+ * Puts a view on screen, one function per kind; `from` is the view being left, if any. The grid stays mounted (hidden,
+ * scroll kept) while a photo is open; the viewer is torn down when it closes.
+ */
 export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, from?: View) => Promise<void> } = {
   photo: (view, from) => {
     const root = viewRoot('photo');
@@ -94,11 +100,18 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
   },
 };
 
+/** What is on screen now; null only until the first `show`. */
 let current: HistoryState | null = null;
-// The page's own title and description (home has its own, unlike its newest photo) come back whenever the URL returns to the entry URL.
+/**
+ * The page's own title and description (home has its own, unlike its newest photo) come back whenever the URL returns
+ * to the entry URL.
+ */
 const entry = { path: location.pathname, title: document.title, description: getDescription() };
 
-// Grid <-> photo morphs the tile image into the viewer's photo (view-transition-name: photo on both sides).
+/**
+ * Renders `state` without touching the history. When `animate` is set, grid <-> photo morphs the tile image into the
+ * viewer's photo (view-transition-name: photo on both sides).
+ */
 function show(state: HistoryState, animate: boolean): Promise<void> {
   const from = current?.view;
   const to = state.view;
@@ -130,6 +143,10 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
   return t.updateCallbackDone;
 }
 
+/**
+ * Goes to a view without a page load: updates the browser history and URL (see `historyStep`), then shows it.
+ * `transition` asks for the grid <-> photo morph. The browser's own Back and Forward go through `popstate` below.
+ */
 export async function navigate(to: View, opts: { transition?: boolean } = {}): Promise<void> {
   const step = historyStep(current, to);
   if (step === 'back') return history.back(); // popstate renders it
@@ -150,6 +167,7 @@ window.addEventListener('popstate', (e) => {
   if (view) void show(state ?? { view, openedFromGrid: false }, true);
 });
 
+/** The view this HTML page was built for, read from its markup; null on pages with neither, such as /contact. */
 const pageView = (): View | null => {
   const el = document.querySelector<HTMLElement>('main[data-view]');
   if (el?.dataset['view'] === 'grid') return { kind: 'grid' };

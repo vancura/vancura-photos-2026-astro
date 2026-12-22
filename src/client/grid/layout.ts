@@ -1,5 +1,6 @@
 import justifiedLayout from 'justified-layout';
 
+/** A tile's position and size in CSS pixels, relative to the grid. */
 export type Box = { top: number; left: number; width: number; height: number };
 
 const GAP = 4;

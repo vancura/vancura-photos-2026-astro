@@ -1,3 +1,4 @@
+/** The widths, in pixels, that each photo is rendered at. */
 export const WIDTH_LADDER = [480, 960, 1600, 2560, 3840] as const;
 
 /** Ladder widths below the source width, plus the source width itself (capped at 3840); never upscales. */

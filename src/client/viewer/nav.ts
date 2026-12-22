@@ -1,7 +1,12 @@
+/**
+ * Whether an arrow key slides to the next photo or cuts to it. It cuts while a slide is still running, while the key is
+ * held down, and under reduced motion.
+ */
 export function navMode(input: { animating: boolean; repeat: boolean; reducedMotion: boolean }): 'animate' | 'jump' {
   return input.animating || input.repeat || input.reducedMotion ? 'jump' : 'animate';
 }
 
+/** `i` if it is a valid index, else null. */
 const inRange = (i: number, length: number): number | null => (i >= 0 && i < length ? i : null);
 
 /** No wrap-around: the first and last photo have no neighbour on the outer side. */

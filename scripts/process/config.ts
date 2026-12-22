@@ -1,8 +1,11 @@
-// Quality 90, signed off by the owner on 2026-12-19 (docs/spikes/pipeline.md, Step 5).
+/** Quality 90, signed off by the owner on 2026-12-19 (docs/spikes/pipeline.md, Step 5). */
 export const JPEG_QUALITY = 90;
 export const GAINMAP_QUALITY = 90;
 
+/** Size of the image for link previews (Open Graph). */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
+
+/** A photo is shrunk to fit this many pixels each way before its thumbhash is computed. */
 export const THUMBHASH_BOX = 100;
 
 /** Fixed ultrahdr_app flags; `-L`, `-K`, `-k` come per photo from scaling.ts, `-w`, `-h`, `-p`, `-y` and `-z` per call. */

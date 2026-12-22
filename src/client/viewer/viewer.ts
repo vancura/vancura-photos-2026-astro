@@ -12,6 +12,10 @@ import { loadOrder, navMode, neighbours } from './nav';
 import { readPanelsVisible, renderPanels, setPanelsVisible, writePanelsVisible } from './panels';
 import './viewer.css';
 
+/**
+ * Control over a mounted viewer. `goTo` shows the photo at an index, sliding if it is a direct neighbour and `animate`
+ * is asked for; `destroy` stops the viewer and removes its photos, but leaves the panels in the page.
+ */
 export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void; destroy(): void };
 
 /** One of the three positioned photo holders; `frame` carries the thumbhash and gets the fill/fit rect. */
@@ -36,6 +40,7 @@ const storage: Pick<Storage, 'getItem' | 'setItem'> = {
   setItem: (k, v) => localStorage.setItem(k, v),
 };
 
+/** True for an element the visitor can type into, where keys must not control the viewer. */
 const editable = (t: Element | null): boolean =>
   t !== null && (t.closest('input, textarea, select') !== null || (t instanceof HTMLElement && t.isContentEditable));
 
@@ -45,13 +50,17 @@ const pointerKind = (t: string): 'mouse' | 'touch' | 'pen' => (t === 'touch' || 
 export const placeholder = (b64: string): string =>
   b64 ? `url(${thumbHashToDataURL(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))})` : 'none';
 
-// srcset goes first so the browser does not pick another candidate; removing src cancels an in-flight load.
+/**
+ * Removes an image and cancels its download. srcset goes first so the browser does not pick another candidate; removing
+ * src cancels an in-flight load.
+ */
 function dropImage(img: HTMLImageElement): void {
   img.removeAttribute('srcset');
   img.removeAttribute('src');
   img.remove();
 }
 
+/** An empty photo holder, not yet in the page. */
 function makeSlot(): Slot {
   const el = document.createElement('div');
 
@@ -66,6 +75,13 @@ function makeSlot(): Slot {
   return { el, frame, img: null, index: null };
 }
 
+/**
+ * Builds the full-screen viewer inside `root`, starting at `startSlug`, and connects its keys and gestures.
+ *
+ * Three slots hold the current photo and its two neighbours, side by side on a track, so the next photo is already
+ * loaded when the visitor moves. Moving on re-uses the slots rather than making new ones. The image already on the
+ * static page is taken over as it is, so it neither reloads nor flashes. Throws if `startSlug` is not in `photos`.
+ */
 export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug: string): ViewerHandle {
   let current = photos.findIndex((p) => p.slug === startSlug);
 
@@ -73,6 +89,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     throw new Error(`viewer: ${startSlug} is not in /photos.json`);
   }
 
+  /** The photo at an index; throws instead of returning undefined. */
   const photo = (i: number): ClientPhoto => {
     const p = photos[i];
 
@@ -104,12 +121,14 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     null;
   let pressed = { x: 0, y: 0 }; // where the last press began, on the panels too
 
+  /** Where a photo sits on screen in the given mode, for the current window size. */
   const rectFor = (index: number, m: 'fill' | 'fit'): Rect => {
     const p = photo(index);
 
     return fitRect(p, { width: root.clientWidth, height: root.clientHeight }, m, p.focus);
   };
 
+  /** Positions a slot's photo for the current mode and window size. Returns null for an empty slot. */
   function layout(slot: Slot): Rect | null {
     if (slot.index === null) {
       return null;
@@ -126,7 +145,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     return r;
   }
 
-  // Points a slot at a photo (or at nothing); the image shows only once decoded, the thumbhash until then.
+  /**
+   * Points a slot at a photo (or at nothing); the image shows only once decoded, the thumbhash until then. `adopted` is
+   * the static page's image, used instead of loading a new one.
+   */
   function assign(slot: Slot, index: number | null, adopted?: HTMLImageElement | null): void {
     if (slot.img) {
       dropImage(slot.img);
@@ -192,7 +214,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     );
   }
 
-  // A photo that cannot load shows a message instead of a blank slot; navigation keeps working.
+  /**
+   * A photo that cannot load shows a message instead of a blank slot; navigation keeps working. `announce` is what
+   * screen readers hear, if the photo is the current one.
+   */
   function fail(slot: Slot, img: HTMLImageElement, url: string, e: unknown, announce: string): void {
     console.error(`viewer: could not load ${url}`, e);
 
@@ -210,7 +235,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
   }
 
-  // Keeps slots already holding a wanted photo; reuses the rest in load order; empties what is left.
+  /**
+   * Loads the photo at `index` and its neighbours. Keeps slots already holding a wanted photo; reuses the rest in load
+   * order; empties what is left.
+   */
   function render(index: number, direction: 1 | -1): void {
     const wanted = loadOrder(index, direction, photos.length);
     const free = slots.filter((s) => s.index === null || !wanted.includes(s.index));
@@ -247,6 +275,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
   }
 
+  /** Ends a running slide at once, with the photo in its final place. */
   function stop(): void {
     anim?.cancel();
     anim = null;
@@ -254,7 +283,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     track.classList.remove('animating');
   }
 
-  // Slides the track from `from` back home; no-op under reduced motion.
+  /** Slides the track from `from` back home; no-op under reduced motion. */
   function slideHome(from: string): void {
     if (reducedMotion.matches) {
       return;
@@ -270,7 +299,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     anim.onfinish = stop;
   }
 
-  // `offsetPx`: where a drag left the track, so the slide continues from under the finger.
+  /**
+   * Shows another photo and updates the panels, the title and the URL. Does nothing at the current photo or past the
+   * ends. `offsetPx`: where a drag left the track, so the slide continues from under the finger.
+   */
   function goTo(index: number, how: 'animate' | 'jump', offsetPx = 0): void {
     if (index === current || index < 0 || index >= photos.length) {
       return;
@@ -304,6 +336,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     void navigate({ kind: 'photo', slug: p.slug });
   }
 
+  /** Puts a photo's details into the panels, the page title and the meta description. */
   function showInfo(index: number): ClientPhoto {
     const p = photo(index);
 
@@ -316,6 +349,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     return p;
   }
 
+  /** Shows or hides the info panels, remembers the choice and tells screen readers. */
   function showPanels(visible: boolean): void {
     // Focus on a blurb link would be lost with it. The grid link needs no help: it stays focusable (panels.css).
     if (!visible && root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
@@ -330,7 +364,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     live.textContent = visible ? '' : HIDDEN_TEXT;
   }
 
-  // The grid button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.
+  /**
+   * Clicks on the panels: the grid button returns to the grid, a click elsewhere on a panel hides them all. The grid
+   * button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.
+   */
   function onClick(e: MouseEvent): void {
     const t = e.target instanceof Element ? e.target : null;
 
@@ -354,12 +391,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
   }
 
-  // Esc and swipe down. The router goes back when the photo was opened from the grid, else pushes /photos.
+  /** Esc and swipe down. The router goes back when the photo was opened from the grid, else pushes /photos. */
   function toGrid(): void {
     void navigate({ kind: 'grid' }, { transition: true });
   }
 
-  // Fill <-> fit for the current photo (animated); the other slots and later photos follow the new mode.
+  /** Fill <-> fit for the current photo (animated); the other slots and later photos follow the new mode. */
   function toggleMode(): void {
     const slot = slots.find((s) => s.index === current);
 
@@ -388,6 +425,16 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
       .finally(() => (fitting = false));
   }
 
+  /**
+   * Carries out a gesture:
+   *
+   * - tap at the left or right edge, or a sideways swipe: previous or next photo.
+   * - tap in the centre: fill <-> fit.
+   * - swipe down: back to the grid.
+   * - swipe up: show the panels.
+   *
+   * `offsetPx` is where the drag left the track; if the photo does not change, it springs back.
+   */
   function act(intent: Intent, offsetPx: number): void {
     const { prev, next } = neighbours(current, photos.length);
 
@@ -426,7 +473,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
   }
 
-  // The root is fixed at inset 0, so clientX is already a position within it.
+  /**
+   * Shows a left or right arrow cursor over an edge that leads to another photo. The root is fixed at inset 0, so
+   * clientX is already a position within it.
+   */
   function updateCursor(x: number): void {
     const { prev, next } = neighbours(current, photos.length);
     const zone = zoneAt(x / root.clientWidth);
@@ -435,6 +485,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
       zone === 'left' && prev !== null ? 'w-resize' : zone === 'right' && next !== null ? 'e-resize' : '';
   }
 
+  /** Starts a drag, unless the press is on a link, a button or a panel, or is not the main button or first finger. */
   function onPointerDown(e: PointerEvent): void {
     pressed = { x: e.clientX, y: e.clientY };
 
@@ -453,6 +504,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, type: pointerKind(e.pointerType), offset: 0 };
   }
 
+  /** Moves the photo along with the drag; without one, only updates the mouse cursor. */
   function onPointerMove(e: PointerEvent): void {
     if (!drag) {
       if (e.pointerType === 'mouse') {
@@ -476,7 +528,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
   }
 
-  // A key acted mid-drag: the drag is over, so the later moves and the release do nothing. Returns where it left the track.
+  /**
+   * A key acted mid-drag: the drag is over, so the later moves and the release do nothing. Returns where it left the
+   * track.
+   */
   function cancelDrag(): number {
     const offset = drag?.offset ?? 0;
 
@@ -487,6 +542,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     return offset;
   }
 
+  /** Ends the drag and acts on it. A drag the browser cancelled only springs back. */
   function onPointerEnd(e: PointerEvent): void {
     if (!drag || e.pointerId !== drag.id) {
       return;
@@ -515,6 +571,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
   }
 
+  /**
+   * Keyboard: arrows change the photo, Space or F toggles fill and fit, I toggles the panels, Esc returns to the grid.
+   */
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
       return;
@@ -581,7 +640,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     goTo(to, how, cancelDrag());
   }
 
-  // shortcut: re-lays out but does not re-pick the source size; fine until a viewport grows past the loaded width.
+  /**
+   * Fits every slot to the new window size. shortcut: re-lays out but does not re-pick the source size; fine until a
+   * viewport grows past the loaded width.
+   */
   const onResize = (): void => slots.forEach(layout);
 
   const [first] = slots;
@@ -660,10 +722,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
 type Mounted = { handle: ViewerHandle; photos: ClientPhoto[] };
 
+/** The viewer, mounted or still mounting; unset while there is none. */
 let ready: Promise<Mounted | null> | undefined;
 let hides = 0; // a start that sees this change was hidden while it waited, and owns neither the root nor `ready`
 
-// Resolves null, leaving the root alone, when hidePhoto ran before the viewer could mount.
+/** Mounts the viewer. Resolves null, leaving the root alone, when hidePhoto ran before the viewer could mount. */
 async function start(slug: string): Promise<Mounted | null> {
   const startedAt = hides;
   const root = document.querySelector<HTMLElement>('main[data-view=photo]');

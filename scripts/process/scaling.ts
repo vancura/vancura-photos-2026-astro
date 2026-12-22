@@ -3,6 +3,7 @@ import { inflateSync } from 'node:zlib';
 import { ULTRAHDR_FLAGS } from './config';
 
 // Per-photo gain-map scaling (docs/spikes/pipeline.md, "Peak and min boost per photo").
+/** Brightness of plain SDR white inside the HDR image. */
 export const SDR_WHITE_NITS = 203;
 export const MIN_PEAK_NITS = SDR_WHITE_NITS;
 export const MAX_PEAK_NITS = 10000;
@@ -10,8 +11,13 @@ export const KMIN_CEILING = 0.25; // never a lower floor than -2 stops unless th
 export const OFFSET = 1 / 64; // ISO 21496-1 / Lightroom offset, matches the patched encoder (scripts/patches/offsets-1-64.patch)
 export const QUANTILE = 1e-4; // 0.01%
 
+/**
+ * How far the gain map reaches: `peak` is the brightest HDR value in nits, `kmin` the lowest HDR/SDR brightness ratio
+ * it can store (1 = equal, below 1 = the HDR version is darker).
+ */
 export type GainMapScaling = { peak: number; kmin: number };
 
+/** Keeps a peak between SDR white and the 10000 nits PQ can express. */
 export const clampPeak = (nits: number): number => Math.min(MAX_PEAK_NITS, Math.max(MIN_PEAK_NITS, nits));
 
 const M1 = 0.1593017578125;
@@ -27,6 +33,7 @@ function pqToNits(e: number): number {
   return 10000 * (Math.max(p - C1, 0) / (C2 - C3 * p)) ** (1 / M1);
 }
 
+/** sRGB transfer curve (Display P3 uses the same one): encoded value to linear light, both 0 to 1. */
 const srgbToLin = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
 const XMP_KEYWORD = 'XML:com.adobe.xmp';

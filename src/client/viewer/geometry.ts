@@ -1,3 +1,4 @@
+/** A position and size in CSS pixels, relative to the viewer. */
 export type Rect = { x: number; y: number; width: number; height: number };
 
 type Size = { width: number; height: number };

@@ -5,6 +5,10 @@ import { ContentError } from '../../src/content/load';
 import { ExifParseError, readExifDefaults, type ExifDefaults } from './exif';
 import type { PhotoSource } from './scan';
 
+/**
+ * The text of a new photo.yaml: the slug as the title, an empty alt to fill in, and whatever EXIF gave. Without an EXIF
+ * date it uses today.
+ */
 export function sidecarYaml(slug: string, exif: ExifDefaults): string {
   const { date, ...rest } = exif;
 
@@ -17,6 +21,10 @@ export function sidecarYaml(slug: string, exif: ExifDefaults): string {
   });
 }
 
+/**
+ * Creates photo.yaml for a photo that has none; an existing one is never touched. EXIF comes from the SDR file, or from
+ * the HDR file if that has none. Missing or damaged EXIF only warns.
+ */
 export async function ensureSidecar(source: PhotoSource): Promise<'created' | 'kept'> {
   const path = join(source.dir, 'photo.yaml');
 

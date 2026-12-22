@@ -8,13 +8,16 @@ import { layoutGrid } from './layout';
 import type { Box } from './layout';
 import './grid.css';
 
+/** Control over a mounted grid. `focus` moves keyboard focus to a photo's tile, scrolling it into view if needed. */
 export type GridHandle = { focus(slug: string): void };
 
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
 
 const isArrow = (key: string): key is ArrowKey => ARROWS.includes(key);
 
-// The same markup as the static grid in src/pages/photos/index.astro, for a document that has none.
+/**
+ * One linked tile: the same markup as the static grid in src/pages/photos/index.astro, for a document that has none.
+ */
 function tileFor(p: ClientPhoto): HTMLAnchorElement {
   const a = document.createElement('a');
 
@@ -75,6 +78,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
   let width = -1;
   let frame = 0;
 
+  /** Positions every tile for the current width; does nothing if the width is unchanged or a photo covers the grid. */
   function layout(): void {
     frame = 0;
     // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
@@ -122,9 +126,10 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     }
   });
 
+  /** The tile an event landed on, if it was one. */
   const tileOf = (t: EventTarget | null): HTMLAnchorElement | undefined => tiles.find((a) => a === t);
 
-  // Roving tabindex: whichever tile gets focus (keys, click, script) becomes the one in the tab order.
+  /** Roving tabindex: whichever tile gets focus (keys, click, script) becomes the one in the tab order. */
   function onFocusIn(e: FocusEvent): void {
     const a = tileOf(e.target);
 
@@ -137,6 +142,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     }
   }
 
+  /** Arrow keys move focus between tiles. */
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) {
       return;
@@ -153,7 +159,10 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     tiles[nextIndex(boxes, tiles.indexOf(a), e.key)]?.focus();
   }
 
-  // Enter on a focused tile arrives here as a click too. Modified clicks keep the browser's new-tab behaviour.
+  /**
+   * Opens a photo in the viewer. Enter on a focused tile arrives here as a click too. Modified clicks keep the
+   * browser's new-tab behaviour.
+   */
   function onClick(e: MouseEvent): void {
     const slug =
       e.target instanceof Element ? e.target.closest<HTMLElement>('a[data-slug]')?.dataset['slug'] : undefined;

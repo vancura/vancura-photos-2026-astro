@@ -14,13 +14,16 @@ import { thumbhashOf } from './thumbhash';
 import { measurePeakNits, minBoost, peakFromXmp, ratioQuantile, resolvePeak, type GainMapScaling } from './scaling';
 import { encodeGainMap } from './ultrahdr';
 
+/** One finished JPEG, ready to upload; `width` is in pixels, or `og` for the link preview image. */
 export type RenderedFile = { name: string; width: number | 'og'; bytes: Buffer };
 
+/** A photo at one step of the width ladder: 16-bit RGB samples and the size. */
 type Rung = { rgb16: Uint16Array; width: number; height: number };
 
 // Display P3 profile for plain JPEGs; sharp would colour-convert a raw input if asked to tag it, so it is attached by hand.
 let p3Icc: Promise<Buffer> | undefined;
 
+/** The Display P3 colour profile that ships with sharp, extracted once and then reused. */
 export const displayP3 = (): Promise<Buffer> =>
   (p3Icc ??= sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } })
     .withIccProfile('p3')
@@ -79,6 +82,7 @@ async function orientedSize(file: string): Promise<{ width: number; height: numb
   return orientation >= 5 ? { width: height, height: width } : { width, height };
 }
 
+/** The HDR file must be Display P3 with the PQ curve, full range; the encoder is told so without checking. */
 async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<void> {
   const { icc } = await sharp(source.hdr).metadata();
   const cicp = readIccCicp(icc)?.join(',');
@@ -90,6 +94,7 @@ async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<
   }
 }
 
+/** Adds an opaque alpha channel to 8-bit RGB, the layout the encoder expects. */
 const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
   const rgba = new Uint8Array(pixels * 4);
 
@@ -127,6 +132,13 @@ async function gainMapScaling(
   }
 }
 
+/**
+ * Renders all files of one photo: a JPEG per ladder width (with a gain map if the photo has an hdr.png), the OG image
+ * and the thumbhash. Writes nothing to disk or R2 itself.
+ *
+ * The returned width and height are those of the source. Throws a ContentError if a source has the wrong colour space,
+ * or if hdr.png and the SDR file differ in size.
+ */
 export async function renderPhoto(
   source: PhotoSource,
   meta: PhotoMeta,

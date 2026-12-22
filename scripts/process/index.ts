@@ -19,14 +19,19 @@ import { ensureSidecar } from './sidecar';
 import { assertUltrahdrHealthy } from './ultrahdr';
 import { r2Store, type ListableStore } from './upload';
 
+/** What one run works on. Tests pass their own folders, store and renderer. */
 export type RunOptions = {
   photosDir: string;
   manifestPath: string;
   outDir: string;
+
+  /** Where the images are uploaded; null uploads nothing and leaves the repo manifest alone (`--no-upload`). */
   store: ListableStore | null;
+
   render?: typeof renderPhoto;
 };
 
+/** The previous manifest, or an empty one if the file does not exist yet. A damaged one throws. */
 async function readManifest(path: string): Promise<Manifest> {
   try {
     return ManifestSchema.parse(JSON.parse(await readFile(path, 'utf8')));
@@ -41,6 +46,7 @@ async function readManifest(path: string): Promise<Manifest> {
   }
 }
 
+/** A photo's photo.yaml, checked; an invalid one throws a ContentError naming the photo. */
 async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
   const file = join(source.dir, 'photo.yaml');
 
@@ -53,6 +59,14 @@ async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
   }
 }
 
+/**
+ * The image pipeline, behind `pnpm run process`:
+ *
+ * 1. Find the photos and create any missing photo.yaml. A mistake in any of them stops the run before rendering.
+ * 2. Keep every photo whose inputs have not changed (and whose files are still in the store); drafts are left out.
+ * 3. Render the rest into `outDir` and, with a store, upload them.
+ * 4. Write the new manifest last, so a run that fails halfway leaves the old one in place.
+ */
 export async function run(opts: RunOptions): Promise<void> {
   if (opts.store && IMAGE_ORIGIN !== DEFAULT_IMAGE_ORIGIN) {
     throw new Error(`IMAGE_ORIGIN is set to ${IMAGE_ORIGIN}: a non-default origin needs --no-upload`);
@@ -157,6 +171,7 @@ export async function run(opts: RunOptions): Promise<void> {
   console.log(`${fresh.length} rendered, ${kept.length} unchanged`);
 }
 
+/** Reads the command line options and starts the run. */
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {

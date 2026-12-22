@@ -12,6 +12,10 @@ const run = promisify(execFile);
 const HINT =
   'run scripts/build-ultrahdr.sh (or set ULTRAHDR_APP to a patched ultrahdr_app, see docs/spikes/pipeline.md)';
 
+/**
+ * Path of the ultrahdr_app encoder: ULTRAHDR_APP if set, else the one built into tools/. Throws with build instructions
+ * if it is not there.
+ */
 async function binary(): Promise<string> {
   const bin =
     process.env['ULTRAHDR_APP'] ?? fileURLToPath(new URL('../../tools/libultrahdr/bin/ultrahdr_app', import.meta.url));

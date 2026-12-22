@@ -10,6 +10,8 @@ import type { PhotoSource } from './scan';
 
 /** Bump when render code changes the output; renderKey already covers the constants, sharp and the encoder. */
 export const PIPELINE_VERSION = 2; // 2: per-photo -L/-K/-k, 1/64 offsets, quality 90
+
+/** The public address of the R2 bucket, with a trailing slash. */
 export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
 
 /** IMAGE_ORIGIN overrides the default for local previews only (index.ts refuses it together with an upload). */
@@ -56,6 +58,10 @@ export const renderKey = (encoder: string): string =>
     QUANTILE,
   });
 
+/**
+ * Fingerprint of what decides how a photo renders: the source files, the focus point and `key` (see renderKey). The
+ * rest of photo.yaml is left out, so editing a title does not render the photo again.
+ */
 export async function inputHash(source: PhotoSource, meta: PhotoMeta, key: string): Promise<string> {
   const h = createHash('sha256');
 
@@ -66,6 +72,7 @@ export async function inputHash(source: PhotoSource, meta: PhotoMeta, key: strin
   return h.update(JSON.stringify(meta.focus)).update(key).digest('hex');
 }
 
+/** The manifest entry for a freshly rendered photo. */
 export function toEntry(
   slug: string,
   rendered: { files: RenderedFile[]; width: number; height: number; thumbhash: string },
@@ -94,6 +101,7 @@ export function toEntry(
   };
 }
 
+/** The names of all of a photo's files in R2, OG image included. */
 export const entryNames = (e: ManifestEntry): string[] =>
   [...e.sources.map((s) => s.url), e.og].map((u) => u.slice(u.lastIndexOf('/') + 1));
 

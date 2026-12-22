@@ -1,3 +1,7 @@
+/**
+ * A small random number generator (0 up to 1). The same seed gives the same sequence, so rendering a photo twice gives
+ * identical files, and so identical file names.
+ */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
 

@@ -2,6 +2,7 @@ import type { Rect } from './geometry';
 
 export const FIT_TOGGLE_MS = 300;
 
+/** Positions an element at `r` through its inline styles. */
 export function setRect(el: HTMLElement, r: Rect): void {
   Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
 }

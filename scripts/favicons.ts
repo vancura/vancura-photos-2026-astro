@@ -5,6 +5,8 @@ import sharp from 'sharp';
 // Regenerates apple-touch-icon.png and favicon.ico from public/favicon.svg: `pnpm run favicons`.
 const dir = fileURLToPath(new URL('../public/', import.meta.url));
 const svg = await readFile(`${dir}favicon.svg`);
+
+/** The favicon as a square PNG of `size` pixels, on black. The density makes the SVG render sharp at that size. */
 const png = (size: number) =>
   sharp(svg, { density: (72 * size) / 64 })
     .resize(size, size)
