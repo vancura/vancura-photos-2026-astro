@@ -2,35 +2,35 @@
   "version": 1,
   "photos": [
     {
-      "slug": "clean-sky",
-      "width": 4000,
-      "height": 5257,
+      "slug": "berliner-dom",
+      "width": 3459,
+      "height": 4232,
       "hdr": true,
-      "thumbhash": "6sYJRQp5d3+ISIhIh4xnd3mAhQdn",
+      "thumbhash": "BwgGDgA4eId4hweXd3eId4hnF3hwgQc=",
       "sources": [
         {
           "w": 480,
-          "url": "https://img.vancura.photos/clean-sky-480-525c30bf.jpg"
+          "url": "https://img.vancura.photos/berliner-dom-480-0c15b2d3.jpg"
         },
         {
           "w": 960,
-          "url": "https://img.vancura.photos/clean-sky-960-27c2fa9d.jpg"
+          "url": "https://img.vancura.photos/berliner-dom-960-262ff00d.jpg"
         },
         {
           "w": 1600,
-          "url": "https://img.vancura.photos/clean-sky-1600-79927fea.jpg"
+          "url": "https://img.vancura.photos/berliner-dom-1600-a1fb5493.jpg"
         },
         {
           "w": 2560,
-          "url": "https://img.vancura.photos/clean-sky-2560-5f92ab61.jpg"
+          "url": "https://img.vancura.photos/berliner-dom-2560-c889f934.jpg"
         },
         {
-          "w": 3840,
-          "url": "https://img.vancura.photos/clean-sky-3840-8376138b.jpg"
+          "w": 3459,
+          "url": "https://img.vancura.photos/berliner-dom-3459-621c6ba7.jpg"
         }
       ],
-      "og": "https://img.vancura.photos/clean-sky-og-084b334b.jpg",
-      "inputHash": "07748242f0cad5d858bd7baf37ec95655d84ab64c02a7203044880d0c53d69ee"
+      "og": "https://img.vancura.photos/berliner-dom-og-4bb3ae85.jpg",
+      "inputHash": "2492f39cd64c49caf08c467b2d190a9e9fdda448bab21a0dec1fad04ab76d2b9"
     },
     {
       "slug": "night-interior",
@@ -61,7 +61,7 @@
         }
       ],
       "og": "https://img.vancura.photos/night-interior-og-f2feafb5.jpg",
-      "inputHash": "22a9d5fe396aa14a7b1d3c565247835d6b4aefbffd242db81a24cbd45478812d"
+      "inputHash": "ddc7965a2dccf1e825cdf7ebf7f6fd7f57ae405235846667c14ebcd9e297d3a5"
     }
   ]
 }
