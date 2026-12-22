@@ -50,6 +50,8 @@ wrong.
 - The HDR title uses `background-clip: text` with `/hdr-white.jpg` (padding 0.15em 0 0.25em, shadow on an aria-hidden
   layer behind), with a plain white fill under it in case the image fails. Chrome shows plain grey and Firefox plain
   white (accepted).
+- Panel text has a layered shadow (`--panel-shadow` in `panels.css`) and still no background: the first, single 1 px
+  shadow was unreadable over the bright windows of `berliner-dom`.
 - Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1, user-scalable=no` in
   the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule is disabled in
   `e2e/a11y.spec.ts` for this reason only.
