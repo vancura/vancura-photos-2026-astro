@@ -60,6 +60,8 @@ exact content: run both after the last edit, fix what they find, then commit. Se
   with an IP from `dig @aurora.ns.cloudflare.com`), see `DEPLOY.md`.
 - Docs are part of the change: a behaviour, command or workflow change updates `README.md`, `DEPLOY.md` or `docs/` in
   the same change, not later.
+- Search with ripgrep, never `grep`: `rtk rg <pattern> <path>`, or plain `rg` where RTK is missing. Not `rtk grep`,
+  which can run the system `grep`. `rg` skips the gitignored `.env`; a recursive `grep` can read it.
 - A Claude edit is formatted by `.claude/hooks/format-file.sh`; a real word cspell rejects goes into `cspell.json`.
 - Owner rules: pnpm only; TypeScript strict, no `any`, no `!`, `import type`; never swallow errors; no emoji; plain
   hyphen-minus only, never en or em dashes; existing tests are read-only except lines a change forces.
