@@ -98,6 +98,8 @@ wrong.
   names the code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`, `pending`, `animating`) stay;
   `grid` is excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
+- `grid.css` and `panels.css` use native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it
+  unflattened. Cost if wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.
 
 ## Pages, URLs and hosting
 

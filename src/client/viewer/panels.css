@@ -1,34 +1,38 @@
-/* Info panels: no background, white text with a shadow; positions never overlap down to 320 px wide. */
-[data-view="photo"] [data-panel] {
-  margin: 0;
-  padding: 1rem;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
-  pointer-events: auto;
-}
+[data-view="photo"] {
+  /* Info panels: no background, white text with a shadow; positions never overlap down to 320 px wide. */
+  [data-panel] {
+    margin: 0;
+    padding: 1rem;
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    pointer-events: auto;
+  }
 
-[data-view="photo"][data-panels="hidden"] [data-panel="blurb"],
-[data-view="photo"][data-panels="hidden"] [data-panel="camera"] {
-  visibility: hidden;
-}
+  &[data-panels="hidden"] {
+    [data-panel="blurb"],
+    [data-panel="camera"] {
+      visibility: hidden;
+    }
 
-/* Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped (as Tailwind's sr-only);
-   the link shows itself when a keyboard user focuses it. */
-[data-view="photo"][data-panels="hidden"] [data-panel="title"] {
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+    /* Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped (as Tailwind's sr-only);
+       the link shows itself when a keyboard user focuses it. */
+    [data-panel="title"] {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
 
-[data-view="photo"][data-panels="hidden"] [data-panel="title"]:has(a:focus-visible) {
-  width: auto;
-  height: auto;
-  padding: 1rem;
-  overflow: visible;
-  clip-path: none;
+      &:has(a:focus-visible) {
+        width: auto;
+        height: auto;
+        padding: 1rem;
+        overflow: visible;
+        clip-path: none;
+      }
+    }
+  }
 }
 
 [data-panel="title"] {
@@ -37,35 +41,36 @@
   left: 0;
   max-width: 40rem;
   box-sizing: border-box;
-}
 
-[data-panel="title"] time {
-  display: block; /* the grid icon goes below the date */
+  time {
+    display: block; /* the grid icon goes below the date */
+  }
+
+  h1 {
+    display: grid; /* both spans share one cell: the shadow layer sits behind the text */
+    margin: 0;
+    font-size: 1.25rem;
+
+    > span {
+      grid-area: 1 / 1;
+    }
+
+    > [aria-hidden] {
+      display: none;
+    }
+  }
 }
 
 .grid-button {
   position: relative;
-}
+  left: -3px; /* the icon's empty edge: its squares line up with the title and date */
 
-/* A 44 px touch target for the 24 px icon: right, down and into the gap above, which ends at the date. */
-.grid-button::after {
-  position: absolute;
-  inset: -8px -20px -12px 0;
-  content: "";
-}
-
-[data-panel="title"] h1 {
-  display: grid; /* both spans share one cell: the shadow layer sits behind the text */
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-[data-panel="title"] h1 > span {
-  grid-area: 1 / 1;
-}
-
-[data-panel="title"] h1 > [aria-hidden] {
-  display: none;
+  /* A 44 px touch target for the 24 px icon: right, down and into the gap above, which ends at the date. */
+  &::after {
+    position: absolute;
+    inset: -8px -20px -12px 0;
+    content: "";
+  }
 }
 
 /* Blurb and camera: side by side, or stacked (camera above the blurb) on narrow screens. */
@@ -76,6 +81,11 @@
   align-items: flex-end;
   justify-content: space-between;
   pointer-events: none; /* only the panels take input, the photo stays tappable around them */
+
+  @media (max-width: 40rem) {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 }
 
 [data-panel="blurb"] {
@@ -92,23 +102,18 @@
   white-space: pre-wrap;
 }
 
-@media (max-width: 40rem) {
-  [data-bottom] {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-}
-
 /* HDR text (docs/spikes/browser.md): the photo-white image clipped to the glyphs, shadow on a layer behind. */
 @media (dynamic-range: high) {
-  [data-panel="title"] h1 > span {
-    padding: 0.15em 0 0.25em; /* the clip box must cover descenders */
-  }
+  [data-panel="title"] h1 {
+    > span {
+      padding: 0.15em 0 0.25em; /* the clip box must cover descenders */
+    }
 
-  [data-panel="title"] h1 > [aria-hidden] {
-    display: block;
-    color: transparent;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    > [aria-hidden] {
+      display: block;
+      color: transparent;
+      text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    }
   }
 
   .hdr-text {
