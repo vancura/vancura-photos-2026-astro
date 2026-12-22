@@ -8,11 +8,11 @@ const svg = await readFile(`${dir}favicon.svg`);
 
 /** The favicon as a square PNG of `size` pixels, on black. The density makes the SVG render sharp at that size. */
 const png = (size: number) =>
-  sharp(svg, { density: (72 * size) / 64 })
-    .resize(size, size)
-    .flatten({ background: '#000' })
-    .png()
-    .toBuffer();
+    sharp(svg, { density: (72 * size) / 64 })
+        .resize(size, size)
+        .flatten({ background: '#000' })
+        .png()
+        .toBuffer();
 
 await writeFile(`${dir}apple-touch-icon.png`, await png(180)); // opaque, square: iOS rounds it
 

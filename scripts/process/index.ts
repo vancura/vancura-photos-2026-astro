@@ -5,11 +5,11 @@ import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 import { ContentError, sitePaths } from '../../src/content/load';
 import {
-  ManifestSchema,
-  PhotoMetaSchema,
-  type Manifest,
-  type ManifestEntry,
-  type PhotoMeta,
+    ManifestSchema,
+    PhotoMetaSchema,
+    type Manifest,
+    type ManifestEntry,
+    type PhotoMeta,
 } from '../../src/content/schema';
 import { writeFileAtomic } from './atomic';
 import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, entryNames, inputHash, renderKey, toEntry } from './manifest';
@@ -21,42 +21,42 @@ import { r2Store, type ListableStore } from './upload';
 
 /** What one run works on. Tests pass their own folders, store and renderer. */
 export type RunOptions = {
-  photosDir: string;
-  manifestPath: string;
-  outDir: string;
+    photosDir: string;
+    manifestPath: string;
+    outDir: string;
 
-  /** Where the images are uploaded; null uploads nothing and leaves the repo manifest alone (`--no-upload`). */
-  store: ListableStore | null;
+    /** Where the images are uploaded; null uploads nothing and leaves the repo manifest alone (`--no-upload`). */
+    store: ListableStore | null;
 
-  render?: typeof renderPhoto;
+    render?: typeof renderPhoto;
 };
 
 /** The previous manifest, or an empty one if the file does not exist yet. A damaged one throws. */
 async function readManifest(path: string): Promise<Manifest> {
-  try {
-    return ManifestSchema.parse(JSON.parse(await readFile(path, 'utf8')));
-  } catch (e) {
-    if (e instanceof Error && 'code' in e && e.code === 'ENOENT') {
-      return { version: 1, photos: [] };
-    }
+    try {
+        return ManifestSchema.parse(JSON.parse(await readFile(path, 'utf8')));
+    } catch (e) {
+        if (e instanceof Error && 'code' in e && e.code === 'ENOENT') {
+            return { version: 1, photos: [] };
+        }
 
-    throw new ContentError(`${path}: cannot read manifest (${e instanceof Error ? e.message : String(e)})`, {
-      cause: e,
-    });
-  }
+        throw new ContentError(`${path}: cannot read manifest (${e instanceof Error ? e.message : String(e)})`, {
+            cause: e,
+        });
+    }
 }
 
 /** A photo's photo.yaml, checked; an invalid one throws a ContentError naming the photo. */
 async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
-  const file = join(source.dir, 'photo.yaml');
+    const file = join(source.dir, 'photo.yaml');
 
-  try {
-    return PhotoMetaSchema.parse(parse(await readFile(file, 'utf8')));
-  } catch (e) {
-    throw new ContentError(`${source.slug}: invalid ${file} (${e instanceof Error ? e.message : String(e)})`, {
-      cause: e,
-    });
-  }
+    try {
+        return PhotoMetaSchema.parse(parse(await readFile(file, 'utf8')));
+    } catch (e) {
+        throw new ContentError(`${source.slug}: invalid ${file} (${e instanceof Error ? e.message : String(e)})`, {
+            cause: e,
+        });
+    }
 }
 
 /**
@@ -68,133 +68,133 @@ async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
  * 4. Write the new manifest last, so a run that fails halfway leaves the old one in place.
  */
 export async function run(opts: RunOptions): Promise<void> {
-  if (opts.store && IMAGE_ORIGIN !== DEFAULT_IMAGE_ORIGIN) {
-    throw new Error(`IMAGE_ORIGIN is set to ${IMAGE_ORIGIN}: a non-default origin needs --no-upload`);
-  }
-
-  const render = opts.render ?? renderPhoto;
-
-  const { sources, errors } = await scanPhotos(opts.photosDir);
-
-  if (errors.length) {
-    throw new ContentError(`scan failed:\n${errors.join('\n')}`);
-  }
-
-  const prev = await readManifest(opts.manifestPath);
-  const prevBySlug = new Map(prev.photos.map((e) => [e.slug, e]));
-
-  // read every sidecar before any render or upload so a bad one stops the run early
-  const work: { source: PhotoSource; meta: PhotoMeta }[] = [];
-
-  for (const source of sources) {
-    if ((await ensureSidecar(source)) === 'created') {
-      console.log(`${source.slug}: created photo.yaml - fill in title and alt`);
+    if (opts.store && IMAGE_ORIGIN !== DEFAULT_IMAGE_ORIGIN) {
+        throw new Error(`IMAGE_ORIGIN is set to ${IMAGE_ORIGIN}: a non-default origin needs --no-upload`);
     }
 
-    work.push({ source, meta: await readMeta(source) });
-  }
+    const render = opts.render ?? renderPhoto;
 
-  if (opts.store) {
-    const bare = work.find(({ meta }) => !meta.draft && !meta.alt.trim());
+    const { sources, errors } = await scanPhotos(opts.photosDir);
 
-    if (bare) {
-      throw new ContentError(`${bare.source.slug}: alt text is empty; fill it in photo.yaml before uploading`);
-    }
-  }
-
-  const key = renderKey(await assertUltrahdrHealthy());
-  const kept: ManifestEntry[] = [];
-  const todo: { source: PhotoSource; meta: PhotoMeta; hash: string }[] = [];
-
-  let inBucket: Set<string> | null = null; // listed once, only when an unchanged photo needs the check
-
-  for (const { source, meta } of work) {
-    if (meta.draft) {
-      continue;
+    if (errors.length) {
+        throw new ContentError(`scan failed:\n${errors.join('\n')}`);
     }
 
-    const hash = await inputHash(source, meta, key);
-    const old = prevBySlug.get(source.slug);
+    const prev = await readManifest(opts.manifestPath);
+    const prevBySlug = new Map(prev.photos.map((e) => [e.slug, e]));
 
-    if (old?.inputHash === hash) {
-      // a restored or reverted manifest can name files prune already deleted: render those again
-      if (opts.store) {
-        inBucket ??= new Set(await opts.store.list());
-      }
+    // read every sidecar before any render or upload so a bad one stops the run early
+    const work: { source: PhotoSource; meta: PhotoMeta }[] = [];
 
-      if (!inBucket || entryNames(old).every((n) => inBucket?.has(n))) {
-        kept.push(old);
-        continue;
-      }
+    for (const source of sources) {
+        if ((await ensureSidecar(source)) === 'created') {
+            console.log(`${source.slug}: created photo.yaml - fill in title and alt`);
+        }
 
-      console.log(`${source.slug}: files missing from R2, rendering again`);
+        work.push({ source, meta: await readMeta(source) });
     }
 
-    todo.push({ source, meta, hash });
-  }
+    if (opts.store) {
+        const bare = work.find(({ meta }) => !meta.draft && !meta.alt.trim());
 
-  const fresh: ManifestEntry[] = [];
-
-  for (const { source, meta, hash } of todo) {
-    console.log(`${source.slug}: rendering`);
-
-    try {
-      const rendered = await render(source, meta);
-      const dir = join(opts.outDir, source.slug);
-
-      await mkdir(dir, { recursive: true });
-
-      for (const f of rendered.files) {
-        await writeFile(join(dir, f.name), f.bytes);
-        await opts.store?.put(f.name, f.bytes);
-      }
-
-      fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
-    } catch (e) {
-      throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+        if (bare) {
+            throw new ContentError(`${bare.source.slug}: alt text is empty; fill it in photo.yaml before uploading`);
+        }
     }
-  }
 
-  const next: Manifest = { version: 1, photos: [...kept, ...fresh].sort((a, b) => a.slug.localeCompare(b.slug)) };
+    const key = renderKey(await assertUltrahdrHealthy());
+    const kept: ManifestEntry[] = [];
+    const todo: { source: PhotoSource; meta: PhotoMeta; hash: string }[] = [];
 
-  // without a store nothing is uploaded, so the repo manifest must not learn about these files
-  const target = opts.store ? opts.manifestPath : join(opts.outDir, 'manifest.json');
+    let inBucket: Set<string> | null = null; // listed once, only when an unchanged photo needs the check
 
-  await mkdir(opts.outDir, { recursive: true });
-  await writeFileAtomic(target, `${JSON.stringify(next, null, 2)}\n`);
+    for (const { source, meta } of work) {
+        if (meta.draft) {
+            continue;
+        }
 
-  if (!opts.store) {
-    console.log(`no upload: preview manifest written to ${target}, repo manifest untouched`);
-  }
+        const hash = await inputHash(source, meta, key);
+        const old = prevBySlug.get(source.slug);
 
-  // old files stay in R2 until `pnpm run deploy` has shipped the new manifest (scripts/process/prune.ts)
-  console.log(`${fresh.length} rendered, ${kept.length} unchanged`);
+        if (old?.inputHash === hash) {
+            // a restored or reverted manifest can name files prune already deleted: render those again
+            if (opts.store) {
+                inBucket ??= new Set(await opts.store.list());
+            }
+
+            if (!inBucket || entryNames(old).every((n) => inBucket?.has(n))) {
+                kept.push(old);
+                continue;
+            }
+
+            console.log(`${source.slug}: files missing from R2, rendering again`);
+        }
+
+        todo.push({ source, meta, hash });
+    }
+
+    const fresh: ManifestEntry[] = [];
+
+    for (const { source, meta, hash } of todo) {
+        console.log(`${source.slug}: rendering`);
+
+        try {
+            const rendered = await render(source, meta);
+            const dir = join(opts.outDir, source.slug);
+
+            await mkdir(dir, { recursive: true });
+
+            for (const f of rendered.files) {
+                await writeFile(join(dir, f.name), f.bytes);
+                await opts.store?.put(f.name, f.bytes);
+            }
+
+            fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
+        } catch (e) {
+            throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+        }
+    }
+
+    const next: Manifest = { version: 1, photos: [...kept, ...fresh].sort((a, b) => a.slug.localeCompare(b.slug)) };
+
+    // without a store nothing is uploaded, so the repo manifest must not learn about these files
+    const target = opts.store ? opts.manifestPath : join(opts.outDir, 'manifest.json');
+
+    await mkdir(opts.outDir, { recursive: true });
+    await writeFileAtomic(target, `${JSON.stringify(next, null, 2)}\n`);
+
+    if (!opts.store) {
+        console.log(`no upload: preview manifest written to ${target}, repo manifest untouched`);
+    }
+
+    // old files stay in R2 until `pnpm run deploy` has shipped the new manifest (scripts/process/prune.ts)
+    console.log(`${fresh.length} rendered, ${kept.length} unchanged`);
 }
 
 /** Reads the command line options and starts the run. */
 async function main(): Promise<void> {
-  const { values } = parseArgs({
-    options: {
-      'no-upload': { type: 'boolean', default: false },
-      photos: { type: 'string' },
-      manifest: { type: 'string' },
-      out: { type: 'string', default: '.out' },
-    },
-  });
+    const { values } = parseArgs({
+        options: {
+            'no-upload': { type: 'boolean', default: false },
+            photos: { type: 'string' },
+            manifest: { type: 'string' },
+            out: { type: 'string', default: '.out' },
+        },
+    });
 
-  const paths = sitePaths();
+    const paths = sitePaths();
 
-  await run({
-    photosDir: values.photos ?? paths.photosDir,
-    manifestPath: values.manifest ?? paths.manifestPath,
-    outDir: values.out,
-    store: values['no-upload'] ? null : r2Store(process.env),
-  });
+    await run({
+        photosDir: values.photos ?? paths.photosDir,
+        manifestPath: values.manifest ?? paths.manifestPath,
+        outDir: values.out,
+        store: values['no-upload'] ? null : r2Store(process.env),
+    });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((e) => {
-    console.error(e instanceof Error ? e.message : e);
-    process.exit(1);
-  });
+    main().catch((e) => {
+        console.error(e instanceof Error ? e.message : e);
+        process.exit(1);
+    });
 }

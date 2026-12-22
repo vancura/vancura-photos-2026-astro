@@ -10,15 +10,15 @@ import type { PhotoSource } from './scan';
  * date it uses today.
  */
 export function sidecarYaml(slug: string, exif: ExifDefaults): string {
-  const { date, ...rest } = exif;
+    const { date, ...rest } = exif;
 
-  return stringify({
-    title: slug,
-    date: date ?? new Date().toISOString().slice(0, 10),
-    alt: '',
-    ...rest,
-    draft: false,
-  });
+    return stringify({
+        title: slug,
+        date: date ?? new Date().toISOString().slice(0, 10),
+        alt: '',
+        ...rest,
+        draft: false,
+    });
 }
 
 /**
@@ -26,44 +26,47 @@ export function sidecarYaml(slug: string, exif: ExifDefaults): string {
  * the HDR file if that has none. Missing or damaged EXIF only warns.
  */
 export async function ensureSidecar(source: PhotoSource): Promise<'created' | 'kept'> {
-  const path = join(source.dir, 'photo.yaml');
+    const path = join(source.dir, 'photo.yaml');
 
-  try {
-    await access(path);
-    return 'kept';
-  } catch {
-    // missing: fall through and create it
-  }
-
-  let exif: ExifDefaults = {};
-
-  const files = source.kind === 'hdr' ? [source.sdr, source.hdr] : [source.sdr];
-
-  for (const file of files) {
     try {
-      exif = await readExifDefaults(file);
-    } catch (e) {
-      if (!(e instanceof ExifParseError)) {
-        throw new ContentError(`${source.slug}: cannot read ${file} (${e instanceof Error ? e.message : String(e)})`, {
-          cause: e,
-        });
-      }
-
-      console.warn(`${source.slug}: unparseable EXIF in ${file}, using defaults (${e.message})`);
-
-      continue;
+        await access(path);
+        return 'kept';
+    } catch {
+        // missing: fall through and create it
     }
 
-    if (Object.keys(exif).length) {
-      break;
+    let exif: ExifDefaults = {};
+
+    const files = source.kind === 'hdr' ? [source.sdr, source.hdr] : [source.sdr];
+
+    for (const file of files) {
+        try {
+            exif = await readExifDefaults(file);
+        } catch (e) {
+            if (!(e instanceof ExifParseError)) {
+                throw new ContentError(
+                    `${source.slug}: cannot read ${file} (${e instanceof Error ? e.message : String(e)})`,
+                    {
+                        cause: e,
+                    },
+                );
+            }
+
+            console.warn(`${source.slug}: unparseable EXIF in ${file}, using defaults (${e.message})`);
+
+            continue;
+        }
+
+        if (Object.keys(exif).length) {
+            break;
+        }
     }
-  }
 
-  if (!Object.keys(exif).length) {
-    console.warn(`${source.slug}: no EXIF found in ${files.join(', ')}, sidecar has default values`);
-  }
+    if (!Object.keys(exif).length) {
+        console.warn(`${source.slug}: no EXIF found in ${files.join(', ')}, sidecar has default values`);
+    }
 
-  await writeFile(path, sidecarYaml(source.slug, exif), { flag: 'wx' });
+    await writeFile(path, sidecarYaml(source.slug, exif), { flag: 'wx' });
 
-  return 'created';
+    return 'created';
 }

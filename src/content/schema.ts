@@ -8,70 +8,70 @@ const unit = z.number().min(0).max(1);
 
 /** One photos/<slug>/photo.yaml. Strict: an unknown key (a typo) is an error. */
 export const PhotoMetaSchema = z
-  .object({
-    title: z.string().min(1),
+    .object({
+        title: z.string().min(1),
 
-    /** Day the photo was taken, `YYYY-MM-DD`; also the sort order of the site. */
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .refine((v) => {
-        const d = new Date(`${v}T00:00:00Z`);
-        return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
-      }, 'not a real calendar date'),
+        /** Day the photo was taken, `YYYY-MM-DD`; also the sort order of the site. */
+        date: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/)
+            .refine((v) => {
+                const d = new Date(`${v}T00:00:00Z`);
+                return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+            }, 'not a real calendar date'),
 
-    /** Description for screen readers. May be empty in a draft only; loadSite checks that. */
-    alt: z.string(),
+        /** Description for screen readers. May be empty in a draft only; loadSite checks that. */
+        alt: z.string(),
 
-    /** Optional text shown with the photo; inline Markdown. */
-    blurb: z.string().optional(),
+        /** Optional text shown with the photo; inline Markdown. */
+        blurb: z.string().optional(),
 
-    /** The point to keep when the photo is cropped, as [x, y] fractions; `[0.5, 0.5]` is the centre. */
-    focus: z.tuple([unit, unit]).default([0.5, 0.5]),
-    camera: z.string().optional(),
-    lens: z.string().optional(),
+        /** The point to keep when the photo is cropped, as [x, y] fractions; `[0.5, 0.5]` is the centre. */
+        focus: z.tuple([unit, unit]).default([0.5, 0.5]),
+        camera: z.string().optional(),
+        lens: z.string().optional(),
 
-    /** Seconds, written as `1/250` or `2`. YAML reads a bare `2` as a number, so it is turned back into text. */
-    shutter: z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string()).optional(),
+        /** Seconds, written as `1/250` or `2`. YAML reads a bare `2` as a number, so it is turned back into text. */
+        shutter: z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string()).optional(),
 
-    /** The f-number, such as `8` for f/8. */
-    aperture: z.number().positive().optional(),
+        /** The f-number, such as `8` for f/8. */
+        aperture: z.number().positive().optional(),
 
-    iso: z.number().int().positive().optional(),
+        iso: z.number().int().positive().optional(),
 
-    /** Exposure compensation in EV, such as `-0.7`. */
-    exposure_comp: z.number().optional(),
+        /** Exposure compensation in EV, such as `-0.7`. */
+        exposure_comp: z.number().optional(),
 
-    /** A draft is neither rendered nor published. */
-    draft: z.boolean().default(false),
-  })
-  .strict();
+        /** A draft is neither rendered nor published. */
+        draft: z.boolean().default(false),
+    })
+    .strict();
 
 /** The contents of one photo.yaml, checked and with the defaults filled in. */
 export type PhotoMeta = z.infer<typeof PhotoMetaSchema>;
 
 /** One photo in manifest.json, written by scripts/process. */
 export const ManifestEntrySchema = z.object({
-  slug: z.string(),
+    slug: z.string(),
 
-  /** The source photo's size in pixels, before any resizing. */
-  width: z.number(),
-  height: z.number(),
+    /** The source photo's size in pixels, before any resizing. */
+    width: z.number(),
+    height: z.number(),
 
-  /** True when the JPEGs carry a gain map, i.e. the photo had an hdr.png. */
-  hdr: z.boolean(),
+    /** True when the JPEGs carry a gain map, i.e. the photo had an hdr.png. */
+    hdr: z.boolean(),
 
-  /** Tiny blurred preview (base64), shown until the image has loaded. */
-  thumbhash: z.string(),
+    /** Tiny blurred preview (base64), shown until the image has loaded. */
+    thumbhash: z.string(),
 
-  /** The rendered JPEGs, narrowest first; `w` is the width in pixels. */
-  sources: z.array(z.object({ w: z.number(), url: z.string() })),
+    /** The rendered JPEGs, narrowest first; `w` is the width in pixels. */
+    sources: z.array(z.object({ w: z.number(), url: z.string() })),
 
-  /** URL of the 1200x630 image for link previews (Open Graph). */
-  og: z.string(),
+    /** URL of the 1200x630 image for link previews (Open Graph). */
+    og: z.string(),
 
-  /** Fingerprint of everything that went into the render; when it changes, the photo is rendered again. */
-  inputHash: z.string(),
+    /** Fingerprint of everything that went into the render; when it changes, the photo is rendered again. */
+    inputHash: z.string(),
 });
 export type ManifestEntry = z.infer<typeof ManifestEntrySchema>;
 
@@ -81,10 +81,10 @@ export type Manifest = z.infer<typeof ManifestSchema>;
 
 /** One album in albums.yaml; `cover` and `photos` are photo slugs. */
 export const AlbumSchema = z.object({
-  slug: z.string(),
-  title: z.string(),
-  cover: z.string(),
-  photos: z.array(z.string()),
+    slug: z.string(),
+    title: z.string(),
+    cover: z.string(),
+    photos: z.array(z.string()),
 });
 
 export const AlbumsSchema = z.array(AlbumSchema);

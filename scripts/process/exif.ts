@@ -4,18 +4,18 @@ import type { PhotoMeta } from '../../src/content/schema';
 
 /** The photo.yaml fields that can be filled in from EXIF; those the file does not have are left out. */
 export type ExifDefaults = Partial<
-  Pick<PhotoMeta, 'date' | 'camera' | 'lens' | 'shutter' | 'aperture' | 'iso' | 'exposure_comp'>
+    Pick<PhotoMeta, 'date' | 'camera' | 'lens' | 'shutter' | 'aperture' | 'iso' | 'exposure_comp'>
 >;
 
 const pick = [
-  'Make',
-  'Model',
-  'LensModel',
-  'ExposureTime',
-  'FNumber',
-  'ISO',
-  'ExposureCompensation',
-  'DateTimeOriginal',
+    'Make',
+    'Model',
+    'LensModel',
+    'ExposureTime',
+    'FNumber',
+    'ISO',
+    'ExposureCompensation',
+    'DateTimeOriginal',
 ];
 /** The value if it is a finite number, else undefined. */
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -27,20 +27,20 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Thrown when the file was read but its EXIF block could not be parsed. */
 export class ExifParseError extends Error {
-  override name = 'ExifParseError';
+    override name = 'ExifParseError';
 }
 
 /** EXIF exposure time as written in photo.yaml: `1/250` when the reciprocal is whole, else decimal seconds. */
 export function shutterText(seconds: number): string {
-  if (seconds >= 1) {
-    return String(seconds);
-  }
+    if (seconds >= 1) {
+        return String(seconds);
+    }
 
-  const r = 1 / seconds;
+    const r = 1 / seconds;
 
-  return seconds <= 0.25 || Math.abs(r - Math.round(r)) < 0.01
-    ? `1/${Math.round(r)}`
-    : String(Number(seconds.toFixed(1)));
+    return seconds <= 0.25 || Math.abs(r - Math.round(r)) < 0.01
+        ? `1/${Math.round(r)}`
+        : String(Number(seconds.toFixed(1)));
 }
 
 /**
@@ -48,47 +48,47 @@ export function shutterText(seconds: number): string {
  * unless the model already starts with it. Throws ExifParseError for a damaged EXIF block.
  */
 export async function readExifDefaults(file: string): Promise<ExifDefaults> {
-  // I/O errors propagate. The whole file is read because exifr's path overload fails with
-  // 'The "options" argument must be of type object' on current Node (its fs.open call is outdated).
-  const buf = await readFile(file);
+    // I/O errors propagate. The whole file is read because exifr's path overload fails with
+    // 'The "options" argument must be of type object' on current Node (its fs.open call is outdated).
+    const buf = await readFile(file);
 
-  let t: Record<string, unknown> | undefined;
+    let t: Record<string, unknown> | undefined;
 
-  try {
-    // pick + gps:false: GPS tags are never parsed.
-    t = await exifr.parse(buf, { pick, gps: false });
-  } catch (e) {
-    throw new ExifParseError(e instanceof Error ? e.message : String(e), { cause: e });
-  }
+    try {
+        // pick + gps:false: GPS tags are never parsed.
+        t = await exifr.parse(buf, { pick, gps: false });
+    } catch (e) {
+        throw new ExifParseError(e instanceof Error ? e.message : String(e), { cause: e });
+    }
 
-  if (!t) {
-    return {};
-  }
+    if (!t) {
+        return {};
+    }
 
-  const make = str(t.Make);
-  const model = str(t.Model);
-  const time = num(t.ExposureTime);
-  const d: unknown = t.DateTimeOriginal;
-  const date =
-    d instanceof Date && !Number.isNaN(d.getTime())
-      ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-      : undefined;
-  const camera =
-    model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
-  const lens = str(t.LensModel);
-  const shutter = time === undefined || time <= 0 ? undefined : shutterText(time);
-  const aperture = num(t.FNumber);
-  const iso = num(t.ISO);
-  const exposure_comp = num(t.ExposureCompensation);
+    const make = str(t.Make);
+    const model = str(t.Model);
+    const time = num(t.ExposureTime);
+    const d: unknown = t.DateTimeOriginal;
+    const date =
+        d instanceof Date && !Number.isNaN(d.getTime())
+            ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+            : undefined;
+    const camera =
+        model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
+    const lens = str(t.LensModel);
+    const shutter = time === undefined || time <= 0 ? undefined : shutterText(time);
+    const aperture = num(t.FNumber);
+    const iso = num(t.ISO);
+    const exposure_comp = num(t.ExposureCompensation);
 
-  // only defined values are set (exactOptionalPropertyTypes)
-  return {
-    ...(date !== undefined && { date }),
-    ...(camera !== undefined && { camera }),
-    ...(lens !== undefined && { lens }),
-    ...(shutter !== undefined && { shutter }),
-    ...(aperture !== undefined && { aperture }),
-    ...(iso !== undefined && { iso }),
-    ...(exposure_comp !== undefined && { exposure_comp }),
-  };
+    // only defined values are set (exactOptionalPropertyTypes)
+    return {
+        ...(date !== undefined && { date }),
+        ...(camera !== undefined && { camera }),
+        ...(lens !== undefined && { lens }),
+        ...(shutter !== undefined && { shutter }),
+        ...(aperture !== undefined && { aperture }),
+        ...(iso !== undefined && { iso }),
+        ...(exposure_comp !== undefined && { exposure_comp }),
+    };
 }

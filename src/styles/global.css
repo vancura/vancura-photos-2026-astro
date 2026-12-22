@@ -10,64 +10,64 @@
 
 /* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class. */
 @theme static {
-  --font-sans: system-ui, sans-serif;
-  --color-tile: #222;
+    --font-sans: system-ui, sans-serif;
+    --color-tile: #222;
 }
 
 :root {
-  color-scheme: dark;
-  background: #000;
-  color: #fff;
-  /* No pinch-zoom anywhere (owner decision), but pages still scroll by touch; the viewer narrows it to none. */
-  touch-action: pan-x pan-y;
+    color-scheme: dark;
+    background: #000;
+    color: #fff;
+    /* No pinch-zoom anywhere (owner decision), but pages still scroll by touch; the viewer narrows it to none. */
+    touch-action: pan-x pan-y;
 }
 
 /* app.ts: which view is showing. The grid stays laid out under the viewer so its scroll position survives. */
 html[data-show="photo"] {
-  overflow: hidden;
+    overflow: hidden;
 }
 
 html[data-show="photo"] .grid-header,
 html[data-show="photo"] [data-view="grid"] {
-  visibility: hidden;
+    visibility: hidden;
 }
 
 /* Focus moves here when a photo opens from the grid; a ring around the whole screen says nothing. */
 [data-view="photo"]:focus {
-  outline: none;
+    outline: none;
 }
 
 a {
-  color: inherit;
+    color: inherit;
 }
 
 [data-view="photo"] {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
 }
 
 [data-view="photo"] > img {
-  width: 100%;
-  height: 100%;
-  background-size: cover;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
 }
 
 .grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
 }
 
 .grid a {
-  flex: calc(var(--ratio) * 240) 1 calc(var(--ratio) * 240px);
-  aspect-ratio: var(--ratio);
-  background-size: cover;
+    flex: calc(var(--ratio) * 240) 1 calc(var(--ratio) * 240px);
+    aspect-ratio: var(--ratio);
+    background-size: cover;
 }
 
 .grid img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }

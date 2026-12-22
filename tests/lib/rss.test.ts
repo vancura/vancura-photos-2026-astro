@@ -3,38 +3,38 @@ import type { Photo } from '../../src/content/load';
 
 const alt = `Tom & Jerry <b> "quoted" > end`;
 const photo: Photo = {
-  title: 't',
-  date: '2024-01-01',
-  alt,
-  focus: [0.5, 0.5],
-  slug: 's',
-  width: 1,
-  height: 1,
-  hdr: false,
-  thumbhash: '',
-  sources: [{ w: 1600, url: 'https://img.vancura.photos/s-1600.jpg' }],
-  og: '',
-  inputHash: '',
+    title: 't',
+    date: '2024-01-01',
+    alt,
+    focus: [0.5, 0.5],
+    slug: 's',
+    width: 1,
+    height: 1,
+    hdr: false,
+    thumbhash: '',
+    sources: [{ w: 1600, url: 'https://img.vancura.photos/s-1600.jpg' }],
+    og: '',
+    inputHash: '',
 };
 
 vi.mock('../../src/lib/site', async (orig) => ({
-  ...(await orig<typeof import('../../src/lib/site')>()),
-  loadPhotos: async () => [photo],
+    ...(await orig<typeof import('../../src/lib/site')>()),
+    loadPhotos: async () => [photo],
 }));
 
 test('the feed escapes every special character in the alt text once', async () => {
-  const { GET } = await import('../../src/pages/rss.xml');
-  const xml = await (await GET({ site: new URL('https://vancura.photos') } as never)).text();
-  const content = /<content:encoded>([\s\S]*?)<\/content:encoded>/.exec(xml)?.[1] ?? '';
+    const { GET } = await import('../../src/pages/rss.xml');
+    const xml = await (await GET({ site: new URL('https://vancura.photos') } as never)).text();
+    const content = /<content:encoded>([\s\S]*?)<\/content:encoded>/.exec(xml)?.[1] ?? '';
 
-  const html = content
-    .replace(/^<!\[CDATA\[|]]>$/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&');
+    const html = content
+        .replace(/^<!\[CDATA\[|]]>$/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&');
 
-  const attr = /alt="([^"]*)"/.exec(html)?.[1] ?? '';
+    const attr = /alt="([^"]*)"/.exec(html)?.[1] ?? '';
 
-  expect(attr).toBe('Tom &amp; Jerry &lt;b&gt; &quot;quoted&quot; &gt; end');
+    expect(attr).toBe('Tom &amp; Jerry &lt;b&gt; &quot;quoted&quot; &gt; end');
 });

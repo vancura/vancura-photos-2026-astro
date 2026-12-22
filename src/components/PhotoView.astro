@@ -5,7 +5,7 @@ import { blurbToHtml, cameraLines, formatDate } from '../lib/text';
 import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
 
 interface Props {
-  photo: Photo;
+    photo: Photo;
 }
 
 const { photo } = Astro.props;
@@ -16,53 +16,53 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
 ---
 
 <script is:inline define:vars={{ PANELS_KEY }}>
-  // Panels stored as hidden must not flash: this runs as <main> is parsed, before it can paint. The viewer takes over later.
-  try {
-    if (localStorage.getItem(PANELS_KEY) === 'false') {
-      new MutationObserver((_, observer) => {
-        const root = document.querySelector('main[data-view=photo]');
+    // Panels stored as hidden must not flash: this runs as <main> is parsed, before it can paint. The viewer takes over later.
+    try {
+        if (localStorage.getItem(PANELS_KEY) === 'false') {
+            new MutationObserver((_, observer) => {
+                const root = document.querySelector('main[data-view=photo]');
 
-        if (!root) {
-          return;
+                if (!root) {
+                    return;
+                }
+
+                observer.disconnect();
+
+                root.dataset.panels = 'hidden';
+            }).observe(document.body, { childList: true });
         }
-
-        observer.disconnect();
-
-        root.dataset.panels = 'hidden';
-      }).observe(document.body, { childList: true });
+    } catch {
+        // storage is blocked: the panels stay visible, the default (as in readPanelsVisible)
     }
-  } catch {
-    // storage is blocked: the panels stay visible, the default (as in readPanelsVisible)
-  }
 </script>
 
 <main data-view="photo" data-slug={photo.slug}>
-  <img
-    src={fallback}
-    srcset={srcset(photo.sources)}
-    sizes={coverSizes(photo)}
-    alt={photo.alt}
-    width={photo.width}
-    height={photo.height}
-    fetchpriority="high"
-    style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
-  />
+    <img
+        src={fallback}
+        srcset={srcset(photo.sources)}
+        sizes={coverSizes(photo)}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        fetchpriority="high"
+        style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
+    />
 
-  <header data-panel="title">
-    <h1><span aria-hidden="true">{photo.title}</span><span class="hdr-text">{photo.title}</span></h1>
+    <header data-panel="title">
+        <h1><span aria-hidden="true">{photo.title}</span><span class="hdr-text">{photo.title}</span></h1>
 
-    <time datetime={photo.date}>{formatDate(photo.date)}</time>
+        <time datetime={photo.date}>{formatDate(photo.date)}</time>
 
-    <a class="grid-button mt-2 inline-block leading-0" href="/photos" aria-label="All photos">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
-    </a>
-  </header>
-  {
-    (photo.blurb || camera.length > 0) && (
-      <div data-bottom>
-        {photo.blurb && <div data-panel="blurb" set:html={blurbToHtml(photo.blurb)} />}
-        {camera.length > 0 && <div data-panel="camera">{camera.join('\n')}</div>}
-      </div>
-    )
-  }
+        <a class="grid-button mt-2 inline-block leading-0" href="/photos" aria-label="All photos">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
+        </a>
+    </header>
+    {
+        (photo.blurb || camera.length > 0) && (
+            <div data-bottom>
+                {photo.blurb && <div data-panel="blurb" set:html={blurbToHtml(photo.blurb)} />}
+                {camera.length > 0 && <div data-panel="camera">{camera.join('\n')}</div>}
+            </div>
+        )
+    }
 </main>

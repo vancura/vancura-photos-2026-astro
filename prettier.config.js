@@ -5,10 +5,10 @@
  * @type {import('prettier').Config}
  */
 export default {
-  singleQuote: true,
-  trailingComma: 'all',
-  printWidth: 120,
-  endOfLine: 'lf',
-  proseWrap: 'always',
-  overrides: [{ files: ['*.yml', '*.yaml'], options: { proseWrap: 'preserve' } }],
+    singleQuote: true,
+    trailingComma: 'all',
+    printWidth: 120,
+    endOfLine: 'lf',
+    proseWrap: 'always',
+    overrides: [{ files: ['*.yml', '*.yaml'], options: { proseWrap: 'preserve' } }],
 };

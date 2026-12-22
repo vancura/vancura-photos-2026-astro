@@ -25,85 +25,85 @@ let p3Icc: Promise<Buffer> | undefined;
 
 /** The Display P3 colour profile that ships with sharp, extracted once and then reused. */
 export const displayP3 = (): Promise<Buffer> =>
-  (p3Icc ??= sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } })
-    .withIccProfile('p3')
-    .jpeg()
-    .toBuffer()
-    .then(async (b) => {
-      const { icc } = await sharp(b).metadata();
+    (p3Icc ??= sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } })
+        .withIccProfile('p3')
+        .jpeg()
+        .toBuffer()
+        .then(async (b) => {
+            const { icc } = await sharp(b).metadata();
 
-      if (!icc) {
-        throw new Error('sharp built-in p3 profile missing');
-      }
+            if (!icc) {
+                throw new Error('sharp built-in p3 profile missing');
+            }
 
-      return icc;
-    }));
+            return icc;
+        }));
 
 /** Untouched 16-bit read + resize (no colour conversion), per docs/spikes/pipeline.md Step 2. */
 async function read16(file: string, width: number): Promise<Rung> {
-  const { data, info } = await sharp(file)
-    .pipelineColourspace('rgb16')
-    .toColourspace('rgb16')
-    .keepIccProfile()
-    .rotate() // apply the EXIF orientation: EXIF is stripped from the output, so it must not be left unapplied
-    .removeAlpha()
-    .resize({ width, withoutEnlargement: true })
-    .raw({ depth: 'ushort' })
-    .toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(file)
+        .pipelineColourspace('rgb16')
+        .toColourspace('rgb16')
+        .keepIccProfile()
+        .rotate() // apply the EXIF orientation: EXIF is stripped from the output, so it must not be left unapplied
+        .removeAlpha()
+        .resize({ width, withoutEnlargement: true })
+        .raw({ depth: 'ushort' })
+        .toBuffer({ resolveWithObject: true });
 
-  if (info.channels !== 3) {
-    throw new Error(`${file}: expected 3 channels, got ${info.channels}`);
-  }
+    if (info.channels !== 3) {
+        throw new Error(`${file}: expected 3 channels, got ${info.channels}`);
+    }
 
-  const copy = new Uint8Array(data).buffer; // copy: Buffer byteOffset may be odd
+    const copy = new Uint8Array(data).buffer; // copy: Buffer byteOffset may be odd
 
-  return { rgb16: new Uint16Array(copy), width: info.width, height: info.height };
+    return { rgb16: new Uint16Array(copy), width: info.width, height: info.height };
 }
 
 /** The SDR file must already be Display P3: it is tagged as such without conversion, so anything else would ship wrong colours. */
 async function checkSdr(slug: string, file: string, p3: Buffer): Promise<void> {
-  const { icc } = await sharp(file).metadata();
-  const have = readIccColorants(icc);
-  const want = readIccColorants(p3);
+    const { icc } = await sharp(file).metadata();
+    const have = readIccColorants(icc);
+    const want = readIccColorants(p3);
 
-  if (!have || !want || have.some((v, i) => Math.abs(v - (want[i] ?? 0)) > 0.002)) {
-    const name = file.split('/').at(-1);
+    if (!have || !want || have.some((v, i) => Math.abs(v - (want[i] ?? 0)) > 0.002)) {
+        const name = file.split('/').at(-1);
 
-    throw new ContentError(
-      `${slug}: ${name} is not tagged Display P3 (${have ? 'different primaries' : 'no usable ICC profile'}); export it as Display P3`,
-    );
-  }
+        throw new ContentError(
+            `${slug}: ${name} is not tagged Display P3 (${have ? 'different primaries' : 'no usable ICC profile'}); export it as Display P3`,
+        );
+    }
 }
 
 /** Pixel size after the EXIF orientation is applied (orientations 5-8 swap the axes). */
 async function orientedSize(file: string): Promise<{ width: number; height: number }> {
-  const { width = 0, height = 0, orientation = 1 } = await sharp(file).metadata();
+    const { width = 0, height = 0, orientation = 1 } = await sharp(file).metadata();
 
-  return orientation >= 5 ? { width: height, height: width } : { width, height };
+    return orientation >= 5 ? { width: height, height: width } : { width, height };
 }
 
 /** The HDR file must be Display P3 with the PQ curve, full range; the encoder is told so without checking. */
 async function checkHdr(source: Extract<PhotoSource, { kind: 'hdr' }>): Promise<void> {
-  const { icc } = await sharp(source.hdr).metadata();
-  const cicp = readIccCicp(icc)?.join(',');
+    const { icc } = await sharp(source.hdr).metadata();
+    const cicp = readIccCicp(icc)?.join(',');
 
-  if (cicp !== '12,16,0,1') {
-    throw new ContentError(
-      `${source.slug}: hdr.png must be Display P3 + PQ, full range (cICP 12,16,0,1); found ${cicp ?? 'no cICP tag'}`,
-    );
-  }
+    if (cicp !== '12,16,0,1') {
+        throw new ContentError(
+            `${source.slug}: hdr.png must be Display P3 + PQ, full range (cICP 12,16,0,1); found ${cicp ?? 'no cICP tag'}`,
+        );
+    }
 }
 
 /** Adds an opaque alpha channel to 8-bit RGB, the layout the encoder expects. */
 const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
-  const rgba = new Uint8Array(pixels * 4);
+    const rgba = new Uint8Array(pixels * 4);
 
-  for (let i = 0; i < pixels; i++) {
-    rgba.set(rgb8.subarray(i * 3, i * 3 + 3), i * 4);
-    rgba[i * 4 + 3] = 255;
-  }
+    for (let i = 0; i < pixels; i++) {
+        rgba.set(rgb8.subarray(i * 3, i * 3 + 3), i * 4);
+        rgba[i * 4 + 3] = 255;
+    }
 
-  return rgba;
+    return rgba;
 };
 
 /**
@@ -111,25 +111,27 @@ const toRgba = (rgb8: Uint8Array, pixels: number): Uint8Array => {
  * content peak (else measured at full resolution); KMIN comes from the inputs the encoder gets at the largest rung.
  */
 async function gainMapScaling(
-  source: Extract<PhotoSource, { kind: 'hdr' }>,
-  srcWidth: number,
-  top: number,
+    source: Extract<PhotoSource, { kind: 'hdr' }>,
+    srcWidth: number,
+    top: number,
 ): Promise<GainMapScaling> {
-  try {
-    const xmpPeak = peakFromXmp(await readFile(source.hdr), (reason) =>
-      console.warn(`${source.slug}: unreadable HDR peak metadata (${reason}), using the measured peak instead`),
-    );
+    try {
+        const xmpPeak = peakFromXmp(await readFile(source.hdr), (reason) =>
+            console.warn(`${source.slug}: unreadable HDR peak metadata (${reason}), using the measured peak instead`),
+        );
 
-    const peak = await resolvePeak(xmpPeak, async () => measurePeakNits((await read16(source.hdr, srcWidth)).rgb16));
-    const [hdr, sdr] = await Promise.all([read16(source.hdr, top), read16(source.sdr, top)]);
-    const rgba = toRgba(quantize16To8(sdr.rgb16, top), sdr.width * sdr.height);
-    return { peak, kmin: minBoost(ratioQuantile(packHdrRaw(hdr.rgb16, hdr.width, hdr.height), rgba)) };
-  } catch (e) {
-    throw new ContentError(
-      `${source.slug}: cannot derive gain-map scaling (${e instanceof Error ? e.message : String(e)})`,
-      { cause: e },
-    );
-  }
+        const peak = await resolvePeak(xmpPeak, async () =>
+            measurePeakNits((await read16(source.hdr, srcWidth)).rgb16),
+        );
+        const [hdr, sdr] = await Promise.all([read16(source.hdr, top), read16(source.sdr, top)]);
+        const rgba = toRgba(quantize16To8(sdr.rgb16, top), sdr.width * sdr.height);
+        return { peak, kmin: minBoost(ratioQuantile(packHdrRaw(hdr.rgb16, hdr.width, hdr.height), rgba)) };
+    } catch (e) {
+        throw new ContentError(
+            `${source.slug}: cannot derive gain-map scaling (${e instanceof Error ? e.message : String(e)})`,
+            { cause: e },
+        );
+    }
 }
 
 /**
@@ -140,85 +142,86 @@ async function gainMapScaling(
  * or if hdr.png and the SDR file differ in size.
  */
 export async function renderPhoto(
-  source: PhotoSource,
-  meta: PhotoMeta,
+    source: PhotoSource,
+    meta: PhotoMeta,
 ): Promise<{ files: RenderedFile[]; width: number; height: number; thumbhash: string }> {
-  const icc = await displayP3();
+    const icc = await displayP3();
 
-  await checkSdr(source.slug, source.sdr, icc);
+    await checkSdr(source.slug, source.sdr, icc);
 
-  if (source.kind === 'hdr') {
-    await checkHdr(source);
-  }
-
-  const { width: srcWidth, height: srcHeight } = await orientedSize(source.sdr);
-
-  if (source.kind === 'hdr') {
-    const hm = await orientedSize(source.hdr);
-
-    if (hm.width !== srcWidth || hm.height !== srcHeight) {
-      throw new ContentError(
-        `${source.slug}: hdr.png is ${hm.width}x${hm.height} but the sdr file is ${srcWidth}x${srcHeight}`,
-      );
-    }
-  }
-
-  const files: RenderedFile[] = [];
-
-  let thumbhash = '';
-  let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
-
-  const ladder = ladderFor(srcWidth);
-  const scaling = source.kind === 'hdr' ? await gainMapScaling(source, srcWidth, ladder.at(-1) ?? srcWidth) : undefined;
-
-  for (const w of ladder) {
-    const sdr = await read16(source.sdr, w);
-    const sdr8 = quantize16To8(sdr.rgb16, w);
-
-    let jpeg: Buffer;
-
-    if (source.kind === 'hdr' && scaling) {
-      const hdr = await read16(source.hdr, w);
-
-      if (hdr.width !== sdr.width || hdr.height !== sdr.height) {
-        throw new Error(`${source.slug}: size mismatch at ${w}`);
-      }
-
-      jpeg = await encodeGainMap({
-        hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height),
-        sdr: toRgba(sdr8, sdr.width * sdr.height),
-        width: sdr.width,
-        height: sdr.height,
-        scaling,
-      });
-    } else {
-      const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
-        .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
-        .toBuffer();
-
-      jpeg = attachIcc(plain, icc);
+    if (source.kind === 'hdr') {
+        await checkHdr(source);
     }
 
-    files.push({ name: outputName(source.slug, w, jpeg), width: w, bytes: jpeg });
+    const { width: srcWidth, height: srcHeight } = await orientedSize(source.sdr);
 
-    if (!thumbhash) {
-      thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);
+    if (source.kind === 'hdr') {
+        const hm = await orientedSize(source.hdr);
+
+        if (hm.width !== srcWidth || hm.height !== srcHeight) {
+            throw new ContentError(
+                `${source.slug}: hdr.png is ${hm.width}x${hm.height} but the sdr file is ${srcWidth}x${srcHeight}`,
+            );
+        }
     }
 
-    // OG comes from the first rung that covers 1200x630, else the largest
-    if (!ogSource && ((sdr.width >= OG_SIZE.width && sdr.height >= OG_SIZE.height) || w === ladder.at(-1))) {
-      ogSource = { rgb8: sdr8, width: sdr.width, height: sdr.height };
+    const files: RenderedFile[] = [];
+
+    let thumbhash = '';
+    let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
+
+    const ladder = ladderFor(srcWidth);
+    const scaling =
+        source.kind === 'hdr' ? await gainMapScaling(source, srcWidth, ladder.at(-1) ?? srcWidth) : undefined;
+
+    for (const w of ladder) {
+        const sdr = await read16(source.sdr, w);
+        const sdr8 = quantize16To8(sdr.rgb16, w);
+
+        let jpeg: Buffer;
+
+        if (source.kind === 'hdr' && scaling) {
+            const hdr = await read16(source.hdr, w);
+
+            if (hdr.width !== sdr.width || hdr.height !== sdr.height) {
+                throw new Error(`${source.slug}: size mismatch at ${w}`);
+            }
+
+            jpeg = await encodeGainMap({
+                hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height),
+                sdr: toRgba(sdr8, sdr.width * sdr.height),
+                width: sdr.width,
+                height: sdr.height,
+                scaling,
+            });
+        } else {
+            const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
+                .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
+                .toBuffer();
+
+            jpeg = attachIcc(plain, icc);
+        }
+
+        files.push({ name: outputName(source.slug, w, jpeg), width: w, bytes: jpeg });
+
+        if (!thumbhash) {
+            thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);
+        }
+
+        // OG comes from the first rung that covers 1200x630, else the largest
+        if (!ogSource && ((sdr.width >= OG_SIZE.width && sdr.height >= OG_SIZE.height) || w === ladder.at(-1))) {
+            ogSource = { rgb8: sdr8, width: sdr.width, height: sdr.height };
+        }
     }
-  }
 
-  if (!ogSource) {
-    throw new Error(`${source.slug}: no rendition to build the OG image from`);
-  }
+    if (!ogSource) {
+        throw new Error(`${source.slug}: no rendition to build the OG image from`);
+    }
 
-  const ogPlain = await renderOg(ogSource.rgb8, ogSource.width, ogSource.height, meta.focus);
-  const og = attachIcc(ogPlain, icc);
+    const ogPlain = await renderOg(ogSource.rgb8, ogSource.width, ogSource.height, meta.focus);
+    const og = attachIcc(ogPlain, icc);
 
-  files.push({ name: outputName(source.slug, 'og', og), width: 'og', bytes: og });
+    files.push({ name: outputName(source.slug, 'og', og), width: 'og', bytes: og });
 
-  return { files, width: srcWidth, height: srcHeight, thumbhash };
+    return { files, width: srcWidth, height: srcHeight, thumbhash };
 }

@@ -6,37 +6,37 @@ const photos = await loadPhotos();
 
 // Before the client lays the grid out (and without JS), a tile is about ratio x row height wide, as in the flex CSS.
 const sizes = (r: number) =>
-  `(min-width: 640px) min(100vw, ${Math.round(r * 240)}px), min(100vw, ${Math.round(r * 160)}px)`;
+    `(min-width: 640px) min(100vw, ${Math.round(r * 240)}px), min(100vw, ${Math.round(r * 160)}px)`;
 ---
 
 <Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">
-  <noscript slot="head"><style>.grid{visibility:visible!important;animation:none!important}</style></noscript>
+    <noscript slot="head"><style>.grid{visibility:visible!important;animation:none!important}</style></noscript>
 
-  <header class="grid-header flex justify-between p-4">
-    <a href="/">vancura.photos</a>
-    <a href="/contact">Contact</a>
-  </header>
+    <header class="grid-header flex justify-between p-4">
+        <a href="/">vancura.photos</a>
+        <a href="/contact">Contact</a>
+    </header>
 
-  <main class="grid" data-view="grid">
-    {
-      photos.map((p, i) => (
-        <a
-          href={`/photos/${p.slug}`}
-          data-slug={p.slug}
-          style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
-        >
-          <img
-            src={pickSource(p.sources, 0)?.url}
-            srcset={srcset(p.sources)}
-            sizes={sizes(p.width / p.height)}
-            alt={p.alt}
-            width={p.width}
-            height={p.height}
-            loading={i < 6 ? 'eager' : 'lazy'}
-            fetchpriority={i === 0 ? 'high' : undefined}
-          />
-        </a>
-      ))
-    }
-  </main>
+    <main class="grid" data-view="grid">
+        {
+            photos.map((p, i) => (
+                <a
+                    href={`/photos/${p.slug}`}
+                    data-slug={p.slug}
+                    style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
+                >
+                    <img
+                        src={pickSource(p.sources, 0)?.url}
+                        srcset={srcset(p.sources)}
+                        sizes={sizes(p.width / p.height)}
+                        alt={p.alt}
+                        width={p.width}
+                        height={p.height}
+                        loading={i < 6 ? 'eager' : 'lazy'}
+                        fetchpriority={i === 0 ? 'high' : undefined}
+                    />
+                </a>
+            ))
+        }
+    </main>
 </Base>

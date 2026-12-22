@@ -19,29 +19,29 @@ const isArrow = (key: string): key is ArrowKey => ARROWS.includes(key);
  * One linked tile: the same markup as the static grid in src/pages/photos/index.astro, for a document that has none.
  */
 function tileFor(p: ClientPhoto): HTMLAnchorElement {
-  const a = document.createElement('a');
+    const a = document.createElement('a');
 
-  a.href = urlFor({ kind: 'photo', slug: p.slug });
-  a.dataset['slug'] = p.slug;
-  a.style.backgroundImage = placeholder(p.thumbhash);
+    a.href = urlFor({ kind: 'photo', slug: p.slug });
+    a.dataset['slug'] = p.slug;
+    a.style.backgroundImage = placeholder(p.thumbhash);
 
-  const img = document.createElement('img');
+    const img = document.createElement('img');
 
-  img.loading = 'lazy'; // before src, or the first request is eager
-  img.alt = p.alt;
-  img.width = p.width;
-  img.height = p.height;
-  img.srcset = p.sources.map((s) => `${s.url} ${s.w}w`).join(', ');
+    img.loading = 'lazy'; // before src, or the first request is eager
+    img.alt = p.alt;
+    img.width = p.width;
+    img.height = p.height;
+    img.srcset = p.sources.map((s) => `${s.url} ${s.w}w`).join(', ');
 
-  const smallest = [...p.sources].sort((x, y) => x.w - y.w)[0];
+    const smallest = [...p.sources].sort((x, y) => x.w - y.w)[0];
 
-  if (smallest) {
-    img.src = smallest.url;
-  }
+    if (smallest) {
+        img.src = smallest.url;
+    }
 
-  a.append(img);
+    a.append(img);
 
-  return a;
+    return a;
 }
 
 /**
@@ -49,154 +49,154 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
  * static grid as it is (same elements, images keep loading); otherwise the tiles are built from `photos` first.
  */
 export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): GridHandle {
-  if (photos) {
-    root.replaceChildren(...photos.map(tileFor));
-  }
-
-  const tiles = [...root.querySelectorAll<HTMLAnchorElement>(':scope > a[data-slug]')];
-
-  const imgs = tiles.map((a) => {
-    const img = a.querySelector('img');
-
-    if (!img) {
-      throw new Error(`grid: tile ${a.dataset['slug'] ?? '?'} has no image`);
+    if (photos) {
+        root.replaceChildren(...photos.map(tileFor));
     }
 
-    img.draggable = false;
+    const tiles = [...root.querySelectorAll<HTMLAnchorElement>(':scope > a[data-slug]')];
 
-    return img;
-  });
+    const imgs = tiles.map((a) => {
+        const img = a.querySelector('img');
 
-  // The width/height attributes are the photo's own size (the properties would be the rendered size).
-  const ratios = imgs.map((img) => Number(img.getAttribute('width')) / Number(img.getAttribute('height')));
+        if (!img) {
+            throw new Error(`grid: tile ${a.dataset['slug'] ?? '?'} has no image`);
+        }
 
-  for (const a of tiles) {
-    a.tabIndex = -1;
-  }
+        img.draggable = false;
 
-  let boxes: Box[] = [];
-  let width = -1;
-  let frame = 0;
-
-  /** Positions every tile for the current width; does nothing if the width is unchanged or a photo covers the grid. */
-  function layout(): void {
-    frame = 0;
-    // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
-    // position) until it shows again. focus() lays it out for a resize that happened meanwhile.
-
-    if (document.documentElement.dataset['show'] === 'photo') {
-      return;
-    }
-
-    if (root.clientWidth === width) {
-      return;
-    } // our own height change also lands here
-
-    width = root.clientWidth;
-
-    const result = layoutGrid(ratios, width, innerWidth);
-
-    boxes = result.boxes;
-
-    root.style.height = `${result.height}px`;
-
-    boxes.forEach((b, i) => {
-      const a = tiles[i];
-      const img = imgs[i];
-
-      if (!a || !img) {
-        return;
-      }
-
-      Object.assign(a.style, {
-        top: `${b.top}px`,
-        left: `${b.left}px`,
-        width: `${b.width}px`,
-        height: `${b.height}px`,
-      });
-
-      img.sizes = `${Math.ceil(b.width)}px`; // srcset picks the source for the tile's real width
+        return img;
     });
-  }
 
-  // Also catches a scrollbar appearing once the tiles make the page scroll.
-  const observer = new ResizeObserver(() => {
-    if (!frame) {
-      frame = requestAnimationFrame(layout);
-    }
-  });
+    // The width/height attributes are the photo's own size (the properties would be the rendered size).
+    const ratios = imgs.map((img) => Number(img.getAttribute('width')) / Number(img.getAttribute('height')));
 
-  /** The tile an event landed on, if it was one. */
-  const tileOf = (t: EventTarget | null): HTMLAnchorElement | undefined => tiles.find((a) => a === t);
-
-  /** Roving tabindex: whichever tile gets focus (keys, click, script) becomes the one in the tab order. */
-  function onFocusIn(e: FocusEvent): void {
-    const a = tileOf(e.target);
-
-    if (!a) {
-      return;
+    for (const a of tiles) {
+        a.tabIndex = -1;
     }
 
-    for (const t of tiles) {
-      t.tabIndex = t === a ? 0 : -1;
+    let boxes: Box[] = [];
+    let width = -1;
+    let frame = 0;
+
+    /** Positions every tile for the current width; does nothing if the width is unchanged or a photo covers the grid. */
+    function layout(): void {
+        frame = 0;
+        // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
+        // position) until it shows again. focus() lays it out for a resize that happened meanwhile.
+
+        if (document.documentElement.dataset['show'] === 'photo') {
+            return;
+        }
+
+        if (root.clientWidth === width) {
+            return;
+        } // our own height change also lands here
+
+        width = root.clientWidth;
+
+        const result = layoutGrid(ratios, width, innerWidth);
+
+        boxes = result.boxes;
+
+        root.style.height = `${result.height}px`;
+
+        boxes.forEach((b, i) => {
+            const a = tiles[i];
+            const img = imgs[i];
+
+            if (!a || !img) {
+                return;
+            }
+
+            Object.assign(a.style, {
+                top: `${b.top}px`,
+                left: `${b.left}px`,
+                width: `${b.width}px`,
+                height: `${b.height}px`,
+            });
+
+            img.sizes = `${Math.ceil(b.width)}px`; // srcset picks the source for the tile's real width
+        });
     }
-  }
 
-  /** Arrow keys move focus between tiles. */
-  function onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) {
-      return;
+    // Also catches a scrollbar appearing once the tiles make the page scroll.
+    const observer = new ResizeObserver(() => {
+        if (!frame) {
+            frame = requestAnimationFrame(layout);
+        }
+    });
+
+    /** The tile an event landed on, if it was one. */
+    const tileOf = (t: EventTarget | null): HTMLAnchorElement | undefined => tiles.find((a) => a === t);
+
+    /** Roving tabindex: whichever tile gets focus (keys, click, script) becomes the one in the tab order. */
+    function onFocusIn(e: FocusEvent): void {
+        const a = tileOf(e.target);
+
+        if (!a) {
+            return;
+        }
+
+        for (const t of tiles) {
+            t.tabIndex = t === a ? 0 : -1;
+        }
     }
 
-    const a = tileOf(e.target);
+    /** Arrow keys move focus between tiles. */
+    function onKey(e: KeyboardEvent): void {
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) {
+            return;
+        }
 
-    if (!a) {
-      return;
+        const a = tileOf(e.target);
+
+        if (!a) {
+            return;
+        }
+
+        e.preventDefault();
+
+        tiles[nextIndex(boxes, tiles.indexOf(a), e.key)]?.focus();
     }
 
-    e.preventDefault();
+    /**
+     * Opens a photo in the viewer. Enter on a focused tile arrives here as a click too. Modified clicks keep the
+     * browser's new-tab behaviour.
+     */
+    function onClick(e: MouseEvent): void {
+        const slug =
+            e.target instanceof Element ? e.target.closest<HTMLElement>('a[data-slug]')?.dataset['slug'] : undefined;
 
-    tiles[nextIndex(boxes, tiles.indexOf(a), e.key)]?.focus();
-  }
+        if (!slug || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+        }
 
-  /**
-   * Opens a photo in the viewer. Enter on a focused tile arrives here as a click too. Modified clicks keep the
-   * browser's new-tab behaviour.
-   */
-  function onClick(e: MouseEvent): void {
-    const slug =
-      e.target instanceof Element ? e.target.closest<HTMLElement>('a[data-slug]')?.dataset['slug'] : undefined;
+        e.preventDefault();
 
-    if (!slug || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
-      return;
+        void navigate({ kind: 'photo', slug }, { transition: true });
     }
 
-    e.preventDefault();
+    function focus(slug: string): void {
+        layout(); // the returning tile must sit where the grid is laid out now, before it scrolls into view
 
-    void navigate({ kind: 'photo', slug }, { transition: true });
-  }
+        tiles.find((a) => a.dataset['slug'] === slug)?.focus(); // scrolls only when the tile is out of view
+    }
 
-  function focus(slug: string): void {
-    layout(); // the returning tile must sit where the grid is laid out now, before it scrolls into view
+    root.dataset['layout'] = 'justified';
 
-    tiles.find((a) => a.dataset['slug'] === slug)?.focus(); // scrolls only when the tile is out of view
-  }
+    const start = tiles[0];
 
-  root.dataset['layout'] = 'justified';
+    if (start) {
+        start.tabIndex = 0;
+    }
 
-  const start = tiles[0];
+    layout();
 
-  if (start) {
-    start.tabIndex = 0;
-  }
+    observer.observe(root);
 
-  layout();
+    root.addEventListener('focusin', onFocusIn);
+    root.addEventListener('keydown', onKey);
+    root.addEventListener('click', onClick);
 
-  observer.observe(root);
-
-  root.addEventListener('focusin', onFocusIn);
-  root.addEventListener('keydown', onKey);
-  root.addEventListener('click', onClick);
-
-  return { focus };
+    return { focus };
 }

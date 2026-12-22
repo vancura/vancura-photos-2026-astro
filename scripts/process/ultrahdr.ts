@@ -10,70 +10,73 @@ import { encoderFlags, type GainMapScaling } from './scaling';
 
 const run = promisify(execFile);
 const HINT =
-  'run scripts/build-ultrahdr.sh (or set ULTRAHDR_APP to a patched ultrahdr_app, see docs/spikes/pipeline.md)';
+    'run scripts/build-ultrahdr.sh (or set ULTRAHDR_APP to a patched ultrahdr_app, see docs/spikes/pipeline.md)';
 
 /**
  * Path of the ultrahdr_app encoder: ULTRAHDR_APP if set, else the one built into tools/. Throws with build instructions
  * if it is not there.
  */
 async function binary(): Promise<string> {
-  const bin =
-    process.env['ULTRAHDR_APP'] ?? fileURLToPath(new URL('../../tools/libultrahdr/bin/ultrahdr_app', import.meta.url));
+    const bin =
+        process.env['ULTRAHDR_APP'] ??
+        fileURLToPath(new URL('../../tools/libultrahdr/bin/ultrahdr_app', import.meta.url));
 
-  try {
-    await access(bin);
-  } catch {
-    throw new Error(`ultrahdr_app not found at ${bin}: ${HINT}`);
-  }
+    try {
+        await access(bin);
+    } catch {
+        throw new Error(`ultrahdr_app not found at ${bin}: ${HINT}`);
+    }
 
-  return bin;
+    return bin;
 }
 
 /** hdr: RGBA1010102 PQ P3; sdr: RGBA8888 P3 (alpha 255), both width x height. Returns the gain-map JPEG. */
 export async function encodeGainMap(input: {
-  hdr: Buffer;
-  sdr: Uint8Array;
-  width: number;
-  height: number;
-  scaling: GainMapScaling;
+    hdr: Buffer;
+    sdr: Uint8Array;
+    width: number;
+    height: number;
+    scaling: GainMapScaling;
 }): Promise<Buffer> {
-  const bin = await binary();
-  const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
-
-  try {
-    const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [
-      string,
-      string,
-      string,
-    ];
-
-    await Promise.all([writeFile(hdrPath, input.hdr), writeFile(sdrPath, input.sdr)]);
-
-    const args = [
-      ...encoderFlags(input.scaling),
-      '-p',
-      hdrPath,
-      '-y',
-      sdrPath,
-      '-w',
-      String(input.width),
-      '-h',
-      String(input.height),
-      '-z',
-      outPath,
-    ];
+    const bin = await binary();
+    const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
 
     try {
-      await run(bin, args, { maxBuffer: 64 * 1024 * 1024 });
-    } catch (e) {
-      const stderr = e instanceof Error && 'stderr' in e ? String(e.stderr) : '';
-      throw new Error(`ultrahdr_app failed (${input.width}x${input.height}): ${stderr || String(e)}`, { cause: e });
-    }
+        const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [
+            string,
+            string,
+            string,
+        ];
 
-    return await readFile(outPath);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+        await Promise.all([writeFile(hdrPath, input.hdr), writeFile(sdrPath, input.sdr)]);
+
+        const args = [
+            ...encoderFlags(input.scaling),
+            '-p',
+            hdrPath,
+            '-y',
+            sdrPath,
+            '-w',
+            String(input.width),
+            '-h',
+            String(input.height),
+            '-z',
+            outPath,
+        ];
+
+        try {
+            await run(bin, args, { maxBuffer: 64 * 1024 * 1024 });
+        } catch (e) {
+            const stderr = e instanceof Error && 'stderr' in e ? String(e.stderr) : '';
+            throw new Error(`ultrahdr_app failed (${input.width}x${input.height}): ${stderr || String(e)}`, {
+                cause: e,
+            });
+        }
+
+        return await readFile(outPath);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 }
 
 const PROBE_PEAK = 5898; // any peak below 10000 works: the self-test also checks it reaches the metadata
@@ -87,32 +90,32 @@ const OFFSET_1_64 = 1 / 64;
  * PIPELINE_VERSION for one of those. Call once per run.
  */
 export async function assertUltrahdrHealthy(): Promise<string> {
-  const size = 64;
-  const sdr = new Uint8Array(size * size * 4);
-  const hdr = Buffer.alloc(size * size * 4);
+    const size = 64;
+    const sdr = new Uint8Array(size * size * 4);
+    const hdr = Buffer.alloc(size * size * 4);
 
-  for (let i = 0; i < size * size; i++) {
-    sdr.set([255, 0, 0, 255], i * 4);
-    hdr.writeUInt32LE(((1023 & 0x3ff) | (3 * 2 ** 30)) >>> 0, i * 4); // HDR red at PQ code 1023
-  }
+    for (let i = 0; i < size * size; i++) {
+        sdr.set([255, 0, 0, 255], i * 4);
+        hdr.writeUInt32LE(((1023 & 0x3ff) | (3 * 2 ** 30)) >>> 0, i * 4); // HDR red at PQ code 1023
+    }
 
-  const jpg = await encodeGainMap({ hdr, sdr, width: size, height: size, scaling: { peak: PROBE_PEAK, kmin: 0.25 } });
-  const { data } = await sharp(jpg).keepIccProfile().raw().toBuffer({ resolveWithObject: true });
-  const red = data[0] ?? 0;
+    const jpg = await encodeGainMap({ hdr, sdr, width: size, height: size, scaling: { peak: PROBE_PEAK, kmin: 0.25 } });
+    const { data } = await sharp(jpg).keepIccProfile().raw().toBuffer({ resolveWithObject: true });
+    const red = data[0] ?? 0;
 
-  if (red < 250) {
-    throw new Error(
-      `ultrahdr_app self-test failed: P3 red decoded as ${red}, expected >= 250 (colour bug in stock v2.0.2): ${HINT}`,
-    );
-  }
+    if (red < 250) {
+        throw new Error(
+            `ultrahdr_app self-test failed: P3 red decoded as ${red}, expected >= 250 (colour bug in stock v2.0.2): ${HINT}`,
+        );
+    }
 
-  const offset = Number(/hdrgm:OffsetSDR="([^"]+)"/.exec(jpg.toString('latin1'))?.[1]);
+    const offset = Number(/hdrgm:OffsetSDR="([^"]+)"/.exec(jpg.toString('latin1'))?.[1]);
 
-  if (!(Math.abs(offset - OFFSET_1_64) < 1e-6)) {
-    throw new Error(
-      `ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`,
-    );
-  }
+    if (!(Math.abs(offset - OFFSET_1_64) < 1e-6)) {
+        throw new Error(
+            `ultrahdr_app self-test failed: OffsetSDR is ${offset}, expected ${OFFSET_1_64} (binary lacks scripts/patches/offsets-1-64.patch): ${HINT}`,
+        );
+    }
 
-  return createHash('sha256').update(jpg).digest('hex');
+    return createHash('sha256').update(jpg).digest('hex');
 }

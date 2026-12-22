@@ -16,98 +16,98 @@ export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
 
 /** IMAGE_ORIGIN overrides the default for local previews only (index.ts refuses it together with an upload). */
 export function resolveImageOrigin(env: Record<string, string | undefined>): string {
-  const v = env['IMAGE_ORIGIN'];
+    const v = env['IMAGE_ORIGIN'];
 
-  if (v === undefined) {
-    return DEFAULT_IMAGE_ORIGIN;
-  }
+    if (v === undefined) {
+        return DEFAULT_IMAGE_ORIGIN;
+    }
 
-  let url: URL;
+    let url: URL;
 
-  try {
-    url = new URL(v);
-  } catch {
-    throw new Error(`IMAGE_ORIGIN "${v}" is not a valid URL`);
-  }
+    try {
+        url = new URL(v);
+    } catch {
+        throw new Error(`IMAGE_ORIGIN "${v}" is not a valid URL`);
+    }
 
-  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !v.endsWith('/')) {
-    throw new Error(`IMAGE_ORIGIN "${v}" must be an http(s) URL ending in "/"`);
-  }
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !v.endsWith('/')) {
+        throw new Error(`IMAGE_ORIGIN "${v}" must be an http(s) URL ending in "/"`);
+    }
 
-  return v;
+    return v;
 }
 
 export const IMAGE_ORIGIN = resolveImageOrigin(process.env);
 
 /** Everything besides the photo that changes its output; `encoder` is the fingerprint from assertUltrahdrHealthy. */
 export const renderKey = (encoder: string): string =>
-  JSON.stringify({
-    PIPELINE_VERSION,
-    encoder,
-    sharp: sharp.versions,
-    ULTRAHDR_FLAGS,
-    JPEG_QUALITY,
-    OG_SIZE,
-    THUMBHASH_BOX,
-    WIDTH_LADDER,
-    SDR_WHITE_NITS,
-    MIN_PEAK_NITS,
-    MAX_PEAK_NITS,
-    KMIN_CEILING,
-    OFFSET,
-    QUANTILE,
-  });
+    JSON.stringify({
+        PIPELINE_VERSION,
+        encoder,
+        sharp: sharp.versions,
+        ULTRAHDR_FLAGS,
+        JPEG_QUALITY,
+        OG_SIZE,
+        THUMBHASH_BOX,
+        WIDTH_LADDER,
+        SDR_WHITE_NITS,
+        MIN_PEAK_NITS,
+        MAX_PEAK_NITS,
+        KMIN_CEILING,
+        OFFSET,
+        QUANTILE,
+    });
 
 /**
  * Fingerprint of what decides how a photo renders: the source files, the focus point and `key` (see renderKey). The
  * rest of photo.yaml is left out, so editing a title does not render the photo again.
  */
 export async function inputHash(source: PhotoSource, meta: PhotoMeta, key: string): Promise<string> {
-  const h = createHash('sha256');
+    const h = createHash('sha256');
 
-  for (const file of source.kind === 'hdr' ? [source.hdr, source.sdr] : [source.sdr]) {
-    h.update(await readFile(file));
-  }
+    for (const file of source.kind === 'hdr' ? [source.hdr, source.sdr] : [source.sdr]) {
+        h.update(await readFile(file));
+    }
 
-  return h.update(JSON.stringify(meta.focus)).update(key).digest('hex');
+    return h.update(JSON.stringify(meta.focus)).update(key).digest('hex');
 }
 
 /** The manifest entry for a freshly rendered photo. */
 export function toEntry(
-  slug: string,
-  rendered: { files: RenderedFile[]; width: number; height: number; thumbhash: string },
-  hash: string,
-  hdr: boolean,
+    slug: string,
+    rendered: { files: RenderedFile[]; width: number; height: number; thumbhash: string },
+    hash: string,
+    hdr: boolean,
 ): ManifestEntry {
-  const sources = rendered.files
-    .flatMap((f) => (f.width === 'og' ? [] : [{ w: f.width, url: IMAGE_ORIGIN + f.name }]))
-    .sort((a, b) => a.w - b.w);
+    const sources = rendered.files
+        .flatMap((f) => (f.width === 'og' ? [] : [{ w: f.width, url: IMAGE_ORIGIN + f.name }]))
+        .sort((a, b) => a.w - b.w);
 
-  const og = rendered.files.find((f) => f.width === 'og');
+    const og = rendered.files.find((f) => f.width === 'og');
 
-  if (!og) {
-    throw new Error(`${slug}: rendering produced no OG image`);
-  }
+    if (!og) {
+        throw new Error(`${slug}: rendering produced no OG image`);
+    }
 
-  return {
-    slug,
-    width: rendered.width,
-    height: rendered.height,
-    hdr,
-    thumbhash: rendered.thumbhash,
-    sources,
-    og: IMAGE_ORIGIN + og.name,
-    inputHash: hash,
-  };
+    return {
+        slug,
+        width: rendered.width,
+        height: rendered.height,
+        hdr,
+        thumbhash: rendered.thumbhash,
+        sources,
+        og: IMAGE_ORIGIN + og.name,
+        inputHash: hash,
+    };
 }
 
 /** The names of all of a photo's files in R2, OG image included. */
 export const entryNames = (e: ManifestEntry): string[] =>
-  [...e.sources.map((s) => s.url), e.og].map((u) => u.slice(u.lastIndexOf('/') + 1));
+    [...e.sources.map((s) => s.url), e.og].map((u) => u.slice(u.lastIndexOf('/') + 1));
 
 /** Every file name referenced in prev and not in next. */
 export function staleNames(prev: Manifest, next: Manifest): string[] {
-  const keep = new Set(next.photos.flatMap(entryNames));
+    const keep = new Set(next.photos.flatMap(entryNames));
 
-  return prev.photos.flatMap(entryNames).filter((n) => !keep.has(n));
+    return prev.photos.flatMap(entryNames).filter((n) => !keep.has(n));
 }

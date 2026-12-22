@@ -9,23 +9,23 @@ export { formatDate } from './date';
  * are left out.
  */
 export function cameraLines(p: Photo): string[] {
-  const comp = p.exposure_comp;
+    const comp = p.exposure_comp;
 
-  const exposure = [
-    p.shutter && `${p.shutter} s`,
-    p.aperture && `f/${p.aperture}`,
-    p.iso && `ISO ${p.iso}`,
-    comp && `${comp > 0 ? '+' : ''}${comp} EV`,
-  ]
-    .filter(Boolean)
-    .join('   ');
+    const exposure = [
+        p.shutter && `${p.shutter} s`,
+        p.aperture && `f/${p.aperture}`,
+        p.iso && `ISO ${p.iso}`,
+        comp && `${comp > 0 ? '+' : ''}${comp} EV`,
+    ]
+        .filter(Boolean)
+        .join('   ');
 
-  return [p.camera, p.lens, exposure].filter((l): l is string => Boolean(l));
+    return [p.camera, p.lens, exposure].filter((l): l is string => Boolean(l));
 }
 
 /** Makes text safe to put into HTML, attribute values in double quotes included. */
 export const escapeHtml = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** True for http(s), mailto, or a site-relative path; not protocol-relative (`//host`, `/\host`). */
 const safeHref = (href: string) => /^(https?:|mailto:|\/(?![/\\]))/i.test(href);
@@ -35,25 +35,25 @@ const safeHref = (href: string) => /^(https?:|mailto:|\/(?![/\\]))/i.test(href);
  * (others show their text) and images show their alt text only, so a blurb cannot load remote content or run script.
  */
 const inline = new Marked({
-  renderer: {
-    html: ({ text }) => escapeHtml(text),
-    link(token) {
-      return safeHref(token.href) ? false : this.parser.parseInline(token.tokens);
+    renderer: {
+        html: ({ text }) => escapeHtml(text),
+        link(token) {
+            return safeHref(token.href) ? false : this.parser.parseInline(token.tokens);
+        },
+        image: ({ text }) => escapeHtml(text),
     },
-    image: ({ text }) => escapeHtml(text),
-  },
 });
 
 /** A blurb from photo.yaml (inline Markdown: links, emphasis) as HTML that is safe to inject. */
 export function blurbToHtml(blurb: string): string {
-  return inline.parseInline(blurb, { async: false });
+    return inline.parseInline(blurb, { async: false });
 }
 
 /** The text of parsed Markdown without its formatting. */
 function plain(tokens: Token[]): string {
-  return tokens
-    .map((t) => ('tokens' in t && t.tokens ? plain(t.tokens) : 'text' in t ? String(t.text) : t.raw))
-    .join('');
+    return tokens
+        .map((t) => ('tokens' in t && t.tokens ? plain(t.tokens) : 'text' in t ? String(t.text) : t.raw))
+        .join('');
 }
 
 /**
@@ -61,11 +61,11 @@ function plain(tokens: Token[]): string {
  * there is no blurb.
  */
 export function describe(p: Photo): string {
-  if (!p.blurb) {
-    return p.alt;
-  }
+    if (!p.blurb) {
+        return p.alt;
+    }
 
-  const text = plain(Lexer.lexInline(p.blurb)).replace(/\s+/g, ' ').trim();
+    const text = plain(Lexer.lexInline(p.blurb)).replace(/\s+/g, ' ').trim();
 
-  return text.split(/(?<=[.!?])\s/)[0] ?? p.alt;
+    return text.split(/(?<=[.!?])\s/)[0] ?? p.alt;
 }

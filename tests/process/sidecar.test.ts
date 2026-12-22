@@ -12,134 +12,139 @@ import { ensureSidecar, sidecarYaml } from '../../scripts/process/sidecar';
 const made: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(made.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+    await Promise.all(made.splice(0).map((d) => rm(d, { recursive: true, force: true })));
 });
 
 const tmp = async () => {
-  const d = await mkdtemp(join(tmpdir(), 'sidecar-'));
+    const d = await mkdtemp(join(tmpdir(), 'sidecar-'));
 
-  made.push(d);
+    made.push(d);
 
-  return d;
+    return d;
 };
 
 async function exifJpeg(file: string): Promise<void> {
-  await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
-    .withExif({
-      IFD0: { Make: 'FUJIFILM', Model: 'GFX100 II' },
-      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '50/1 5/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '14/1 25/1 0/1' },
-    })
-    .jpeg()
-    .toFile(file);
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({
+            IFD0: { Make: 'FUJIFILM', Model: 'GFX100 II' },
+            IFD3: {
+                GPSLatitudeRef: 'N',
+                GPSLatitude: '50/1 5/1 0/1',
+                GPSLongitudeRef: 'E',
+                GPSLongitude: '14/1 25/1 0/1',
+            },
+        })
+        .jpeg()
+        .toFile(file);
 }
 
 test('sidecar never contains GPS and parses', () => {
-  const y = sidecarYaml('x', { camera: 'GFX100 II', shutter: '1/250', aperture: 5.6, iso: 100, date: '2024-03-02' });
+    const y = sidecarYaml('x', { camera: 'GFX100 II', shutter: '1/250', aperture: 5.6, iso: 100, date: '2024-03-02' });
 
-  expect(y).not.toMatch(/gps|latitude|longitude/i);
-  expect(PhotoMetaSchema.parse(parse(y)).alt).toBe('');
+    expect(y).not.toMatch(/gps|latitude|longitude/i);
+    expect(PhotoMetaSchema.parse(parse(y)).alt).toBe('');
 });
 
 test('sidecar without exif uses today and parses', () => {
-  const m = PhotoMetaSchema.parse(parse(sidecarYaml('a-b', {})));
+    const m = PhotoMetaSchema.parse(parse(sidecarYaml('a-b', {})));
 
-  expect(m.title).toBe('a-b');
-  expect(m.draft).toBe(false);
+    expect(m.title).toBe('a-b');
+    expect(m.draft).toBe(false);
 });
 
 test('readExifDefaults reads camera', async () => {
-  const f = join(await tmp(), 'a.jpg');
+    const f = join(await tmp(), 'a.jpg');
 
-  await exifJpeg(f);
+    await exifJpeg(f);
 
-  const e = await readExifDefaults(f);
+    const e = await readExifDefaults(f);
 
-  expect(e.camera).toBe('FUJIFILM GFX100 II');
-  expect(JSON.stringify(e)).not.toMatch(/gps|latitude|longitude/i);
+    expect(e.camera).toBe('FUJIFILM GFX100 II');
+    expect(JSON.stringify(e)).not.toMatch(/gps|latitude|longitude/i);
 });
 
 test('existing photo.yaml is never overwritten', async () => {
-  const dir = await tmp();
+    const dir = await tmp();
 
-  await writeFile(join(dir, 'sdr.jpg'), 'x');
-  await writeFile(join(dir, 'photo.yaml'), 'custom: yes\n');
+    await writeFile(join(dir, 'sdr.jpg'), 'x');
+    await writeFile(join(dir, 'photo.yaml'), 'custom: yes\n');
 
-  expect(await ensureSidecar({ slug: 's', dir, kind: 'sdr', sdr: join(dir, 'sdr.jpg') })).toBe('kept');
-  expect(await readFile(join(dir, 'photo.yaml'), 'utf8')).toBe('custom: yes\n');
+    expect(await ensureSidecar({ slug: 's', dir, kind: 'sdr', sdr: join(dir, 'sdr.jpg') })).toBe('kept');
+    expect(await readFile(join(dir, 'photo.yaml'), 'utf8')).toBe('custom: yes\n');
 });
 
 test('missing photo.yaml is created from exif, tolerating unreadable exif', async () => {
-  const dir = await tmp();
-  const sdr = join(dir, 'sdr.jpg');
+    const dir = await tmp();
+    const sdr = join(dir, 'sdr.jpg');
 
-  await exifJpeg(sdr);
+    await exifJpeg(sdr);
 
-  expect(await ensureSidecar({ slug: 's', dir, kind: 'sdr', sdr })).toBe('created');
-  expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).camera).toBe(
-    'FUJIFILM GFX100 II',
-  );
+    expect(await ensureSidecar({ slug: 's', dir, kind: 'sdr', sdr })).toBe('created');
+    expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).camera).toBe(
+        'FUJIFILM GFX100 II',
+    );
 });
 
 test('unparseable file writes defaults and warns naming slug and file', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-  try {
-    const dir = await tmp();
-    const sdr = join(dir, 'sdr.jpg');
+    try {
+        const dir = await tmp();
+        const sdr = join(dir, 'sdr.jpg');
 
-    await writeFile(sdr, 'not an image');
+        await writeFile(sdr, 'not an image');
 
-    expect(await ensureSidecar({ slug: 't', dir, kind: 'sdr', sdr })).toBe('created');
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^t: .*sdr\.jpg/));
-  } finally {
-    warn.mockRestore();
-  }
+        expect(await ensureSidecar({ slug: 't', dir, kind: 'sdr', sdr })).toBe('created');
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^t: .*sdr\.jpg/));
+    } finally {
+        warn.mockRestore();
+    }
 });
 
 test('valid image without any EXIF writes defaults and warns naming slug and file', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-  try {
-    const dir = await tmp();
-    const sdr = join(dir, 'sdr.jpg');
+    try {
+        const dir = await tmp();
+        const sdr = join(dir, 'sdr.jpg');
 
-    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
-      .jpeg()
-      .toFile(sdr);
+        await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+            .jpeg()
+            .toFile(sdr);
 
-    expect(await ensureSidecar({ slug: 'plain', dir, kind: 'sdr', sdr })).toBe('created');
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^plain: no EXIF found in .*sdr\.jpg/));
-    expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).title).toBe('plain');
-  } finally {
-    warn.mockRestore();
-  }
+        expect(await ensureSidecar({ slug: 'plain', dir, kind: 'sdr', sdr })).toBe('created');
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^plain: no EXIF found in .*sdr\.jpg/));
+        expect(PhotoMetaSchema.parse(parse(await readFile(join(dir, 'photo.yaml'), 'utf8'))).title).toBe('plain');
+    } finally {
+        warn.mockRestore();
+    }
 });
 
 test('GPS in the source never reaches the written photo.yaml', async () => {
-  const dir = await tmp();
-  const sdr = join(dir, 'sdr.jpg');
+    const dir = await tmp();
+    const sdr = join(dir, 'sdr.jpg');
 
-  await exifJpeg(sdr);
+    await exifJpeg(sdr);
 
-  const raw = await exifr.parse(await readFile(sdr), { gps: true });
+    const raw = await exifr.parse(await readFile(sdr), { gps: true });
 
-  expect(raw.latitude).toBeCloseTo(50.083, 2); // fixture really carries GPS
+    expect(raw.latitude).toBeCloseTo(50.083, 2); // fixture really carries GPS
 
-  await ensureSidecar({ slug: 'geo', dir, kind: 'sdr', sdr });
+    await ensureSidecar({ slug: 'geo', dir, kind: 'sdr', sdr });
 
-  const text = await readFile(join(dir, 'photo.yaml'), 'utf8');
+    const text = await readFile(join(dir, 'photo.yaml'), 'utf8');
 
-  expect(text).toContain('FUJIFILM GFX100 II'); // EXIF was read, so the absence below is meaningful
-  expect(text).not.toMatch(/50\.08|14\.41|gps|latitude|longitude/i);
+    expect(text).toContain('FUJIFILM GFX100 II'); // EXIF was read, so the absence below is meaningful
+    expect(text).not.toMatch(/50\.08|14\.41|gps|latitude|longitude/i);
 });
 
 test('unreadable source throws naming slug and file and writes nothing', async () => {
-  const dir = await tmp();
-  const sdr = join(dir, 'missing.jpg');
+    const dir = await tmp();
+    const sdr = join(dir, 'missing.jpg');
 
-  await expect(ensureSidecar({ slug: 'gone', dir, kind: 'sdr', sdr })).rejects.toThrow(
-    /gone: cannot read .*missing\.jpg/,
-  );
+    await expect(ensureSidecar({ slug: 'gone', dir, kind: 'sdr', sdr })).rejects.toThrow(
+        /gone: cannot read .*missing\.jpg/,
+    );
 
-  await expect(readFile(join(dir, 'photo.yaml'))).rejects.toThrow();
+    await expect(readFile(join(dir, 'photo.yaml'))).rejects.toThrow();
 });

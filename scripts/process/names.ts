@@ -8,4 +8,4 @@ export const hash8 = (bytes: Buffer): string => createHash('sha256').update(byte
  * be cached forever.
  */
 export const outputName = (slug: string, width: number | 'og', bytes: Buffer): string =>
-  `${slug}-${width}-${hash8(bytes)}.jpg`;
+    `${slug}-${width}-${hash8(bytes)}.jpg`;

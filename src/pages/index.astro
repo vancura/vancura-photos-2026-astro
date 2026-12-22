@@ -8,24 +8,24 @@ const photo = (await loadPhotos())[0];
 ---
 
 {
-  photo ? (
-    <Base
-      title={`vancura.photos - ${photo.title}`}
-      description={`Photography by Vaclav Vancura. Latest: ${photo.title}. ${describe(photo)}`}
-      canonicalPath="/"
-      ogImage={photo.og}
-    >
-      <link slot="head" rel="preload" as="image" imagesrcset={srcset(photo.sources)} imagesizes={coverSizes(photo)} />
+    photo ? (
+        <Base
+            title={`vancura.photos - ${photo.title}`}
+            description={`Photography by Vaclav Vancura. Latest: ${photo.title}. ${describe(photo)}`}
+            canonicalPath="/"
+            ogImage={photo.og}
+        >
+            <link slot="head" rel="preload" as="image" imagesrcset={srcset(photo.sources)} imagesizes={coverSizes(photo)} />
 
-      <PhotoView photo={photo} />
-    </Base>
-  ) : (
-    <Base title="vancura.photos" description="Photography by Vaclav Vancura." canonicalPath="/">
-      <main class="mx-auto max-w-160 px-4 py-8">
-        <h1>vancura.photos</h1>
+            <PhotoView photo={photo} />
+        </Base>
+    ) : (
+        <Base title="vancura.photos" description="Photography by Vaclav Vancura." canonicalPath="/">
+            <main class="mx-auto max-w-160 px-4 py-8">
+                <h1>vancura.photos</h1>
 
-        <p>No photos yet.</p>
-      </main>
-    </Base>
-  )
+                <p>No photos yet.</p>
+            </main>
+        </Base>
+    )
 }
