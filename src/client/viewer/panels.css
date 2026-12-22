@@ -97,6 +97,7 @@
 }
 
 [data-panel="camera"] {
+  flex-shrink: 0; /* beside a long blurb, the blurb wraps instead */
   margin-left: auto;
   text-align: right;
   white-space: pre-wrap;

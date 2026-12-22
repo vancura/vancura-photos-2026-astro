@@ -339,3 +339,18 @@ for (const width of [1280, 375]) {
     expect(icon.x).toBe(date.x);
   });
 }
+
+test('a long blurb does not squeeze the camera panel on a landscape phone', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await open(page, 'harbour-dusk');
+
+  const camera = page.locator('[data-panel=camera]');
+  const before = await camera.boundingBox();
+
+  await page.locator('[data-panel=blurb]').evaluate((el) => {
+    el.textContent = 'A long caption that wraps. '.repeat(10);
+  });
+
+  expect(before).not.toBeNull();
+  expect(await camera.boundingBox()).toEqual(before);
+});
