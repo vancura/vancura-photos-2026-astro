@@ -21,6 +21,3 @@ pnpm-lock.yaml
 
 # Fixtures are parsed by the tests exactly as written, including the deliberately broken ones.
 /tests/fixtures/
-
-# Owner-edited photo sidecars; scripts/process writes and reads them in its own layout.
-/photos/

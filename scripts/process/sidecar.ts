@@ -12,13 +12,17 @@ import type { PhotoSource } from './scan';
 export function sidecarYaml(slug: string, exif: ExifDefaults): string {
     const { date, ...rest } = exif;
 
-    return stringify({
-        title: slug,
-        date: date ?? new Date().toISOString().slice(0, 10),
-        alt: '',
-        ...rest,
-        draft: false,
-    });
+    // Single quotes match Prettier, so a new file passes `pnpm run lint` as written.
+    return stringify(
+        {
+            title: slug,
+            date: date ?? new Date().toISOString().slice(0, 10),
+            alt: '',
+            ...rest,
+            draft: false,
+        },
+        { singleQuote: true },
+    );
 }
 
 /**
