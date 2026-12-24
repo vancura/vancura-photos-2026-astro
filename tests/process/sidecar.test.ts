@@ -74,6 +74,20 @@ test('readExifDefaults replaces a product code with the camera name', async () =
     expect((await readExifDefaults(f)).camera).toBe('Sony Alpha A7 III');
 });
 
+test.each([
+    ['FE 16-35mm F2.8 GM', 'Sony FE 16-35mm f/2.8 GM'],
+    ['GF45mmF2.8 R WR', 'GF45mmF2.8 R WR'],
+])('readExifDefaults reads lens %s as %s', async (model, name) => {
+    const f = join(await tmp(), 'a.jpg');
+
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({ IFD2: { LensModel: model } })
+        .jpeg()
+        .toFile(f);
+
+    expect((await readExifDefaults(f)).lens).toBe(name);
+});
+
 test('existing photo.yaml is never overwritten', async () => {
     const dir = await tmp();
 
