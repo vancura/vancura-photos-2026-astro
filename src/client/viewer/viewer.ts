@@ -64,11 +64,11 @@ function dropImage(img: HTMLImageElement): void {
 function makeSlot(): Slot {
     const el = document.createElement('div');
 
-    el.className = 'viewer-slot';
+    el.className = 'viewer-slot absolute inset-0 overflow-hidden';
 
     const frame = document.createElement('div');
 
-    frame.className = 'viewer-frame';
+    frame.className = 'viewer-frame absolute bg-size-[100%_100%]';
 
     el.append(frame);
 
@@ -103,7 +103,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const track = document.createElement('div');
 
-    track.className = 'viewer-track';
+    track.className = 'viewer-track absolute inset-0 select-none';
 
     const slots = [makeSlot(), makeSlot(), makeSlot()];
 
@@ -225,7 +225,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         const msg = document.createElement('p');
 
-        msg.className = 'viewer-error';
+        msg.className =
+            'viewer-error pointer-events-none absolute inset-x-0 bottom-1/2 m-0 px-6 text-center text-shadow-[0_1px_6px_#000]';
         msg.textContent = FAILED_TEXT;
 
         slot.el.append(msg);
@@ -351,7 +352,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     /** Shows or hides the info panels, remembers the choice and tells screen readers. */
     function showPanels(visible: boolean): void {
-        // Focus on a blurb link would be lost with it. The grid link needs no help: it stays focusable (panels.css).
+        // Focus on a blurb link would be lost with it. The grid link needs no help: it stays focusable (panels.ts).
         if (!visible && root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
             root.tabIndex = -1;
             root.focus({ preventScroll: true });

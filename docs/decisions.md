@@ -49,8 +49,8 @@ wrong.
   black overlay's opacity. Safari snaps instead of fading (accepted).
 - Only photos are HDR. The photo title was once drawn brighter than SDR white by clipping an HDR image to the text;
   removed as buggy (owner, 2026-12-24). It is plain white text with the panel shadow, like the other panels.
-- Panel text has a layered shadow (`text-shadow` in `panels.css`) and still no background: the first, single 1 px shadow
-  was unreadable over the bright windows of `berliner-dom`.
+- Panel text has a layered shadow (`--text-shadow-panel` in `src/styles/global.css`) and still no background: the first,
+  single 1 px shadow was unreadable over the bright windows of `berliner-dom`.
 - Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1, user-scalable=no` in
   the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule is disabled in
   `e2e/a11y.spec.ts` for this reason only.
@@ -88,10 +88,15 @@ wrong.
 ## Styling (2026-12-20)
 
 - Tailwind CSS v4 (CSS-first, `@tailwindcss/vite`), mixed with plain CSS. (Owner.) Utilities carry page layout, spacing
-  and type in the `.astro` markup and in the few elements `app.ts` builds. The grid and viewer rules stay plain CSS
-  (`src/client/grid/grid.css`, `src/client/viewer/*.css`, the state rules in `src/styles/global.css`): they are state
-  selectors on attributes the client sets on a parent, `::after` overlays, `dynamic-range` media queries and keyframes,
-  which read worse as variant chains.
+  and type in the `.astro` markup and in the few elements `app.ts` builds. The grid rules stay plain CSS
+  (`src/client/grid/grid.css`, the state rules in `src/styles/global.css`): they are state selectors on attributes the
+  client sets on a parent, `::after` overlays, `dynamic-range` media queries and keyframes, which read worse as variant
+  chains.
+- The info panels and the viewer's own elements are utilities too, which overrules the first version of this section.
+  (Owner, 2026-12-24.) Three places build the panel markup (`PhotoView.astro`, `app.ts`, `panels.ts`), so its class
+  strings live once, in `PANEL_CLASS` (`src/client/viewer/panels.ts`). `viewer.css` keeps the rules for the photo inside
+  a frame, which can be the static page's own image, and the touch rule. Computed styles and screenshots were compared
+  before and after. Cost if wrong: long class strings.
 - No Preflight: only Tailwind's theme and utilities are imported, so browser defaults (heading sizes, list bullets,
   underlined links, content-box sizing) stay as they were. Pixel-identical screenshots of every page before and after
   the switch. Cost if wrong: turning Preflight on later means restyling headings, lists and links by hand.
@@ -106,8 +111,8 @@ wrong.
   twice. Local stand-in fonts are scaled to the same width and line height, so text does not jump when the web font
   arrives. Cost if wrong: the preloads compete with the first photo.
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
-- `grid.css` and `panels.css` use native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it
-  unflattened. Cost if wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.
+- `grid.css` uses native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it unflattened. Cost if
+  wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.
 
 ## Pages, URLs and hosting
 

@@ -329,3 +329,13 @@ test('a long blurb does not squeeze the camera panel on a landscape phone', asyn
     expect(before).not.toBeNull();
     expect(await camera.boundingBox()).toEqual(before);
 });
+
+test('the camera panel stays bottom right on a photo without a blurb', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, 'harbour-dusk');
+    await page.locator('[data-panel=blurb]').evaluate((el) => el.remove());
+
+    const camera = await page.locator('[data-panel=camera]').boundingBox();
+
+    expect(camera && [camera.x + camera.width, camera.y + camera.height]).toEqual([1280, 800]);
+});

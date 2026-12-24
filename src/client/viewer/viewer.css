@@ -1,18 +1,3 @@
-.viewer-track,
-.viewer-slot {
-    position: absolute;
-    inset: 0;
-}
-
-.viewer-slot {
-    overflow: hidden;
-}
-
-.viewer-frame {
-    position: absolute;
-    background-size: 100% 100%;
-}
-
 .viewer-frame > img {
     display: block;
     width: 100%;
@@ -28,20 +13,4 @@
 [data-view="photo"][data-mode] {
     touch-action: none;
     overscroll-behavior: none;
-}
-
-.viewer-track {
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.viewer-error {
-    position: absolute;
-    inset: auto 0 50% 0;
-    margin: 0;
-    padding: 0 1.5rem;
-    text-align: center;
-    color: #fff;
-    text-shadow: 0 1px 6px #000;
-    pointer-events: none;
 }

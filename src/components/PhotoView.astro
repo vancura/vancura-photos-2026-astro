@@ -1,5 +1,5 @@
 ---
-import { PANELS_KEY } from '../client/viewer/panels';
+import { PANEL_CLASS, PANELS_KEY } from '../client/viewer/panels';
 import type { Photo } from '../content/load';
 import { blurbToHtml, cameraLines, formatDate } from '../lib/text';
 import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
@@ -48,20 +48,20 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
         style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
     />
 
-    <header data-panel="title">
-        <h1>{photo.title}</h1>
+    <header data-panel="title" class={PANEL_CLASS.title}>
+        <h1 class={PANEL_CLASS.heading}>{photo.title}</h1>
 
-        <time datetime={photo.date}>{formatDate(photo.date)}</time>
+        <time class={PANEL_CLASS.date} datetime={photo.date}>{formatDate(photo.date)}</time>
 
-        <a class="grid-button mt-2 inline-block leading-0" href="/photos" aria-label="All photos">
+        <a class={PANEL_CLASS.gridButton} href="/photos" aria-label="All photos">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
         </a>
     </header>
     {
         (photo.blurb || camera.length > 0) && (
-            <div data-bottom>
-                {photo.blurb && <div data-panel="blurb" set:html={blurbToHtml(photo.blurb)} />}
-                {camera.length > 0 && <div data-panel="camera">{camera.join('\n')}</div>}
+            <div data-bottom class={PANEL_CLASS.bottom}>
+                {photo.blurb && <div data-panel="blurb" class={PANEL_CLASS.blurb} set:html={blurbToHtml(photo.blurb)} />}
+                {camera.length > 0 && <div data-panel="camera" class={PANEL_CLASS.camera}>{camera.join('\n')}</div>}
             </div>
         )
     }

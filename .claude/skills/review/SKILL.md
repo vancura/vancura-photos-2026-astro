@@ -65,8 +65,9 @@ Read `CLAUDE.md` and every file in `.claude/rules/` first; they are the rulebook
   stays off; the Lighthouse and axe `meta-viewport` exceptions stay. `public/_headers` and `DEPLOY.md` agree.
 - **Remote actions.** Nothing that deploys, uploads to R2, prunes R2 or touches DNS runs without the owner's explicit
   go-ahead; a script or skill change must not make one easier to run by accident.
-- **Styling.** Page layout uses Tailwind utilities; grid and viewer state stays plain CSS; no Preflight. Class names the
-  code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`, `pending`, `animating`) are kept.
+- **Styling.** Page layout, info panels and viewer elements use Tailwind utilities; grid and page state stays plain CSS;
+  no Preflight. Class names the code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`,
+  `pending`, `animating`) are kept.
 - **Tests.** New non-trivial logic has a test. Existing tests are read-only: every deleted or rewritten line in an
   existing test must be forced by the change.
 - **Docs sync.** A behaviour, command or workflow change updates `README.md`, `DEPLOY.md`, `docs/` or the matching skill

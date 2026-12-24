@@ -9,12 +9,14 @@
 /* `grid` is this site's own class (the photo grid), not Tailwind's display: grid utility. */
 @source not inline("grid");
 
-/* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class. */
+/* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class.
+   --text-shadow-panel: a tight black edge plus two soft halos keep white text readable over bright parts of a photo. */
 @theme static {
     --font-sans:
         "InnovatorGrotesk", "InnovatorGrotesk Fallback Arial", "InnovatorGrotesk Fallback Roboto", system-ui, sans-serif;
     --font-serif: "SwearDeck", "SwearDeck Fallback", serif;
     --color-tile: #222;
+    --text-shadow-panel: 0 0 2px #000, 0 0 4px #000, 0 0 10px rgb(0 0 0 / 0.9), 0 0 20px rgb(0 0 0 / 0.9);
 }
 
 :root {

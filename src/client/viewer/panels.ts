@@ -4,6 +4,29 @@ import { formatDate } from '../../lib/date';
 /** The localStorage key that remembers whether the info panels are shown. */
 export const PANELS_KEY = 'panels-visible';
 
+/**
+ * Tailwind classes of the info panels: no background, white text with a shadow; positions never overlap down to 320 px
+ * wide. Shared by PhotoView.astro, app.ts and `renderPanels`, which all build this markup.
+ */
+export const PANEL_CLASS = {
+    // Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped; the panel shows itself when
+    // a keyboard user focuses the link.
+    title: 'absolute top-0 left-0 box-border max-w-160 p-4 text-shadow-panel in-data-[panels=hidden]:not-has-[a:focus-visible]:sr-only',
+    heading: 'm-0 font-serif text-[1.25rem] font-medium',
+    date: 'block', // the grid icon goes below the date
+    // Moved left by the icon's empty edge: its squares line up with the title and date. ::after is a 44 px touch target
+    // for the 24 px icon: right, down and into the gap above, which ends at the date.
+    gridButton:
+        'grid-button relative -left-[3px] mt-2 inline-block leading-0 after:absolute after:inset-[-8px_-20px_-12px_0]',
+    // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 40rem, which max-sm: leaves
+    // out. Only the panels take input, the photo stays tappable around them.
+    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between max-[40.01rem]:flex-col-reverse max-[40.01rem]:items-stretch',
+    // The viewer root is touch-action: none; a long blurb must still scroll.
+    blurb: 'pointer-events-auto max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain p-4 text-shadow-panel in-data-[panels=hidden]:invisible',
+    // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
+    camera: 'pointer-events-auto ml-auto shrink-0 p-4 text-right whitespace-pre-wrap text-shadow-panel in-data-[panels=hidden]:invisible',
+};
+
 /** Stored choice; visible by default, also when storage is unreadable (private mode, blocked). */
 export function readPanelsVisible(storage: Pick<Storage, 'getItem'>): boolean {
     try {
@@ -23,8 +46,7 @@ export function writePanelsVisible(storage: Pick<Storage, 'setItem'>, visible: b
 }
 
 /**
- * Finds or creates the wrapper after the title panel. Blurb and camera share it so narrow screens can stack them
- * (panels.css).
+ * Finds or creates the wrapper after the title panel. Blurb and camera share it so narrow screens can stack them.
  */
 function bottom(root: HTMLElement, after: Element): HTMLElement {
     let el = root.querySelector<HTMLElement>('[data-bottom]');
@@ -32,6 +54,7 @@ function bottom(root: HTMLElement, after: Element): HTMLElement {
     if (!el) {
         el = document.createElement('div');
         el.dataset['bottom'] = '';
+        el.className = PANEL_CLASS.bottom;
 
         after.after(el);
     }
@@ -52,6 +75,7 @@ function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, tit
     if (!el) {
         el = document.createElement('div');
         el.dataset['panel'] = name;
+        el.className = PANEL_CLASS[name];
 
         bottom(root, title)[name === 'blurb' ? 'prepend' : 'append'](el);
     }

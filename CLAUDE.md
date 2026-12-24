@@ -50,8 +50,9 @@ exact content: run both after the last edit, fix what they find, then commit. Se
 - Pinch-zoom is off on every page on purpose; do not "fix" the Lighthouse meta-viewport failure or the disabled axe
   `meta-viewport` rule.
 - No CSS `filter` on gain-map images (breaks HDR); see `docs/spikes/browser.md`.
-- Styling is Tailwind utilities for page layout plus plain CSS for grid and viewer state, with no Preflight; plain CSS
-  wins over a utility on the same property. See `docs/decisions.md`, "Styling".
+- Styling is Tailwind utilities for page layout, the info panels (`PANEL_CLASS` in `panels.ts`) and the viewer's
+  elements, plus plain CSS for the grid and page state, with no Preflight; plain CSS wins over a utility on the same
+  property. See `docs/decisions.md`, "Styling".
 - URLs have no trailing slash anywhere (Astro, Workers `html_handling`, RSS, sitemap).
 - Changing the render code in `scripts/process/` so that its output changes means bumping `PIPELINE_VERSION`, which
   re-renders every photo on the next `process`. A changed setting, sharp version or encoder does that by itself
