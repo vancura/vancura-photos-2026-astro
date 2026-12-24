@@ -47,11 +47,10 @@ wrong.
 
 - No CSS `filter` on gain-map images. The grid HDR highlight uses `dynamic-range-limit` only; dimming in SDR uses a
   black overlay's opacity. Safari snaps instead of fading (accepted).
-- The HDR title uses `background-clip: text` with `/hdr-white.jpg` (padding 0.15em 0 0.25em, shadow on an aria-hidden
-  layer behind), with a plain white fill under it in case the image fails. Chrome shows plain grey and Firefox plain
-  white (accepted).
-- Panel text has a layered shadow (`--panel-shadow` in `panels.css`) and still no background: the first, single 1 px
-  shadow was unreadable over the bright windows of `berliner-dom`.
+- Only photos are HDR. The photo title was once drawn brighter than SDR white by clipping an HDR image to the text;
+  removed as buggy (owner, 2026-12-24). It is plain white text with the panel shadow, like the other panels.
+- Panel text has a layered shadow (`text-shadow` in `panels.css`) and still no background: the first, single 1 px shadow
+  was unreadable over the bright windows of `berliner-dom`.
 - Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1, user-scalable=no` in
   the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule is disabled in
   `e2e/a11y.spec.ts` for this reason only.

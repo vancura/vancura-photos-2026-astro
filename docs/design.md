@@ -258,9 +258,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ### Info panels
 
 - Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML.
-- No backgrounds. Text is white with a subtle shadow. On HDR displays the text is drawn brighter than SDR white by
-  clipping a tiny all-white HDR gain-map image to the text (`background-clip: text`); settled in docs/spikes/browser.md,
-  with plain white + shadow as the fallback in browsers without HDR.
+- No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR.
 - Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
 
 ## Grid
@@ -324,7 +322,7 @@ Reachable from the grid header.
 
 Done before the build; the results are in `docs/spikes/` and `docs/decisions.md`.
 
-1. HDR text via `background-clip: text` with an HDR white image (Chrome, Safari).
+1. HDR text via `background-clip: text` with an HDR white image (Chrome, Safari). Built, then removed on 2026-12-24.
 2. `dynamic-range-limit` support and transitions (Chrome, Safari).
 3. libultrahdr API-1 from 16-bit sources at each width: confirm gain map, P3 base, no banding on the test set.
 4. Lightroom export: confirm the HDR PNG's transfer function and primaries, and that the SDR TIFF uses the Basic panel's

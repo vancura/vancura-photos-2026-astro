@@ -54,12 +54,11 @@ test('grid button opens the grid without a page load', async ({ page }) => {
     expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
 });
 
-test('the title is read once and has a hidden shadow layer', async ({ page }) => {
+test('the title is read once and follows the photo', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await expect(page.getByRole('heading', { name: 'Harbour at dusk', exact: true })).toHaveCount(1);
-    await expect(page.locator('h1 [aria-hidden=true]')).toHaveText('Harbour at dusk');
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('h1 [aria-hidden=true]')).toHaveText('Ridge panorama');
+    await expect(page.getByRole('heading', { name: 'Ridge panorama', exact: true })).toHaveCount(1);
 });
 
 test('fit and fill are announced', async ({ page }) => {
@@ -149,30 +148,6 @@ test('hidden panels keep the title heading and a focusable grid link', async ({ 
 
     await page.keyboard.press('i');
     await expect(page.locator('[aria-live=polite]')).toHaveText('');
-});
-
-// Playwright cannot emulate dynamic-range: high, so read the rule from the stylesheet (parsed either way).
-test('the HDR title has a white fallback under the image', async ({ page }) => {
-    await page.route('**/hdr-white.jpg', (route) => route.fulfill({ status: 404 }));
-    await open(page, 'harbour-dusk');
-
-    const bg = await page.evaluate(() => {
-        for (const sheet of document.styleSheets) {
-            for (const rule of sheet.cssRules) {
-                if (rule instanceof CSSMediaRule && rule.conditionText.includes('dynamic-range')) {
-                    for (const r of rule.cssRules) {
-                        if (r instanceof CSSStyleRule && r.selectorText === '.hdr-text') {
-                            return r.style.backgroundColor;
-                        }
-                    }
-                }
-            }
-        }
-
-        return null;
-    });
-
-    expect(bg).toBe('rgb(255, 255, 255)');
 });
 
 const hidePanelsBeforeLoad = (page: Page) => page.addInitScript(() => localStorage.setItem('panels-visible', 'false'));

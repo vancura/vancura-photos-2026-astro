@@ -67,9 +67,10 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
         throw new Error('viewer: no title panel');
     }
 
-    // Two spans: the shadow layer (aria-hidden) and the HDR-clipped text; see panels.css.
-    for (const s of title.querySelectorAll('h1 > span')) {
-        s.textContent = p.title;
+    const heading = title.querySelector('h1');
+
+    if (heading) {
+        heading.textContent = p.title;
     }
 
     const time = title.querySelector('time');

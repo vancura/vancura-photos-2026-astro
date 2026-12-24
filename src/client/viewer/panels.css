@@ -1,13 +1,15 @@
 [data-view="photo"] {
-    /* A tight black edge plus two soft halos: white text stays readable over bright parts of a photo. */
-    --panel-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 10px rgb(0 0 0 / 0.9), 0 0 20px rgb(0 0 0 / 0.9);
-
     /* Info panels: no background, white text with a shadow; positions never overlap down to 320 px wide. */
     [data-panel] {
         margin: 0;
         padding: 1rem;
         color: #fff;
-        text-shadow: var(--panel-shadow);
+        /* A tight black edge plus two soft halos: white text stays readable over bright parts of a photo. */
+        text-shadow:
+            0 0 2px #000,
+            0 0 4px #000,
+            0 0 10px rgb(0 0 0 / 0.9),
+            0 0 20px rgb(0 0 0 / 0.9);
         pointer-events: auto;
     }
 
@@ -50,19 +52,10 @@
     }
 
     h1 {
-        display: grid; /* both spans share one cell: the shadow layer sits behind the text */
         margin: 0;
         font-family: var(--font-serif);
         font-size: 1.25rem;
         font-weight: 500;
-
-        > span {
-            grid-area: 1 / 1;
-        }
-
-        > [aria-hidden] {
-            display: none;
-        }
     }
 }
 
@@ -106,29 +99,4 @@
     margin-left: auto;
     text-align: right;
     white-space: pre-wrap;
-}
-
-/* HDR text (docs/spikes/browser.md): the photo-white image clipped to the glyphs, shadow on a layer behind. */
-@media (dynamic-range: high) {
-    [data-panel="title"] h1 {
-        > span {
-            padding: 0.15em 0 0.25em; /* the clip box must cover descenders */
-        }
-
-        > [aria-hidden] {
-            display: block;
-            color: transparent;
-            text-shadow: var(--panel-shadow);
-        }
-    }
-
-    .hdr-text {
-        background: url(/hdr-white.jpg) center / cover;
-        background-color: #fff; /* clipped white if the image fails to load */
-        background-clip: text;
-        -webkit-background-clip: text;
-        color: transparent;
-        -webkit-text-fill-color: transparent;
-        text-shadow: none; /* a shadow on the clipped element paints over the fill and darkens it */
-    }
 }

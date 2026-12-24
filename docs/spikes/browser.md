@@ -1,7 +1,7 @@
 # Browser spikes: HDR text and dynamic-range-limit
 
-Throwaway pages in `spikes/browser/` (deleted on 2026-12-20). `public/hdr-white.jpg` is a 16x16 gain-map JPEG whose HDR
-rendition is maximum-boost white (hdrCapacityMax 5.62, peak 10000 nits).
+Throwaway pages in `spikes/browser/` (deleted on 2026-12-20). `hdr-white.jpg` (deleted on 2026-12-24 with the HDR title)
+was a 16x16 gain-map JPEG whose HDR rendition is maximum-boost white (hdrCapacityMax 5.62, peak 10000 nits).
 
 ## Questions
 
@@ -34,8 +34,7 @@ iPhone (Safari, LAN preview of the real site, Task 10 checklist): works perfectl
 
 ## Decision
 
-- HDR text: use it. `background-clip: text` with `/hdr-white.jpg`, padded box, shadow on a layer behind. Browsers
-  without HDR show plain white or grey text, which is the accepted fallback.
+- HDR text: not used. It shipped at first and was removed as buggy (owner, 2026-12-24); only photos are HDR.
 - Grid HDR highlight: `dynamic-range-limit: standard` at rest, `no-limit` on hover/focus, 200 ms transition, and no CSS
   `filter` on gain-map images (Chromium mis-renders HDR under a filter). Safari snaps instead of fading: accepted. SDR
   displays dim inactive tiles with a black overlay whose opacity transitions, not with `filter`.
