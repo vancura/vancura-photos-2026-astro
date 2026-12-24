@@ -11,6 +11,7 @@ steps (add a photo, process, deploy) are in `README.md`.
 | Live address                                 | `https://vancura.photos`                               | Worker custom domain, attached in the dashboard (not in `wrangler.jsonc`) |
 | Preview address                              | `https://vancura-photos.cloudflare-027.workers.dev`    | Same Worker; `workers_dev` is on                                          |
 | Photos                                       | R2 bucket `vancura-photos`                             | Served at `https://img.vancura.photos` (R2 custom domain)                 |
+| Fonts                                        | `https://fonts.vancura.dev`                            | Repo `vancura/fonts-vancura-dev`; if down, local fallback fonts show      |
 | Old site                                     | Framer                                                 | Retired 2026-12-20; domain removed from the Framer project                |
 | DNS                                          | Cloudflare (`aurora` / `jake` name servers)            | Moved from Vercel DNS before 2026-12-20                                   |
 | Mail                                         | Fastmail                                               | MX, DKIM and SPF records, see below                                       |

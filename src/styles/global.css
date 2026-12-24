@@ -4,13 +4,16 @@
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source("../"); /* scan src/ only, not docs/ or tests/ */
+@import "./fonts.css";
 
 /* `grid` is this site's own class (the photo grid), not Tailwind's display: grid utility. */
 @source not inline("grid");
 
 /* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class. */
 @theme static {
-    --font-sans: system-ui, sans-serif;
+    --font-sans:
+        "InnovatorGrotesk", "InnovatorGrotesk Fallback Arial", "InnovatorGrotesk Fallback Roboto", system-ui, sans-serif;
+    --font-serif: "SwearDeck", "SwearDeck Fallback", serif;
     --color-tile: #222;
 }
 

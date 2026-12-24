@@ -99,6 +99,13 @@ wrong.
 - The plain CSS is unlayered and utilities sit in a layer, so a plain rule beats a utility on the same property. Class
   names the code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`, `pending`, `animating`) stay;
   `grid` is excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
+- Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`): all nine InnovatorGrotesk weights, Regular being the
+  default text font, and SwearDeck Medium and Bold (`font-serif`), Medium being used for the site name in the grid
+  header and for photo titles. (Owner, 2026-12-23.) A browser downloads only the weights a page uses or preloads.
+  `Base.astro` preloads InnovatorGrotesk Regular and SwearDeck Medium, the two on every photo page (the contact and 404
+  pages preload SwearDeck without using it); a preload must use the same URL as its `@font-face`, or the file downloads
+  twice. Local stand-in fonts are scaled to the same width and line height, so text does not jump when the web font
+  arrives. Cost if wrong: the preloads compete with the first photo.
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
 - `grid.css` and `panels.css` use native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it
   unflattened. Cost if wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.

@@ -24,6 +24,21 @@ const url = `${ORIGIN}${canonicalPath}`;
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="preconnect" href="https://fonts.vancura.dev" crossorigin />
+        <link
+            rel="preload"
+            href="https://fonts.vancura.dev/InnovatorGrotesk-Regular.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
+        <link
+            rel="preload"
+            href="https://fonts.vancura.dev/SwearDeck-Medium.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
         <link rel="canonical" href={url} />
         <link rel="alternate" type="application/rss+xml" title="vancura.photos" href="/rss.xml" />
         <meta property="og:type" content="website" />

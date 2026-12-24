@@ -2,7 +2,11 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
     testDir: 'e2e',
-    use: { baseURL: 'http://localhost:4399' },
+    use: {
+        baseURL: 'http://localhost:4399',
+        // The font host fails at once: tests need no network, and a slow font cannot hold back a page's load event.
+        launchOptions: { args: ['--host-resolver-rules=MAP fonts.vancura.dev ~NOTFOUND'] },
+    },
     webServer: [
         {
             command: 'pnpm run build && pnpm exec astro preview --port 4399 --ignore-lock',

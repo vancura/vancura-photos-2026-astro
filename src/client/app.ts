@@ -25,7 +25,8 @@ function viewRoot(kind: View['kind']): HTMLElement {
         root.className = 'grid';
         const header = document.createElement('header');
         header.className = 'grid-header flex justify-between p-4'; // as on the grid page
-        header.innerHTML = '<a href="/">vancura.photos</a><a href="/contact">Contact</a>';
+        header.innerHTML =
+            '<a class="font-serif font-medium" href="/">vancura.photos</a><a href="/contact">Contact</a>';
         document.body.prepend(header, root);
     }
     return root;

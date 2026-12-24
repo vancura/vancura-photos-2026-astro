@@ -52,7 +52,9 @@
     h1 {
         display: grid; /* both spans share one cell: the shadow layer sits behind the text */
         margin: 0;
+        font-family: var(--font-serif);
         font-size: 1.25rem;
+        font-weight: 500;
 
         > span {
             grid-area: 1 / 1;

@@ -26,6 +26,27 @@ test('home shows the newest photo with preload and canonical', async ({ page }) 
     await expect(page).toHaveTitle('vancura.photos - Harbour at dusk');
 });
 
+test('text uses InnovatorGrotesk, and each preloaded font matches a font-face URL', async ({ page }) => {
+    await page.goto('/contact');
+    await expect(page.locator('body')).toHaveCSS('font-family', /^"?InnovatorGrotesk"?,/);
+
+    const preloads = await page
+        .locator('link[rel=preload][as=font]')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    const faces = await page.evaluate(() =>
+        [...document.styleSheets]
+            .flatMap((sheet) => [...sheet.cssRules])
+            .filter((rule) => rule instanceof CSSFontFaceRule)
+            .map((rule) => rule.cssText),
+    );
+
+    expect(preloads).toHaveLength(2);
+
+    for (const href of preloads) {
+        expect(faces.filter((face) => face.includes(`"${href}"`))).toHaveLength(1);
+    }
+});
+
 test('direct photo URL renders title, date, camera line', async ({ page }) => {
     await page.goto('/photos/harbour-dusk');
     await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
