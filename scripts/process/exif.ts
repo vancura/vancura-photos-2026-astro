@@ -23,6 +23,9 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 /** The value, trimmed, if it is text with something in it, else undefined. */
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
+/** Nicer names for cameras whose EXIF make and model read as a product code. Add a line per camera. */
+const CAMERA_NAMES = new Map([['SONY ILCE-7M3', 'Sony Alpha A7 III']]);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Thrown when the file was read but its EXIF block could not be parsed. */
@@ -45,7 +48,8 @@ export function shutterText(seconds: number): string {
 
 /**
  * Reads date, camera, lens and exposure from a photo's EXIF, or `{}` if it has none. The make is put before the model
- * unless the model already starts with it. Throws ExifParseError for a damaged EXIF block.
+ * unless the model already starts with it, and CAMERA_NAMES replaces the result if listed. Throws ExifParseError for a
+ * damaged EXIF block.
  */
 export async function readExifDefaults(file: string): Promise<ExifDefaults> {
     // I/O errors propagate. The whole file is read because exifr's path overload fails with
@@ -73,8 +77,9 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
         d instanceof Date && !Number.isNaN(d.getTime())
             ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
             : undefined;
-    const camera =
+    const rawCamera =
         model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
+    const camera = rawCamera && (CAMERA_NAMES.get(rawCamera) ?? rawCamera);
     const lens = str(t.LensModel);
     const shutter = time === undefined || time <= 0 ? undefined : shutterText(time);
     const aperture = num(t.FNumber);

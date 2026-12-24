@@ -63,6 +63,17 @@ test('readExifDefaults reads camera', async () => {
     expect(JSON.stringify(e)).not.toMatch(/gps|latitude|longitude/i);
 });
 
+test('readExifDefaults replaces a product code with the camera name', async () => {
+    const f = join(await tmp(), 'a.jpg');
+
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({ IFD0: { Make: 'SONY', Model: 'ILCE-7M3' } })
+        .jpeg()
+        .toFile(f);
+
+    expect((await readExifDefaults(f)).camera).toBe('Sony Alpha A7 III');
+});
+
 test('existing photo.yaml is never overwritten', async () => {
     const dir = await tmp();
 
