@@ -12,6 +12,7 @@ steps (add a photo, process, deploy) are in `README.md`.
 | Preview address                              | `https://vancura-photos.cloudflare-027.workers.dev`    | Same Worker; `workers_dev` is on                                          |
 | Photos                                       | R2 bucket `vancura-photos`                             | Served at `https://img.vancura.photos` (R2 custom domain)                 |
 | Fonts                                        | `https://fonts.vancura.dev`                            | Repo `vancura/fonts-vancura-dev`; if down, local fallback fonts show      |
+| Analytics                                    | Plausible, site `vancura.photos`                       | Script in `src/layouts/Base.astro`; goals below                           |
 | Old site                                     | Framer                                                 | Retired 2026-12-20; domain removed from the Framer project                |
 | DNS                                          | Cloudflare (`aurora` / `jake` name servers)            | Moved from Vercel DNS before 2026-12-20                                   |
 | Mail                                         | Fastmail                                               | MX, DKIM and SPF records, see below                                       |
@@ -90,6 +91,22 @@ Worker settings that matter (`wrangler.jsonc`):
 
 `wrangler deploy` keeps the custom domain that was attached in the dashboard. To make the config the source of truth
 instead, add `"routes": [{ "pattern": "vancura.photos", "custom_domain": true }]` to `wrangler.jsonc`.
+
+## Analytics (Plausible)
+
+The script counts every page and every photo seen, including photos reached with the arrow keys or a swipe. Goals show
+up only after they are added once in Plausible, under Site settings, Goals. Custom event names must match exactly:
+
+| Goal                    | Type         | Sent by                                                   |
+| ----------------------- | ------------ | --------------------------------------------------------- |
+| `Email click`           | Custom event | The email link on `/contact`                              |
+| `404`                   | Custom event | The 404 page; Top Pages, filtered by it, shows dead links |
+| `Outbound Link: Click`  | Custom event | Plausible's script: profile links and links in blurbs     |
+| `/contact`, `/photos/*` | Pageview     | No code; the second is any single photo                   |
+
+Localhost is ignored. The preview address is not: its visits count too, unless Plausible's Shields allow only the
+hostname `vancura.photos`. To leave out your own visits, run `localStorage.plausible_ignore = 'true'` in the browser
+console on the site, once per browser.
 
 ## Check a deploy
 

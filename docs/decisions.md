@@ -135,5 +135,8 @@ wrong.
 - The production route (`vancura.photos` custom domain) is attached in the Cloudflare dashboard, not in
   `wrangler.jsonc`, so a deploy could not take over the domain before the owner switched it. Cost: the config is not the
   source of truth for the route.
+- Analytics is Plausible. (Owner, 2026-12-25.) Its script counts `pushState` but not `replaceState`, which photo to
+  photo uses, so `navigate` in `app.ts` sends that pageview itself. Cost: holding an arrow key counts every photo it
+  passes. Goals are listed in `DEPLOY.md`.
 - Placeholder favicon (white "v" on black), generated from `public/favicon.svg` by `pnpm run favicons`. (Owner.)
 - Domain switched from Framer on 2026-12-20, www redirected to the apex, Always Use HTTPS on. (Owner.)

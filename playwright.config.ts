@@ -4,8 +4,11 @@ export default defineConfig({
     testDir: 'e2e',
     use: {
         baseURL: 'http://localhost:4399',
-        // The font host fails at once: tests need no network, and a slow font cannot hold back a page's load event.
-        launchOptions: { args: ['--host-resolver-rules=MAP fonts.vancura.dev ~NOTFOUND'] },
+        // The font and analytics hosts fail at once: tests need no network, and a slow font cannot hold back a page's
+        // load event.
+        launchOptions: {
+            args: ['--host-resolver-rules=MAP fonts.vancura.dev ~NOTFOUND, MAP plausible.io ~NOTFOUND'],
+        },
     },
     webServer: [
         {

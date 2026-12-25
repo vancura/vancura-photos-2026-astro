@@ -233,6 +233,11 @@ export async function navigate(to: View, opts: { transition?: boolean } = {}): P
 
     history[step === 'push' ? 'pushState' : 'replaceState'](state, '', urlFor(to));
 
+    // Plausible counts pushState and popstate by itself, but not replaceState: photo to photo.
+    if (step === 'replace') {
+        plausible('pageview');
+    }
+
     return show(state, opts.transition ?? false);
 }
 

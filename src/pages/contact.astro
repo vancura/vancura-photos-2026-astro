@@ -32,6 +32,7 @@ import { CONTACT } from '../lib/contact';
 
             a.href = `${a.dataset['scheme']}to:${address}`; // scheme in a data attribute: the minifier would fold a literal
             a.textContent = address;
+            a.addEventListener('click', () => plausible('Email click')); // the name must match the goal in Plausible
         });
     </script>
 </Base>

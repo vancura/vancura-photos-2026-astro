@@ -61,6 +61,21 @@ const url = `${ORIGIN}${canonicalPath}`;
 
         {ogImage && <meta name="twitter:image" content={ogImage} />}
 
+        <!-- Plausible analytics: this site's own script URL, from the Plausible dashboard. It ignores localhost. -->
+        <script is:inline async src="https://plausible.io/js/pa-5Me2C2YxGqmVKdHItjCZk.js"></script>
+
+        <script is:inline>
+            // Queues calls until the script above has loaded.
+            window.plausible ||= (...args) => {
+                plausible.q ||= [];
+                plausible.q.push(args);
+            };
+            plausible.init ||= (options) => {
+                plausible.o = options;
+            };
+            plausible.init({});
+        </script>
+
         <slot name="head" />
     </head>
 
