@@ -5,6 +5,7 @@ blurb: 'Shot from the *east pier*. Cold wind, no <script>alert(1)</script> peopl
 focus: [0.3, 0.5]
 camera: GFX100 II
 lens: GF 45mm f/4
+focal_length: 45
 shutter: '1/250'
 aperture: 5.6
 iso: 100

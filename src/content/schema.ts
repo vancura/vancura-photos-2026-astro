@@ -31,6 +31,9 @@ export const PhotoMetaSchema = z
         camera: z.string().optional(),
         lens: z.string().optional(),
 
+        /** In millimetres, as set on the lens (not the 35 mm equivalent). */
+        focal_length: z.number().positive().optional(),
+
         /** Seconds, written as `1/250` or `2`. YAML reads a bare `2` as a number, so it is turned back into text. */
         shutter: z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string()).optional(),
 

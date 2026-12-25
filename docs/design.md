@@ -124,6 +124,7 @@ blurb: | # optional, shown bottom left; Markdown allowed (inline only)
 focus: [0.62, 0.40] # focal point, fractions of width/height; default [0.5, 0.5]
 camera: Fujifilm GFX100 II # all camera fields optional; shown bottom right when present
 lens: GF 45mm F2.8 R WR
+focal_length: 45 # mm, as set on the lens, not the 35 mm equivalent
 shutter: 1/250
 aperture: 5.6
 iso: 100
@@ -294,7 +295,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 ### Info panels
 
-- Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML.
+- Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML, with `f/2.8`
+  shown as `ƒ/2.8` (the YAML keeps the plain `f/`).
 - No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
 - Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
 

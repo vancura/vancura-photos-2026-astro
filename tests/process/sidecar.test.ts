@@ -88,6 +88,21 @@ test.each([
     expect((await readExifDefaults(f)).lens).toBe(name);
 });
 
+test.each([
+    ['16/1', 16],
+    ['6765/1000', 6.8],
+    ['0/1', undefined],
+])('readExifDefaults reads focal length %s as %s', async (raw, mm) => {
+    const f = join(await tmp(), 'a.jpg');
+
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({ IFD0: { Make: 'SONY' }, IFD2: { FocalLength: raw } })
+        .jpeg()
+        .toFile(f);
+
+    expect((await readExifDefaults(f)).focal_length).toBe(mm);
+});
+
 test('existing photo.yaml is never overwritten', async () => {
     const dir = await tmp();
 

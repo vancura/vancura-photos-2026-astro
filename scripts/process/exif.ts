@@ -4,13 +4,14 @@ import type { PhotoMeta } from '../../src/content/schema';
 
 /** The photo.yaml fields that can be filled in from EXIF; those the file does not have are left out. */
 export type ExifDefaults = Partial<
-    Pick<PhotoMeta, 'date' | 'camera' | 'lens' | 'shutter' | 'aperture' | 'iso' | 'exposure_comp'>
+    Pick<PhotoMeta, 'date' | 'camera' | 'lens' | 'focal_length' | 'shutter' | 'aperture' | 'iso' | 'exposure_comp'>
 >;
 
 const pick = [
     'Make',
     'Model',
     'LensModel',
+    'FocalLength',
     'ExposureTime',
     'FNumber',
     'ISO',
@@ -85,6 +86,9 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
     const camera = rawCamera && (CAMERA_NAMES.get(rawCamera) ?? rawCamera);
     const rawLens = str(t.LensModel);
     const lens = rawLens && (LENS_NAMES.get(rawLens) ?? rawLens);
+    const focal = num(t.FocalLength);
+    // A lens without electronics gives 0. One decimal: phones give values like 6.764999866.
+    const focal_length = focal === undefined || focal <= 0 ? undefined : Number(focal.toFixed(1));
     const shutter = time === undefined || time <= 0 ? undefined : shutterText(time);
     const aperture = num(t.FNumber);
     const iso = num(t.ISO);
@@ -95,6 +99,7 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
         ...(date !== undefined && { date }),
         ...(camera !== undefined && { camera }),
         ...(lens !== undefined && { lens }),
+        ...(focal_length !== undefined && { focal_length }),
         ...(shutter !== undefined && { shutter }),
         ...(aperture !== undefined && { aperture }),
         ...(iso !== undefined && { iso }),
