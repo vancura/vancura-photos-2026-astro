@@ -36,7 +36,6 @@ const SLIDE_MS = 300;
 const BAR_PX = 16; // the black bar between two photos: the viewer's background, seen between their slots
 const PARALLAX = 0.15; // how much slower than the bar a photo moves, so that it seems to pass behind it
 const GRADIENT_PX = 60; // the gradient on top of the photo, see global.css
-const SELECT_MIN_PX = 2; // less is a shaky click, or a click event rounded to whole pixels
 
 const FAILED_TEXT = 'This photo could not be loaded.';
 const HIDDEN_TEXT = 'Info hidden. Press I to show.';
@@ -153,7 +152,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     } | null = null;
     let leaving = false; // the photo is sliding away to the grid
     let endCrossfade = (): void => {};
-    let pressed = { x: 0, y: 0 }; // where the last press began, on the panels too
     let mouseX: number | null = null; // where the mouse was last seen; null until it moves
 
     /** Where a photo sits on screen in the given mode, for the current window size. */
@@ -562,12 +560,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
             toGrid();
         } else if (!link && !t.closest('a, button') && t.closest('[data-panel]')) {
-            // A drag that selected text also ends in a click. A plain click on selected text did not move, so it still hides.
-            const moved = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) >= SELECT_MIN_PX;
-
-            if (!moved || getSelection()?.type !== 'Range') {
-                showPanels(false);
-            }
+            showPanels(false);
         }
     }
 
@@ -687,8 +680,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     /** Starts a drag, unless the press is on a link, a button or a panel, or is not the main button or first finger. */
     function onPointerDown(e: PointerEvent): void {
-        pressed = { x: e.clientX, y: e.clientY };
-
         if (!e.isPrimary || e.button !== 0) {
             return;
         }

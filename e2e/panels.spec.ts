@@ -255,7 +255,7 @@ for (const width of [1280, 390]) {
     });
 }
 
-test('selecting text in a panel keeps the panels, a plain click after it hides them', async ({ page }) => {
+test('a drag across a panel selects no text, and hides the panels like a click', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
     const blurb = page.locator('[data-panel=blurb]');
@@ -270,12 +270,10 @@ test('selecting text in a panel keeps the panels, a plain click after it hides t
     await page.mouse.move(box.x + 20, y);
     await page.mouse.down();
     await page.mouse.move(box.x + 120, y, { steps: 5 });
+
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+
     await page.mouse.up();
-    await expect(blurb).toBeVisible();
-
-    expect(await page.evaluate(() => getSelection()?.toString().length ?? 0)).toBeGreaterThan(3);
-
-    await page.mouse.click(box.x + 60, y); // on the selected text
     await expect(blurb).toBeHidden();
 });
 

@@ -290,7 +290,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ### Info panels
 
 - Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML.
-- No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR.
+- No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
 - Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
 
 ## Grid
