@@ -33,7 +33,7 @@
       "inputHash": "2492f39cd64c49caf08c467b2d190a9e9fdda448bab21a0dec1fad04ab76d2b9"
     },
     {
-      "slug": "night-interior",
+      "slug": "signal-festival-2025-2",
       "width": 3903,
       "height": 5918,
       "hdr": true,
@@ -41,27 +41,27 @@
       "sources": [
         {
           "w": 480,
-          "url": "https://img.vancura.photos/night-interior-480-8dcd1911.jpg"
+          "url": "https://img.vancura.photos/signal-festival-2025-2-480-8dcd1911.jpg"
         },
         {
           "w": 960,
-          "url": "https://img.vancura.photos/night-interior-960-c8faeebe.jpg"
+          "url": "https://img.vancura.photos/signal-festival-2025-2-960-c8faeebe.jpg"
         },
         {
           "w": 1600,
-          "url": "https://img.vancura.photos/night-interior-1600-f80ed4dc.jpg"
+          "url": "https://img.vancura.photos/signal-festival-2025-2-1600-f80ed4dc.jpg"
         },
         {
           "w": 2560,
-          "url": "https://img.vancura.photos/night-interior-2560-6bb1aca7.jpg"
+          "url": "https://img.vancura.photos/signal-festival-2025-2-2560-6bb1aca7.jpg"
         },
         {
           "w": 3840,
-          "url": "https://img.vancura.photos/night-interior-3840-5cae6cc8.jpg"
+          "url": "https://img.vancura.photos/signal-festival-2025-2-3840-5cae6cc8.jpg"
         }
       ],
-      "og": "https://img.vancura.photos/night-interior-og-f2feafb5.jpg",
-      "inputHash": "ddc7965a2dccf1e825cdf7ebf7f6fd7f57ae405235846667c14ebcd9e297d3a5"
+      "og": "https://img.vancura.photos/signal-festival-2025-2-og-a23e8aeb.jpg",
+      "inputHash": "39788a2d969498d1b54f30c9a5498ac66dbb30428281408b966f1cb773f1f6ce"
     }
   ]
 }

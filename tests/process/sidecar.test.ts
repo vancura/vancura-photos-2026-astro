@@ -71,7 +71,7 @@ test('readExifDefaults replaces a product code with the camera name', async () =
         .jpeg()
         .toFile(f);
 
-    expect((await readExifDefaults(f)).camera).toBe('Sony Alpha A7 III');
+    expect((await readExifDefaults(f)).camera).toBe('Sony α7 III');
 });
 
 test.each([

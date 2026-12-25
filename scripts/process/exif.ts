@@ -25,7 +25,7 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 /** Nicer names for cameras whose EXIF make and model read as a product code. Add a line per camera. */
-const CAMERA_NAMES = new Map([['SONY ILCE-7M3', 'Sony Alpha A7 III']]);
+const CAMERA_NAMES = new Map([['SONY ILCE-7M3', 'Sony α7 III']]);
 
 /** The same for lenses, by EXIF lens model. */
 const LENS_NAMES = new Map([['FE 16-35mm F2.8 GM', 'Sony FE 16-35mm f/2.8 GM']]);
