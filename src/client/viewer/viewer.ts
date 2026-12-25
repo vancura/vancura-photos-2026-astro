@@ -540,8 +540,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
 
     /**
-     * Moves focus from a blurb link to the photo view, before the link is hidden or replaced and the focus lost. The grid
-     * link needs no help: it stays in the page and focusable (panels.ts).
+     * Moves focus from a blurb link to the photo view, before the link is hidden or replaced and the focus lost. The header
+     * links need no help: they stay in the page and focusable (panels.ts).
      */
     function rescueFocus(): void {
         if (root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
@@ -563,11 +563,20 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         live.textContent = visible ? '' : HIDDEN_TEXT;
     }
 
-    /** A click on a panel hides them all, except on a link in the blurb. */
+    /**
+     * A click on a panel hides them all, except on a link. A link to the grid is a real one for no-JS and new tabs; a
+     * plain click takes the same path as Esc and swipe down.
+     */
     function onClick(e: MouseEvent): void {
         const t = e.target instanceof Element ? e.target : null;
 
-        if (t && !t.closest('a, button') && t.closest('[data-panel]')) {
+        const plain = e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
+        if (plain && t?.closest('a[href="/photos"]')) {
+            e.preventDefault();
+
+            toGrid();
+        } else if (t && !t.closest('a, button') && t.closest('[data-panel]')) {
             showPanels(false);
         }
     }

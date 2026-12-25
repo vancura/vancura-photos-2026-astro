@@ -161,7 +161,7 @@ test('the plain cursor is a drawn arrow on every kind of page', async ({ page })
 });
 
 test('every link shows the drawn hand', async ({ page }) => {
-    for (const path of ['/photos', '/no-such-page']) {
+    for (const path of ['/', '/photos', '/photos/harbour-dusk', '/no-such-page']) {
         await page.goto(path);
 
         const hands = await page.locator('a').evaluateAll((links) => links.map((a) => getComputedStyle(a).cursor));

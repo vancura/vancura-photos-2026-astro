@@ -10,8 +10,12 @@ export const PANELS_KEY = 'panels-visible';
  * wide. Shared by PhotoView.astro, app.ts and `renderPanels`, which all build this markup.
  */
 export const PANEL_CLASS = {
-    // Hidden: the title (h1) stays in the accessibility tree, visually clipped.
-    title: 'absolute top-0 left-0 box-border max-w-160 p-4 select-none text-shadow-panel in-data-[panels=hidden]:sr-only',
+    // The grid page's header, over the photo. Only its links take input. Hidden: the links stay in the accessibility
+    // tree, visually clipped; the header shows itself when a keyboard user focuses one.
+    site: 'pointer-events-none absolute inset-x-0 top-0 flex justify-between text-[13px]/4 font-medium antialiased tracking-wide uppercase select-none text-shadow-panel *:pointer-events-auto *:m-1 *:p-3 *:no-underline in-data-[panels=hidden]:not-has-[a:focus-visible]:sr-only',
+
+    // Starts where the header's links end. Hidden: the title (h1) stays in the accessibility tree, visually clipped.
+    title: 'absolute top-11 left-0 box-border max-w-160 px-4 pt-3 pb-4 select-none text-shadow-panel in-data-[panels=hidden]:sr-only',
 
     heading: 'm-0 font-serif text-[1.25rem] font-medium',
 
@@ -28,6 +32,11 @@ export const PANEL_CLASS = {
     // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
     camera: 'pointer-events-auto ml-auto shrink-0 p-4 text-right whitespace-pre-wrap text-shadow-panel in-data-[panels=hidden]:invisible',
 };
+
+/** The links of the `site` panel, the same for every photo: the grid page's own, but the name leads up to the grid. */
+export const SITE_LINKS =
+    `<a href="/photos"><span class="max-sm:hidden">Václav Vančura Photography</span><span class="sm:hidden">Vančura Photos</span> <span aria-hidden="true">&uarr;</span><span class="sr-only">All photos</span></a>` +
+    `<a href="https://vancura.dev" rel="me author">&rarr; <span class="max-sm:hidden">vancura.dev</span><span class="sm:hidden">Dev</span></a>`;
 
 /** Stored choice; visible by default, also when storage is unreadable (private mode, blocked). */
 export function readPanelsVisible(storage: Pick<Storage, 'getItem'>): boolean {
@@ -133,9 +142,12 @@ export function dimPanels(root: HTMLElement, amount: number): void {
     }
 }
 
-/** The two blocks the panels sit in: the title at the top, blurb and camera at the bottom. */
+/**
+ * The two blocks that go with the photo: the title at the top, blurb and camera at the bottom. Not the site header, which
+ * is the same for every photo and stays in place.
+ */
 const blocks = (root: HTMLElement): HTMLElement[] => [
-    ...root.querySelectorAll<HTMLElement>(':scope > [data-panel], :scope > [data-bottom]'),
+    ...root.querySelectorAll<HTMLElement>(':scope > [data-panel=title], :scope > [data-bottom]'),
 ];
 
 /** Holds all panels `px` to the side, along with a dragged photo; 0 is at rest. */

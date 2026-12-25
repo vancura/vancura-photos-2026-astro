@@ -239,7 +239,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 | --------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
 | Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
 | Toggle fill / fit     | Click the centre                                                             | Tap the centre                                                                                 | Space or F         |
-| Open grid             | Drag down                                                                    | Swipe down                                                                                     | Up arrow or Esc    |
+| Open grid             | Click the name in the header; drag down                                      | Swipe down                                                                                     | Up arrow or Esc    |
 | Toggle info panels    | Drag up (show) / click the panel area (hide)                                 | Swipe up (show) / tap the panel area (hide)                                                    | I                  |
 
 - Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`, jumps
@@ -267,7 +267,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   not.
 - The panels move with the photo's direction. On a slide to another photo the old title drifts 24 px the way the photo
   goes while it fades out, and the new one drifts in from the side the new photo comes from. The date, the blurb and the
-  camera settings do the same 50 ms later.
+  camera settings do the same 50 ms later. The site header stays in place: it is the same for every photo.
 - The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
   it. Let go as a swipe, the old ones go on with the old photo while they fade out.
 - At the first or last photo, an arrow key or a click on the edge nudges the photo and the panels 24 px and back, to
@@ -332,9 +332,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 ## Contact
 
-No page of its own: the grid header links to the owner's site, `https://vancura.dev`. Below 640 px the header is
-shorter: "Vančura Photos" and "Dev" instead of "Václav Vančura Photography" and "vancura.dev". Each link can be hit 12
-px around its words, and 4 px stay free around that for the focus outline.
+No page of its own: the site header, on the grid and over every photo, links to the owner's site, `https://vancura.dev`.
+Below 640 px the header is shorter: "Vančura Photos" and "Dev" instead of "Václav Vančura Photography" and
+"vancura.dev". Each link can be hit 12 px around its words, and 4 px stay free around that for the focus outline.
 
 ## Accessibility
 
@@ -342,8 +342,7 @@ px around its words, and 4 px stay free around that for the focus outline.
 - Photo changes in the viewer are announced through an `aria-live="polite"` region (title; a photo that cannot load, now
   or later, adds "This photo could not be loaded.").
 - Focus moves into the viewer when it opens and back to the originating tile when it closes.
-- All functions reachable by keyboard; touch gestures have a visible equivalent (edge zones), except opening the grid,
-  which has none for now.
+- All functions reachable by keyboard; touch gestures have a visible equivalent (edge zones, the name in the header).
 - Reduced motion respected everywhere.
 
 ## Testing and checks
@@ -378,4 +377,4 @@ libultrahdr's PQ defaults.
 - How the client app is structured inside Astro (one island vs. plain script), and routing implementation.
 - Exact JPEG quality and dithering method, within the banding goal.
 - Thumbhash library choice, R2 upload tool, virtualisation threshold.
-- Visual design of the grid header (owner reviews).
+- Visual design of the site header (owner reviews).

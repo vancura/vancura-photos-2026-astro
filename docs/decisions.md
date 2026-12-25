@@ -68,18 +68,19 @@ wrong.
 - `/photos` scores 97 on mobile Lighthouse with a simulated LCP of 2.6 s, 0.1 s over the 2.5 s target; accepted. The
   remaining lever is a smaller tile size (a 320 px ladder step: pipeline change, re-render, re-upload). Revisit if
   Search Console's real-visitor data shows a slow grid.
-- With the info panels hidden, the title stays available to screen readers (visually clipped), and hiding announces
-  "Info hidden. Press I to show."
+- With the info panels hidden, the title and the header links stay available to screen readers (visually clipped), and
+  hiding announces "Info hidden. Press I to show."
 - The focus outline is switched by the site (`src/client/focus-outline.ts`), not left to `:focus-visible` alone, which
   also showed it when Esc closed a photo opened with the mouse. (Owner, 2026-12-25.) An arrow key pressed in the viewer
   counts as keyboard use, so the outline shows back at the grid. Without scripts the browser decides.
 - A small inline script in `PhotoView.astro` hides the panels before the first paint when the stored choice is hidden;
   the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
   come back, since the I key is dead then; if its script never loads, they stay hidden.
-- The grid icon below the date is gone; the owner did not like it. (Owner, 2026-12-25.) Until something replaces it, a
-  photo page, the home page included, has no link and no visible way to the grid: only Esc, the Up arrow, a drag or
-  swipe down, and Back. Without scripts, or with a screen reader on a touch device, a visitor who lands on a photo has
-  only the address bar.
+- The grid page's header is on photo pages too, the home page included, in place of a grid icon below the date that the
+  owner did not like. (Owner, 2026-12-25.) There the name has an up arrow and leads to the grid; on the grid it leads to
+  the home page. It hides with the info panels, but its links stay available to screen readers and show on keyboard
+  focus. It is the same for every photo, so it stays in place when the photo changes. Its markup (`SITE_LINKS` in
+  `panels.ts`) is apart from the grid page's: a changed label has to be changed in both.
 - Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click on a panel hides them all, also when the
   mouse moved during the press. Hiding them, or changing the photo, while a blurb link has focus moves the focus to the
   photo view.

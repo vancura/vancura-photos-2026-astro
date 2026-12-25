@@ -39,10 +39,102 @@ test('a tap on a panel hides the panels', async ({ page }) => {
     await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
 });
 
-test('photo without blurb or camera data shows only the title panel', async ({ page }) => {
+test('photo without blurb or camera data shows only the header and the title panel', async ({ page }) => {
     await open(page, 'ridge-pano');
-    await expect(page.locator('[data-panel]')).toHaveCount(1);
+    await expect(page.locator('[data-panel]')).toHaveCount(2);
+    await expect(page.locator('[data-panel=site]')).toBeVisible();
     await expect(page.locator('[data-panel=title]')).toBeVisible();
+});
+
+/** The link to the grid in the header over the photo; the grid page's own header is hidden meanwhile. */
+const gridLink = (page: Page) => page.locator('main[data-view=photo]').getByRole('link', { name: /All photos$/ });
+
+test('the name in the header opens the grid without a page load', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
+    await gridLink(page).click();
+    await expect(page).toHaveURL(/\/photos$/);
+
+    expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
+});
+
+test('the header stays focusable while the panels are hidden, and shows on focus', async ({ page }) => {
+    const width = async () => (await page.locator('[data-panel=site]').boundingBox())?.width ?? 0;
+
+    await open(page, 'harbour-dusk');
+    await page.keyboard.press('i');
+
+    expect(await width()).toBeLessThan(2);
+
+    await page.keyboard.press('Tab');
+    await expect(gridLink(page)).toBeFocused();
+
+    expect(await width()).toBeGreaterThan(1000);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect(gridLink(page)).toBeFocused();
+});
+
+test('the header the client builds is the same as the one on a photo page', async ({ page }) => {
+    const header = () => page.locator('[data-panel=site]').evaluate((el) => [el.className, el.innerHTML]);
+
+    await open(page, 'harbour-dusk');
+
+    const onPhotoPage = await header();
+
+    await page.goto('/photos');
+    await page.locator('a[data-slug="harbour-dusk"]').click();
+    await expect(page.locator('[aria-live=polite]')).toBeAttached();
+
+    expect(await header()).toEqual(onPhotoPage);
+});
+
+for (const [width, name] of [
+    [1280, 'VÁCLAV VANČURA PHOTOGRAPHY \u2191'],
+    [320, 'VANČURA PHOTOS \u2191'],
+] as const) {
+    test(`the header is clear of the title and lets clicks between its links through at ${width}px`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, 'harbour-dusk');
+
+        expect(await gridLink(page).innerText()).toContain(name);
+
+        const at = await page.evaluate(() => {
+            const rects = [...document.querySelectorAll('[data-panel=site] a, [data-panel=title]')].map((el) =>
+                el.getBoundingClientRect(),
+            );
+            const [grid, dev, title] = rects;
+
+            if (!grid || !dev || !title) {
+                throw new Error('the header or the title is not rendered');
+            }
+
+            return {
+                heights: [grid.height, dev.height],
+                clear: Math.max(grid.bottom, dev.bottom) <= title.top && grid.right < dev.left,
+                between: document.elementFromPoint((grid.right + dev.left) / 2, 24)?.closest('[data-panel]') ?? null,
+            };
+        });
+
+        expect(at).toEqual({ heights: [40, 40], clear: true, between: null });
+    });
+}
+
+test('the header stays in place while a sideways drag takes the title along', async ({ page }) => {
+    const left = async (name: string) => (await page.locator(`[data-panel=${name}]`).boundingBox())?.x;
+
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(700, 400);
+    await page.mouse.down();
+    await page.mouse.move(500, 400, { steps: 5 });
+
+    expect(await left('title')).toBeLessThan(-100);
+    expect(await left('site')).toBe(0);
+
+    await page.mouse.up();
 });
 
 test('the title is read once and follows the photo', async ({ page }) => {

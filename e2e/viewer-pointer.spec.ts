@@ -697,7 +697,7 @@ for (const [name, dx, dy] of [
         }
 
         await page.mouse.up();
-        await expect.poll(() => panelOpacity(page)).toEqual([1, 1, 1]);
+        await expect.poll(() => panelOpacity(page)).toEqual([1, 1, 1, 1]);
     });
 }
 
@@ -707,14 +707,14 @@ test('the panels do not fade while dragging to another photo or down', async ({ 
     await page.mouse.down();
     await page.mouse.move(W * 0.4, H * 0.5, { steps: 5 });
 
-    expect(await panelOpacity(page)).toEqual([1, 1, 1]);
+    expect(await panelOpacity(page)).toEqual([1, 1, 1, 1]);
 
     await page.keyboard.press('Space');
     await page.mouse.up();
     await settled(page);
     await pullDown(page, H / 2);
 
-    expect(await panelOpacity(page)).toEqual([1, 1, 1]);
+    expect(await panelOpacity(page)).toEqual([1, 1, 1, 1]);
 });
 
 test('an arrow key during a drag down puts the viewer back and changes the photo', async ({ page }) => {
@@ -925,7 +925,7 @@ test('dragging past the first photo resists', async ({ page }) => {
 
 const blockX = (page: Page) =>
     page
-        .locator('main[data-view=photo] > :is([data-panel], [data-bottom])')
+        .locator('main[data-view=photo] > :is([data-panel=title], [data-bottom])')
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
 
 test('the panels go along with a sideways drag, faster than the photo, and spring back', async ({ page }) => {

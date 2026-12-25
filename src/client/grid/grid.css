@@ -1,4 +1,7 @@
 .grid {
+    -webkit-user-select: none; /* Safari knows only this one */
+    user-select: none;
+
     /* The static grid stays invisible (still laid out, images still load) until the client sets data-layout, so the
        switch to the client layout is never seen. Fallback: revealed after 2 s even if the script never runs (no-JS has
        a noscript rule in the page). Not a motion animation, so reduced motion is unaffected. */

@@ -1,5 +1,5 @@
 ---
-import { PANEL_CLASS, PANELS_KEY } from '../client/viewer/panels';
+import { PANEL_CLASS, PANELS_KEY, SITE_LINKS } from '../client/viewer/panels';
 import type { Photo } from '../content/load';
 import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
 import { blurbToHtml, cameraLines, formatDate } from '../lib/text';
@@ -47,6 +47,8 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
         fetchpriority="high"
         style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
     />
+
+    <header data-panel="site" class={PANEL_CLASS.site} set:html={SITE_LINKS} />
 
     <header data-panel="title" class={PANEL_CLASS.title}>
         <h1 class={PANEL_CLASS.heading}>{photo.title}</h1>

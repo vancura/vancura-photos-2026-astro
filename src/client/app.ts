@@ -7,7 +7,7 @@ import type { GridHandle } from './grid/grid';
 import { mountGrid } from './grid/grid';
 import type { HistoryState, View } from './router';
 import { historyStep, initialState, isHistoryState, urlFor, viewFromPath } from './router';
-import { PANEL_CLASS } from './viewer/panels';
+import { PANEL_CLASS, SITE_LINKS } from './viewer/panels';
 import { hidePhoto, showPhoto } from './viewer/viewer';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,7 +26,9 @@ function viewRoot(kind: View['kind']): HTMLElement {
 
     if (kind === 'photo') {
         // The panels PhotoView.astro renders; the viewer fills them in.
-        root.innerHTML = `<header data-panel="title" class="${PANEL_CLASS.title}"><h1 class="${PANEL_CLASS.heading}"></h1><time class="${PANEL_CLASS.date}"></time></header>`;
+        root.innerHTML =
+            `<header data-panel="site" class="${PANEL_CLASS.site}">${SITE_LINKS}</header>` +
+            `<header data-panel="title" class="${PANEL_CLASS.title}"><h1 class="${PANEL_CLASS.heading}"></h1><time class="${PANEL_CLASS.date}"></time></header>`;
 
         document.body.append(root);
     } else {
