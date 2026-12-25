@@ -28,7 +28,10 @@ const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : unde
 const CAMERA_NAMES = new Map([['SONY ILCE-7M3', 'Sony α7 III']]);
 
 /** The same for lenses, by EXIF lens model. */
-const LENS_NAMES = new Map([['FE 16-35mm F2.8 GM', 'Sony FE 16-35mm f/2.8 GM']]);
+const LENS_NAMES = new Map([
+    ['FE 16-35mm F2.8 GM', 'Sony FE 16-35mm f/2.8 GM'],
+    ['Sony FE 16-35mm f2.8 GM (SEL1635GM)', 'Sony FE 16-35mm f/2.8 GM'],
+]);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
