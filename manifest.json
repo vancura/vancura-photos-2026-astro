@@ -2,6 +2,37 @@
   "version": 1,
   "photos": [
     {
+      "slug": "almost-spring",
+      "width": 3979,
+      "height": 4953,
+      "hdr": false,
+      "thumbhash": "5vcJBgB5ePeXeKh3d313ipc4DLazCBk=",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/almost-spring-480-1b2b1e21.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/almost-spring-960-3c542afc.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/almost-spring-1600-995ae673.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/almost-spring-2560-be5dd9d9.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/almost-spring-3840-37368595.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/almost-spring-og-63d42f1e.jpg",
+      "inputHash": "a6b09ce1c644ced5a6aceabd695c4a7ebd32ab278c30015fdfcf9583a21e0345"
+    },
+    {
       "slug": "berliner-dom",
       "width": 3459,
       "height": 4232,
@@ -33,6 +64,161 @@
       "inputHash": "2492f39cd64c49caf08c467b2d190a9e9fdda448bab21a0dec1fad04ab76d2b9"
     },
     {
+      "slug": "camel-pasa",
+      "width": 3111,
+      "height": 3984,
+      "hdr": false,
+      "thumbhash": "UggKDQJol4l2CIdol4Z4d+WosGB1",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/camel-pasa-480-2de4e5f9.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/camel-pasa-960-258f4418.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/camel-pasa-1600-e947af9e.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/camel-pasa-2560-9fae34de.jpg"
+        },
+        {
+          "w": 3111,
+          "url": "https://img.vancura.photos/camel-pasa-3111-18c14a35.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/camel-pasa-og-0d2634fb.jpg",
+      "inputHash": "09b75fac679baf4c8a095ca8c8f71e0f6f5c771679e0094fbcda2ee582fb693e"
+    },
+    {
+      "slug": "erlabrunn-brucke",
+      "width": 3988,
+      "height": 6000,
+      "hdr": true,
+      "thumbhash": "0TgGDQIoV3uGF4dYh3BZeDd+cPYH",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-480-364519f3.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-960-9c775f90.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-1600-a4eca176.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-2560-d17c032c.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-3840-4c1a728d.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/erlabrunn-brucke-og-bdd77535.jpg",
+      "inputHash": "18b1b2671b7898f1970d2180a88210f26fed900c217c48c2984a7830f9008c05"
+    },
+    {
+      "slug": "perseids",
+      "width": 4138,
+      "height": 6307,
+      "hdr": false,
+      "thumbhash": "zecFBQB3d3yHB3doiIV4iH+l1KgJ",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/perseids-480-6cac20b8.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/perseids-960-b4798541.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/perseids-1600-5b562f09.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/perseids-2560-4498e85e.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/perseids-3840-fb2dec89.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/perseids-og-e9085fd8.jpg",
+      "inputHash": "72dcd131ade72fe2350a9c95988369612dec307043a8dacd82f86f72ddbfc97e"
+    },
+    {
+      "slug": "pinkas-synagogue",
+      "width": 5915,
+      "height": 3507,
+      "hdr": false,
+      "thumbhash": "GPgJBIBlaYZgZ4eGqXedT7lE9w==",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/pinkas-synagogue-480-cf70ba18.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/pinkas-synagogue-960-0e85c7b5.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/pinkas-synagogue-1600-462c41f5.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/pinkas-synagogue-2560-7b565255.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/pinkas-synagogue-3840-ad8596a9.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/pinkas-synagogue-og-2712fbfa.jpg",
+      "inputHash": "0f3d7936bb0e2a735f4a83b215533f4a2d3e2a4fa7eaddf43c8adf8d65a1da96"
+    },
+    {
+      "slug": "shinda",
+      "width": 3858,
+      "height": 4000,
+      "hdr": false,
+      "thumbhash": "DggGBwAEi2d8hoaSandoaHh294ppv5YI",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/shinda-480-cdb35fa2.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/shinda-960-4f0111c0.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/shinda-1600-5ea1c1f0.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/shinda-2560-de9783d8.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/shinda-3840-a6a6c3cb.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/shinda-og-74135dc6.jpg",
+      "inputHash": "f7a41c56d5d9fd291f93ca7d23854140e5e753983bc565fe94b0511a907e3fff"
+    },
+    {
       "slug": "signal-festival-2025-2",
       "width": 3903,
       "height": 5918,
@@ -62,6 +248,68 @@
       ],
       "og": "https://img.vancura.photos/signal-festival-2025-2-og-a23e8aeb.jpg",
       "inputHash": "39788a2d969498d1b54f30c9a5498ac66dbb30428281408b966f1cb773f1f6ce"
+    },
+    {
+      "slug": "tiger-like",
+      "width": 3239,
+      "height": 3442,
+      "hdr": true,
+      "thumbhash": "z/cJDwIKhoiYaId0eYh4d4h3hkA3CHQB",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/tiger-like-480-7cf8cd71.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/tiger-like-960-4eb68473.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/tiger-like-1600-ab03b485.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/tiger-like-2560-389a2bee.jpg"
+        },
+        {
+          "w": 3239,
+          "url": "https://img.vancura.photos/tiger-like-3239-ed076668.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/tiger-like-og-72ea29ac.jpg",
+      "inputHash": "15bfbfbd6c201caebaeb364d7f8d2a374b9189e3acebae7125e7caa37d303dec"
+    },
+    {
+      "slug": "vysehrad",
+      "width": 3116,
+      "height": 3895,
+      "hdr": false,
+      "thumbhash": "mRgeHgKGd/h3iIh5eIZ4d4h3hn9Y+IY=",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/vysehrad-480-42944641.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/vysehrad-960-6693f833.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/vysehrad-1600-b4cf89a0.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/vysehrad-2560-694dd8ba.jpg"
+        },
+        {
+          "w": 3116,
+          "url": "https://img.vancura.photos/vysehrad-3116-dbe52352.jpg"
+        }
+      ],
+      "og": "https://img.vancura.photos/vysehrad-og-67d43a04.jpg",
+      "inputHash": "f6f095a63b0ff203e34b83ee176ff8062c4ce07d1fa1f3bbea1681a95fd6e1e2"
     }
   ]
 }

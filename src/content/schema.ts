@@ -47,6 +47,8 @@ export const PhotoMetaSchema = z
 
         /** A draft is neither rendered nor published. */
         draft: z.boolean().default(false),
+
+        glass: z.url().optional(),
     })
     .strict();
 
