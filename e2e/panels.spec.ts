@@ -123,7 +123,7 @@ for (const [width, name] of [
     });
 }
 
-test('the header stays in place while a sideways drag takes the title along', async ({ page }) => {
+test('the header stays in place while a drag to another photo takes the title along', async ({ page }) => {
     const left = async (name: string) => (await page.locator(`[data-panel=${name}]`).boundingBox())?.x;
 
     await open(page, 'harbour-dusk');

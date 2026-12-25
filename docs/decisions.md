@@ -79,8 +79,9 @@ wrong.
 - The grid page's header is on photo pages too, the home page included, in place of a grid icon below the date that the
   owner did not like. (Owner, 2026-12-25.) There the name has an up arrow and leads to the grid; on the grid it leads to
   the home page. It hides with the info panels, but its links stay available to screen readers and show on keyboard
-  focus. It is the same for every photo, so it stays in place when the photo changes. Its markup (`SITE_LINKS` in
-  `panels.ts`) is apart from the grid page's: a changed label has to be changed in both.
+  focus. It is the same for every photo, so it stays in place when the photo changes, and only moves with the photo past
+  the first and last one (owner, 2026-12-25). Its markup (`SITE_LINKS` in `panels.ts`) is apart from the grid page's: a
+  changed label has to be changed in both.
 - Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click on a panel hides them all, also when the
   mouse moved during the press. Hiding them, or changing the photo, while a blurb link has focus moves the focus to the
   photo view.

@@ -144,22 +144,44 @@ export function dimPanels(root: HTMLElement, amount: number): void {
 
 /**
  * The two blocks that go with the photo: the title at the top, blurb and camera at the bottom. Not the site header, which
- * is the same for every photo and stays in place.
+ * is the same for every photo and only moves past the first and last one.
  */
 const blocks = (root: HTMLElement): HTMLElement[] => [
     ...root.querySelectorAll<HTMLElement>(':scope > [data-panel=title], :scope > [data-bottom]'),
 ];
 
-/** Holds all panels `px` to the side, along with a dragged photo; 0 is at rest. */
-export function shiftPanels(root: HTMLElement, px: number): void {
+const siteHeader = (root: HTMLElement): HTMLElement | null => root.querySelector('[data-panel=site]');
+
+/** Holds the panels `px` to the side, along with a dragged photo, and the site header `headerPx`; 0 is at rest. */
+export function shiftPanels(root: HTMLElement, px: number, headerPx: number): void {
     for (const el of blocks(root)) {
         el.style.translate = px ? `${px}px` : '';
     }
+
+    const header = siteHeader(root);
+
+    if (header) {
+        header.style.translate = headerPx ? `${headerPx}px` : '';
+    }
 }
 
-/** Moves all panels sideways through `keyframes`, in step with the photo. */
+/** Moves all panels but the site header sideways through `keyframes`, in step with the photo. */
 export function slidePanels(root: HTMLElement, keyframes: Keyframe[], ms: number): Animation[] {
     return blocks(root).map((el) => el.animate(keyframes, ms));
+}
+
+/** Moves the site header sideways through `keyframes`. */
+export function slideHeader(root: HTMLElement, keyframes: Keyframe[], ms: number): Animation[] {
+    const header = siteHeader(root);
+
+    return header ? [header.animate(keyframes, ms)] : [];
+}
+
+/** How far to the side the site header is now, in px, also in the middle of a slide. */
+export function headerShift(root: HTMLElement): number {
+    const header = siteHeader(root);
+
+    return header ? parseFloat(getComputedStyle(header).translate) || 0 : 0; // "none" at rest
 }
 
 const FADE_MS = 150; // out, and then in: together as long as the slide between two photos

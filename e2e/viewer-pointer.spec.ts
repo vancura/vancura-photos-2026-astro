@@ -928,6 +928,115 @@ const blockX = (page: Page) =>
         .locator('main[data-view=photo] > :is([data-panel=title], [data-bottom])')
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
 
+const headerX = (page: Page) =>
+    page.locator('[data-panel=site]').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+
+test('the header goes along with a drag only past the first or last photo, and springs back', async ({ page }) => {
+    for (const [slug, sign] of [
+        ['harbour-dusk', 1],
+        ['plain-room', -1],
+    ] as const) {
+        await open(page, slug);
+        await page.mouse.move(W / 2, H / 2);
+        await page.mouse.down();
+        await page.mouse.move(W / 2 + 300 * sign, H / 2, { steps: 5 });
+
+        expect(await headerX(page)).toBe(await slotX(page));
+        expect((await headerX(page)) * sign).toBeGreaterThan(0);
+
+        await page.mouse.move(W / 2 - 300 * sign, H / 2, { steps: 5 }); // the same drag, now towards a photo
+
+        expect(await headerX(page)).toBe(0);
+
+        await page.mouse.move(W / 2 + 300 * sign, H / 2, { steps: 5 });
+
+        // Right after the release the header is on its way back, not home at once.
+        await page.evaluate(() => {
+            addEventListener(
+                'pointerup',
+                () => {
+                    const left = document.querySelector('[data-panel=site]')?.getBoundingClientRect().left;
+
+                    document.body.dataset['released'] = String(left);
+                },
+                { once: true },
+            );
+        });
+        await page.mouse.up();
+
+        expect(Number(await page.locator('body').getAttribute('data-released')) * sign).toBeGreaterThan(0);
+
+        await settled(page);
+
+        expect(await headerX(page)).toBe(0);
+    }
+});
+
+test('an arrow key slides the header home from a drag past the first photo, or from a nudge', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    /** Presses the arrow to the next photo: where the header was, and where it is as the slide starts and half way. */
+    const pressRight = (nudge: boolean) =>
+        page.evaluate((n) => {
+            const left = () => document.querySelector('[data-panel=site]')?.getBoundingClientRect().left ?? NaN;
+
+            const press = (key: string) => dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+
+            const at = (ms: number) => {
+                for (const a of document.getAnimations()) {
+                    a.pause();
+                    a.currentTime = ms;
+                }
+
+                return left();
+            };
+
+            if (n) {
+                press('ArrowLeft');
+                at(150); // the furthest out
+            }
+
+            const before = left();
+
+            press('ArrowRight');
+
+            const [start, later] = [at(0), at(150)];
+
+            for (const a of document.getAnimations()) {
+                a.play();
+            }
+
+            return { before, start, later };
+        }, nudge);
+
+    await page.mouse.move(W / 2, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W / 2 + 300, H / 2, { steps: 5 });
+
+    const fromDrag = await pressRight(false);
+
+    await page.mouse.up();
+    await settled(page);
+
+    expect(await headerX(page)).toBe(0);
+
+    await open(page, 'harbour-dusk');
+
+    const fromNudge = await pressRight(true);
+
+    await settled(page);
+
+    expect(await headerX(page)).toBe(0);
+    expect(fromDrag.before).toBeGreaterThan(50);
+    expect(fromNudge.before).toBeCloseTo(24, 0);
+
+    for (const { before, start, later } of [fromDrag, fromNudge]) {
+        expect(start).toBeCloseTo(before, 0);
+        expect(later).toBeGreaterThan(0);
+        expect(later).toBeLessThan(before);
+    }
+});
+
 test('the panels go along with a sideways drag, faster than the photo, and spring back', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await page.mouse.move(W / 2, H / 2);
@@ -1056,6 +1165,8 @@ for (const [name, slug, sign, act] of [
         for (const left of await blockX(page)) {
             expect(left).toBeCloseTo(24 * sign, 1);
         }
+
+        expect(await headerX(page)).toBe(24 * sign);
 
         await page.evaluate(() => {
             for (const a of document.getAnimations()) {

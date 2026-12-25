@@ -14,10 +14,12 @@ import {
     crossfadePanels,
     DRIFT_PX,
     dimPanels,
+    headerShift,
     readPanelsVisible,
     renderPanels,
     setPanelsVisible,
     shiftPanels,
+    slideHeader,
     slidePanels,
     writePanelsVisible,
 } from './panels';
@@ -361,6 +363,16 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         return `${-PARALLAX * slotX}px`;
     }
 
+    /** Whether the track at `px` is pulled past the first or the last photo. */
+    function pastEnd(px: number): boolean {
+        const { prev, next } = neighbours(current, photos.length);
+
+        return (px > 0 && prev === null) || (px < 0 && next === null);
+    }
+
+    /** Where the site header is while the track is at `px`: it goes along only past the first or the last photo. */
+    const headerX = (px: number): number => (pastEnd(px) ? px : 0);
+
     /** Puts the track and the panels at `px`, with the photos lagging behind them; 0 is at rest. */
     function moveTrack(px: number): void {
         track.style.transform = px ? `translate3d(${px}px, 0, 0)` : '';
@@ -369,14 +381,15 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             s.frame.style.translate = px ? lag(s, px) : '';
         }
 
-        shiftPanels(root, px);
+        shiftPanels(root, px, headerX(px));
     }
 
     /**
      * Slides the track from the first position in `path` through any others and back home; no-op under reduced motion. The
-     * panels go along, unless `withPanels` is false: the photo changes, and so do they (`crossfadePanels`).
+     * panels go along, unless `withPanels` is false: the photo changes, and so do they (`crossfadePanels`). The site header
+     * has a path of its own, as long as `path`.
      */
-    function slideHome(path: number[], withPanels = true): void {
+    function slideHome(path: number[], withPanels = true, headerPath = path.map(headerX)): void {
         if (reducedMotion.matches) {
             return;
         }
@@ -384,7 +397,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         track.classList.add('animating');
 
         // Slows down into each position, and starts gently from one it stopped at.
-        const steps = [...path, 0].map((px, i) => ({ px, easing: i ? 'ease-in-out' : 'ease-out' }));
+        const home = (from: number[]) => [...from, 0].map((px, i) => ({ px, easing: i ? 'ease-in-out' : 'ease-out' }));
+        const steps = home(path);
 
         anim = track.animate(
             steps.map(({ px, easing }) => ({ transform: `translate3d(${px}px, 0, 0)`, easing })),
@@ -407,6 +421,14 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
                 ),
             );
         }
+
+        lags.push(
+            ...slideHeader(
+                root,
+                home(headerPath).map(({ px, easing }) => ({ translate: `${px}px`, easing })),
+                SLIDE_MS,
+            ),
+        );
 
         anim.onfinish = stop;
     }
@@ -489,6 +511,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         const direction = index > current ? 1 : -1;
         const slide = how === 'animate' && Math.abs(index - current) === 1;
+        const headerPx = headerX(offsetPx) || headerShift(root); // pulled past an end by a drag, or by a nudge
 
         stop();
 
@@ -507,7 +530,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         // Slots already sit at their new places: start the track one photo and bar back and slide it home.
         if (slide) {
-            slideHome([direction * (root.clientWidth + BAR_PX) + offsetPx], false);
+            slideHome([direction * (root.clientWidth + BAR_PX) + offsetPx], false, [headerPx]);
         }
 
         const p = photo(index);
@@ -772,8 +795,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         if (drag.axis === 'x') {
             // sideways, the photo resists past the first and last photo
-            const { prev, next } = neighbours(current, photos.length);
-            const atEnd = (moved > 0 && prev === null) || (moved < 0 && next === null);
+            const atEnd = pastEnd(moved);
 
             drag.offset = atEnd ? resist(moved, root.clientWidth) : moved;
 

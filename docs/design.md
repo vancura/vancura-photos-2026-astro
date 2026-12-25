@@ -267,12 +267,15 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   not.
 - The panels move with the photo's direction. On a slide to another photo the old title drifts 24 px the way the photo
   goes while it fades out, and the new one drifts in from the side the new photo comes from. The date, the blurb and the
-  camera settings do the same 50 ms later. The site header stays in place: it is the same for every photo.
+  camera settings do the same 50 ms later. The site header stays in place: it is the same for every photo. Only past the
+  first or last photo it goes along, with a drag and with the nudge below, and an arrow key to another photo then slides
+  it home.
 - The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
   it. Let go as a swipe, the old ones go on with the old photo while they fade out.
-- At the first or last photo, an arrow key or a click on the edge nudges the photo and the panels 24 px and back, to
-  show that nothing is there; a held key and reduced motion do not. On any photo the Down arrow nudges the whole viewer
-  24 px up and back in the same way: nothing is below yet. Unlike a drag up, it does not show hidden panels.
+- At the first or last photo, an arrow key or a click on the edge nudges the photo, the panels and the site header 24 px
+  and back, to show that nothing is there; a held key and reduced motion do not. On any photo the Down arrow nudges the
+  whole viewer 24 px up and back in the same way: nothing is below yet. Unlike a drag up, it does not show hidden
+  panels.
 - The mouse cursor shows what the mouse can do, and follows a change made with a key at once: a left/right arrow over an
   edge zone that leads to another photo, the plain cursor over one that does not, a zoom out (fill) or zoom in (fit) in
   the centre. Panels show the plain cursor. During a drag it is a small disc, over the panels too. These five are drawn:
