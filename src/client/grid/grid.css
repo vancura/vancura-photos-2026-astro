@@ -25,8 +25,15 @@
             z-index: 1;
             outline: 2px solid #fff;
             outline-offset: -2px; /* inside the tile: full-width tiles touch the screen edges */
+            transition: outline-color 200ms; /* only seen after data-closing: between tiles the colour stays white */
         }
     }
+}
+
+/* data-closing: a photo is shrinking into its tile, drawn over the page, so the outline would flicker behind it. */
+html[data-closing] .grid > a:focus-visible {
+    outline-color: transparent;
+    transition: none;
 }
 
 @keyframes grid-reveal {

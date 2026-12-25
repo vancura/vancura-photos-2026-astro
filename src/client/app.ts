@@ -1,3 +1,4 @@
+import './focus-outline';
 import { setCanonical } from './canonical';
 import { loadPhotos } from './data';
 import { getDescription, setDescription } from './description';
@@ -273,6 +274,8 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
         lend(true);
 
         dataset['opening'] = '';
+    } else {
+        dataset['closing'] = '';
     }
 
     const t = document.startViewTransition(async () => {
@@ -288,10 +291,8 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
     void t.finished.finally(() => {
         lend(false);
 
-        // Not when closing: a photo opened meanwhile has cut this one short, and the mark is its own.
-        if (to.kind === 'photo') {
-            delete dataset['opening'];
-        }
+        // Only its own mark: a photo opened or closed meanwhile has cut this one short.
+        delete dataset[to.kind === 'photo' ? 'opening' : 'closing'];
     });
 
     return t.updateCallbackDone;

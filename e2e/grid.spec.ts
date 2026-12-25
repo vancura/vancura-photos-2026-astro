@@ -104,6 +104,177 @@ test('Esc from a photo opened in the grid returns with focus on its tile', async
     expect(await sameDocument(page)).toBe(true);
 });
 
+const WHITE = 'rgb(255, 255, 255)';
+
+/** The colour of the focused element's outline, or `none`. */
+const outline = (page: Page) =>
+    page.evaluate(() => {
+        const { outlineStyle, outlineColor } = getComputedStyle(document.activeElement ?? document.body);
+
+        return outlineStyle === 'none' ? 'none' : outlineColor;
+    });
+
+/** Waits for a closing photo to land on its tile: the outline is not shown before. */
+const landed = (page: Page) => expect(page.locator('html')).not.toHaveAttribute('data-closing');
+
+for (const from of ['the grid', 'its own page']) {
+    test(`closing a photo opened from ${from} shows no focus outline until a navigation key`, async ({ page }) => {
+        if (from === 'the grid') {
+            await openGrid(page);
+            await tiles(page).first().click();
+        } else {
+            await page.goto('/photos/harbour-dusk');
+        }
+
+        await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+        await page.keyboard.press('i'); // any other key does not count as navigation
+        await page.keyboard.press('Escape');
+        await expect.poll(() => focusedSlug(page)).toBe('harbour-dusk');
+        await landed(page);
+
+        expect(await outline(page)).toBe('none');
+
+        await page.keyboard.press('ArrowRight');
+
+        expect(await focusedSlug(page)).toBe('ridge-pano');
+        expect(await outline(page)).toBe(WHITE);
+
+        // A keyboard visitor keeps the outline through a photo and back; the mouse takes it away.
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+        await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible(); // now the viewer takes keys
+        await page.keyboard.press('Escape');
+        await expect.poll(() => focusedSlug(page)).toBe('ridge-pano');
+        await expect.poll(() => outline(page)).toBe(WHITE);
+
+        await page.mouse.move(640, 200);
+        await page.mouse.down();
+        await tiles(page).first().focus();
+
+        expect(await outline(page)).toBe('none');
+    });
+}
+
+test('the outline fades in once a closing photo has landed on its tile', async ({ page }) => {
+    // Holds the animation still, so the check in the middle of it does not depend on timing.
+    await page.addInitScript(() => {
+        const start = document.startViewTransition.bind(document);
+
+        document.startViewTransition = (update?: ViewTransitionUpdateCallback) => {
+            const t = start(update);
+
+            void t.ready.then(() => {
+                if (document.documentElement.dataset['show'] === 'grid') {
+                    for (const a of document.getAnimations()) {
+                        a.pause();
+                    }
+
+                    Object.assign(window, { held: true });
+                }
+            });
+
+            return t;
+        };
+    });
+
+    await openGrid(page);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-opening');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => 'held' in window);
+
+    expect(await focusedSlug(page)).toBe('harbour-dusk');
+    expect(await outline(page)).toBe('rgba(0, 0, 0, 0)');
+
+    const faded = await page.evaluate(
+        () =>
+            new Promise<string>((resolve) => {
+                document.addEventListener('transitionend', (e) => resolve(e.propertyName), { once: true });
+
+                for (const a of document.getAnimations()) {
+                    a.finish();
+                }
+            }),
+    );
+
+    expect(faded).toBe('outline-color');
+    expect(await outline(page)).toBe(WHITE);
+});
+
+test('Option+Tab, which moves between links in Safari, shows the outline; Alt+Left does not', async ({ page }) => {
+    await openGrid(page);
+
+    for (const [key, style] of [
+        ['Alt+ArrowLeft', 'none'],
+        ['Alt+Tab', WHITE],
+    ] as const) {
+        await page.keyboard.press(key);
+        await tiles(page).first().focus();
+
+        expect(await outline(page)).toBe(style);
+    }
+});
+
+test('Left and Right start on the grid with nothing focused; other keys and shortcuts do not', async ({ page }) => {
+    await openGrid(page);
+
+    for (const key of ['ArrowDown', 'Shift', 'Control+ArrowRight']) {
+        await page.keyboard.press(key);
+
+        expect(await focusedSlug(page)).toBeUndefined();
+    }
+
+    await page.keyboard.press('ArrowRight');
+
+    expect(await focusedSlug(page)).toBe('harbour-dusk');
+    expect(await outline(page)).toBe(WHITE);
+});
+
+test('with nothing focused, Left and Right start at a tile on screen, without a jump', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 320 });
+    await openGrid(page);
+
+    const blur = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+
+    const y = await page.evaluate(() => scrollY);
+
+    expect(y).toBeGreaterThan(400); // only a sliver of the first tile still shows
+
+    await page.keyboard.press('ArrowRight');
+
+    expect(await focusedSlug(page)).toBe('ridge-pano');
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+
+    // The last one used, while it is on screen; the first one on screen after scrolling away from it.
+    await page.keyboard.press('ArrowRight');
+
+    expect(await focusedSlug(page)).toBe('plain-room');
+
+    await blur();
+    await page.keyboard.press('ArrowLeft');
+
+    expect(await focusedSlug(page)).toBe('plain-room');
+
+    await blur();
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.keyboard.press('ArrowRight');
+
+    expect(await focusedSlug(page)).toBe('harbour-dusk');
+});
+
+test('an arrow key in a photo does not move the focus in the grid behind it', async ({ page }) => {
+    await openGrid(page);
+    await tiles(page).first().click();
+    await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect(page.locator('main[data-view=photo]')).toBeFocused();
+});
+
 test('Esc on a photo entered directly mounts the grid in place, and Back returns to the photo', async ({ page }) => {
     await page.goto('/photos/ridge-pano');
     await expect(page.locator('[aria-live=polite]')).toBeAttached();

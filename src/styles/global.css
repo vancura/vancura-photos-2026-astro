@@ -71,6 +71,11 @@ html[data-opening]::view-transition-group(*) {
     animation-duration: 300ms; /* the old and new images inherit it; the browser's default is 250 ms */
 }
 
+/* data-focus: focus-outline.ts hides the outline until the keyboard is used to move around. Without scripts it shows. */
+:root[data-focus="hidden"] :focus-visible {
+    outline: none;
+}
+
 /* Focus moves here when a photo opens from the grid; a ring around the whole screen says nothing. */
 [data-view="photo"]:focus {
     outline: none;

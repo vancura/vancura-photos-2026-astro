@@ -166,7 +166,15 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
         }
     }
 
-    /** Arrow keys move focus between tiles. */
+    /** Whether a tile's middle is on screen, so that focusing it scrolls the page by half a tile at most. */
+    function onScreen(a: HTMLAnchorElement): boolean {
+        const { top, bottom } = a.getBoundingClientRect();
+        const middle = (top + bottom) / 2;
+
+        return middle > 0 && middle < innerHeight;
+    }
+
+    /** Arrow keys move focus between tiles. With nothing focused, Left and Right start at one on screen. */
     function onKey(e: KeyboardEvent): void {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) {
             return;
@@ -175,6 +183,16 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
         const a = tileOf(e.target);
 
         if (!a) {
+            const sideways = e.key === 'ArrowLeft' || e.key === 'ArrowRight'; // up and down scroll the page
+
+            if (sideways && e.target === document.body && document.documentElement.dataset['show'] === 'grid') {
+                e.preventDefault();
+
+                const last = tiles.find((t) => t.tabIndex === 0);
+
+                (last && onScreen(last) ? last : (tiles.find(onScreen) ?? last))?.focus();
+            }
+
             return;
         }
 
@@ -227,7 +245,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     observer.observe(root);
 
     root.addEventListener('focusin', onFocusIn);
-    root.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); // not on root: with nothing focused, keys go to the body
     root.addEventListener('click', onClick);
 
     return { focus, reveal };

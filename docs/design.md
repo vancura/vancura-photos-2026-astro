@@ -302,7 +302,12 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   hundred photos.
 - Tiles always show at full brightness, in HDR on HDR displays. No hover effect; keyboard focus shows only the outline.
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
-  order; Up/Down move to the tile in the adjacent row whose horizontal centre is nearest. Enter opens the photo.
+  order; Up/Down move to the tile in the adjacent row whose horizontal centre is nearest. Enter opens the photo. With
+  nothing focused, Left/Right start at the last tile used, or at the first one on screen if that is scrolled away, and
+  Up/Down scroll the page.
+- The focus outline, on every page, shows only after Tab or an arrow key, and goes away on a click or touch. Other keys,
+  such as Esc closing a photo, do not bring it up. While a photo shrinks into its tile the outline is off; it fades in
+  over 200 ms once the photo has landed.
 - Opening a photo from the grid and returning animate with same-document View Transitions (shared element from tile to
   full screen). Opening takes 300 ms. The info panels wait until the photo fills the screen, then fade in over 200 ms. A
   brightness change at the end of the transition on HDR displays is accepted.

@@ -70,6 +70,9 @@ wrong.
   Search Console's real-visitor data shows a slow grid.
 - With the info panels hidden, the title and grid link stay available to screen readers (visually clipped; the link
   shows on keyboard focus), and hiding announces "Info hidden. Press I to show."
+- The focus outline is switched by the site (`src/client/focus-outline.ts`), not left to `:focus-visible` alone, which
+  also showed it when Esc closed a photo opened with the mouse. (Owner, 2026-12-25.) An arrow key pressed in the viewer
+  counts as keyboard use, so the outline shows back at the grid. Without scripts the browser decides.
 - A small inline script in `PhotoView.astro` hides the panels before the first paint when the stored choice is hidden;
   the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
   come back, since the I key is dead then; if its script never loads, they stay hidden.
