@@ -1,6 +1,7 @@
 import { setCanonical } from './canonical';
 import { loadPhotos } from './data';
 import { getDescription, setDescription } from './description';
+import { clearDepth, setDepth } from './grid/depth';
 import type { GridHandle } from './grid/grid';
 import { mountGrid } from './grid/grid';
 import type { HistoryState, View } from './router';
@@ -72,6 +73,72 @@ function showView(kind: View['kind']): void {
 }
 
 /**
+ * The grid in `root`, mounted on first use. The static grid on /photos is adopted at once (no /photos.json, before the
+ * first paint if the script is in time); a grid made on a photo page is built from /photos.json.
+ */
+function mountedGrid(root: HTMLElement): Promise<GridHandle> {
+    grid ??= root.querySelector('a[data-slug]')
+        ? new Promise((resolve) => resolve(mountGrid(root, null)))
+        : loadPhotos().then((photos) => mountGrid(root, photos));
+
+    return grid;
+}
+
+/** How near the grid behind a dragged photo is (see `setDepth`). */
+let nearness = 0;
+
+/**
+ * Shows the grid behind the photo while a drag pulls the viewer up or down, scrolled to the photo's tile, at the depth
+ * `near` (see `setDepth`). Only to look at: it stays inert until the drag ends in `navigate`. A drag that only goes up
+ * never brings it out. Once out it stays until the drag ends, all black while the viewer is above its place: taking it
+ * away and back around zero made the drag stutter.
+ */
+export function peekGrid(near: number): void {
+    const { dataset } = document.documentElement;
+    const photo = viewRoot('photo');
+
+    nearness = near;
+
+    if ('peek' in dataset) {
+        return setDepth(photo, near);
+    }
+
+    if (near <= 0) {
+        return;
+    }
+
+    dataset['peek'] = '';
+
+    const root = viewRoot('grid');
+    const view = current?.view;
+
+    showView('photo'); // a grid made just now is behind the photo too
+
+    mountedGrid(root).then(
+        (handle) => {
+            if (view?.kind === 'photo') {
+                handle.reveal(view.slug); // before the grid is scaled, which would put the tile elsewhere
+            }
+
+            if ('peek' in dataset) {
+                setDepth(photo, nearness);
+            }
+        },
+        (e: unknown) => {
+            grid = undefined; // letting go tries again, and loads the page if that fails too
+            console.error('grid: could not mount the grid behind the photo', e);
+        },
+    );
+}
+
+/** Hides the grid behind the photo again. */
+export function hidePeek(): void {
+    delete document.documentElement.dataset['peek'];
+
+    clearDepth();
+}
+
+/**
  * Puts a view on screen, one function per kind; `from` is the view being left, if any. The grid stays mounted (hidden,
  * scroll kept) while a photo is open; the viewer is torn down when it closes.
  */
@@ -109,16 +176,14 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
 
         setDescription('All photos on vancura.photos.'); // as /photos renders it
 
-        // The static grid on /photos is adopted at once (no /photos.json, before the first paint if the script is in
-        // time); a grid made on a photo page is built from /photos.json.
-        grid ??= root.querySelector('a[data-slug]')
-            ? new Promise((resolve) => resolve(mountGrid(root, null)))
-            : loadPhotos().then((photos) => mountGrid(root, photos));
-
-        return grid.then(
+        return mountedGrid(root).then(
             (handle) => {
                 if (from?.kind === 'photo') {
                     handle.focus(from.slug);
+
+                    // Going back, the browser restores its own scroll position right after popstate: undo that, before
+                    // the next paint. A view transition gets here later, so there it changes nothing.
+                    requestAnimationFrame(() => handle.reveal(from.slug));
                 }
 
                 // Fetched while idle so opening the first photo does not wait on it inside the view transition.
@@ -155,7 +220,7 @@ const entry = { path: location.pathname, title: document.title, description: get
 
 /**
  * Renders `state` without touching the history. When `animate` is set, grid <-> photo morphs the tile image into the
- * viewer's photo (view-transition-name: photo on both sides).
+ * viewer's photo (view-transition-name: photo on both sides), unless a drag down already shows the grid.
  */
 function show(state: HistoryState, animate: boolean): Promise<void> {
     const from = current?.view;
@@ -178,7 +243,16 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
 
     const slug = to.kind === 'photo' ? to.slug : from?.kind === 'photo' ? from.slug : null;
 
-    if (!animate || !slug || from?.kind === to.kind || !('startViewTransition' in document) || reducedMotion.matches) {
+    const peeking = 'peek' in document.documentElement.dataset;
+
+    if (
+        !animate ||
+        !slug ||
+        peeking ||
+        from?.kind === to.kind ||
+        !('startViewTransition' in document) ||
+        reducedMotion.matches
+    ) {
         return update();
     }
 
@@ -193,8 +267,12 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
         }
     };
 
+    const { dataset } = document.documentElement;
+
     if (to.kind === 'photo') {
         lend(true);
+
+        dataset['opening'] = '';
     }
 
     const t = document.startViewTransition(async () => {
@@ -207,7 +285,14 @@ function show(state: HistoryState, animate: boolean): Promise<void> {
         }
     });
 
-    void t.finished.finally(() => lend(false));
+    void t.finished.finally(() => {
+        lend(false);
+
+        // Not when closing: a photo opened meanwhile has cut this one short, and the mark is its own.
+        if (to.kind === 'photo') {
+            delete dataset['opening'];
+        }
+    });
 
     return t.updateCallbackDone;
 }

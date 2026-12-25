@@ -8,8 +8,11 @@ import type { Box } from './layout';
 import { layoutGrid } from './layout';
 import './grid.css';
 
-/** Control over a mounted grid. `focus` moves keyboard focus to a photo's tile, scrolling it into view if needed. */
-export type GridHandle = { focus(slug: string): void };
+/**
+ * Control over a mounted grid. `focus` moves keyboard focus to a photo's tile, scrolling it into view if needed;
+ * `reveal` only scrolls, for a grid seen behind a dragged photo.
+ */
+export type GridHandle = { focus(slug: string): void; reveal(slug: string): void };
 
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
 
@@ -76,15 +79,18 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
 
     let boxes: Box[] = [];
     let width = -1;
+    let windowWidth = -1;
     let frame = 0;
 
     /** Positions every tile for the current width; does nothing if the width is unchanged or a photo covers the grid. */
     function layout(): void {
         frame = 0;
         // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
-        // position) until it shows again. focus() lays it out for a resize that happened meanwhile.
+        // position) until it shows again. focus() lays it out for a resize that happened meanwhile, reveal() too: only
+        // the window's own width counts there, not the missing scrollbar.
+        const { show, peek } = document.documentElement.dataset;
 
-        if (document.documentElement.dataset['show'] === 'photo') {
+        if (show === 'photo' && (peek === undefined || innerWidth === windowWidth)) {
             return;
         }
 
@@ -93,6 +99,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
         } // our own height change also lands here
 
         width = root.clientWidth;
+        windowWidth = innerWidth;
 
         const result = layoutGrid(ratios, width, innerWidth);
 
@@ -176,10 +183,18 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
         void navigate({ kind: 'photo', slug }, { transition: true });
     }
 
+    const tileWith = (slug: string): HTMLAnchorElement | undefined => tiles.find((a) => a.dataset['slug'] === slug);
+
     function focus(slug: string): void {
         layout(); // the returning tile must sit where the grid is laid out now, before it scrolls into view
 
-        tiles.find((a) => a.dataset['slug'] === slug)?.focus(); // scrolls only when the tile is out of view
+        tileWith(slug)?.focus(); // scrolls only when the tile is out of view
+    }
+
+    function reveal(slug: string): void {
+        layout();
+
+        tileWith(slug)?.scrollIntoView({ block: 'nearest' });
     }
 
     root.dataset['layout'] = 'justified';
@@ -198,5 +213,5 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     root.addEventListener('keydown', onKey);
     root.addEventListener('click', onClick);
 
-    return { focus };
+    return { focus, reveal };
 }

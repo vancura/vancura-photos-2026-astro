@@ -239,13 +239,28 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 | --------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
 | Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
 | Toggle fill / fit     | Click the centre                                                             | Tap the centre                                                                                 | Space or F         |
-| Open grid             | Grid button in the panel                                                     | Swipe down                                                                                     | Esc                |
-| Toggle info panels    | -                                                                            | Swipe up (show) / tap the panel area (hide)                                                    | I                  |
+| Open grid             | Grid button in the panel; drag down                                          | Swipe down                                                                                     | Esc                |
+| Toggle info panels    | Drag up (show) / click the panel area (hide)                                 | Swipe up (show) / tap the panel area (hide)                                                    | I                  |
 
 - Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`, jumps
   instantly (no animation), and cancels the in-flight load of photos being skipped.
 - The viewer sets `touch-action: none` and `overscroll-behavior: none` so browser pull-to-refresh and toolbars don't
   take the gestures.
+- A drag down (mouse or touch) pulls the whole viewer, panels included, down with the pointer and uncovers the grid
+  behind it. Let go early and it slides back; let go as a swipe and it slides on off the bottom of the screen, leaving
+  the grid. A press on the photo or an arrow key during that last slide goes to the grid at once.
+- A drag keeps the direction it had after its first 3 px (sideways, or up and down) until it ends. Those 3 px do not
+  move the photo. A quick press that stays within 10 px is still a tap; the photo follows it and goes back, and the grid
+  stays out of sight.
+- Behind the photo the grid starts at 92% of its size and a third visible (the rest black), and comes forward to its
+  normal look as the photo goes down. When the photo is let go early, it moves back again together with the photo.
+- A 60 px gradient sits on top of the photo and moves with it, from clear to 80% black at the photo's edge, so the grid
+  darkens towards the photo.
+- A drag up moves the whole viewer over plain black, slowing down like a drag past the last photo, and it springs back:
+  nothing is there yet (reserved for a related photos view). It also shows hidden panels.
+- A drag that leads nowhere (up, or past the first or last photo) fades the info panels as it slows down; they come back
+  when it ends. A slide to another photo fades the old panels out, then the new ones in; a jump and reduced motion do
+  not.
 - Mouse cursor shows the edge zones (e.g. a left/right arrow cursor) so they are discoverable.
 
 ### Loading and memory
@@ -279,10 +294,12 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
   order; Up/Down move to the tile in the adjacent row whose horizontal centre is nearest. Enter opens the photo.
 - Opening a photo from the grid and returning animate with same-document View Transitions (shared element from tile to
-  full screen). A brightness change at the end of the transition on HDR displays is accepted.
+  full screen). Opening takes 300 ms. The info panels wait until the photo fills the screen, then fade in over 200 ms. A
+  brightness change at the end of the transition on HDR displays is accepted.
 - Returning to the grid restores the scroll position and focuses the tile of the photo just viewed.
 - While a photo is open the hidden grid keeps its layout: a resize or a scrollbar change meanwhile does not re-lay it
-  out, so it matches what the visitor left. It is laid out again when focus returns to it.
+  out, so it matches what the visitor left. It is laid out again when focus returns to it, or when a drag down uncovers
+  it after a window resize.
 
 ## RSS and sitemap
 

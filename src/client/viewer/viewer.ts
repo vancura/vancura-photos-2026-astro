@@ -1,15 +1,23 @@
 import { thumbHashToDataURL } from 'thumbhash';
 import type { ClientPhoto } from '../../lib/client-photo';
-import { navigate } from '../app';
+import { hidePeek, navigate, peekGrid } from '../app';
 import { loadPhotos } from '../data';
 import { setDescription } from '../description';
+import { slideDepth } from '../grid/depth';
 import { FIT_TOGGLE_MS, setRect, toggleFit } from './fit-toggle';
 import type { Rect } from './geometry';
 import { fitRect, pickSource } from './geometry';
-import type { Intent, PointerKind } from './gestures';
-import { classifyGesture, zoneAt } from './gestures';
+import type { Axis, Intent, PointerKind } from './gestures';
+import { AXIS_MIN_PX, classifyGesture, RESIST_FRACTION, resist, TAP_MAX_PX, zoneAt } from './gestures';
 import { loadOrder, navMode, neighbours } from './nav';
-import { readPanelsVisible, renderPanels, setPanelsVisible, writePanelsVisible } from './panels';
+import {
+    crossfadePanels,
+    dimPanels,
+    readPanelsVisible,
+    renderPanels,
+    setPanelsVisible,
+    writePanelsVisible,
+} from './panels';
 import './viewer.css';
 
 /**
@@ -22,6 +30,7 @@ export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void
 export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageElement | null; index: number | null };
 
 const SLIDE_MS = 300;
+const GRADIENT_PX = 60; // the gradient on top of the photo, see global.css
 const SELECT_MIN_PX = 2; // less is a shaky click, or a click event rounded to whole pixels
 
 const FAILED_TEXT = 'This photo could not be loaded.';
@@ -109,6 +118,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     track.append(...slots.map((s) => s.el));
 
+    // Keeps the photos beside this one out of sight. Not the root's job: the gradient above it has to show.
+    const stage = document.createElement('div');
+
+    stage.className = 'absolute inset-0 overflow-hidden';
+    stage.append(track);
+
     const live = document.createElement('p');
 
     live.className = 'sr-only';
@@ -117,7 +132,20 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     let anim: Animation | null = null;
     let mode: 'fill' | 'fit' = 'fill';
     let fitting = false;
-    let drag: { id: number; x: number; y: number; t: number; type: PointerKind; offset: number } | null = null;
+    let drag: {
+        id: number;
+        x: number;
+        y: number;
+        t: number;
+        type: PointerKind;
+        axis: Axis | null;
+        maybeTap: boolean;
+        start: number;
+        offset: number;
+        pulled: number;
+    } | null = null;
+    let leaving = false; // the photo is sliding away to the grid
+    let endCrossfade = (): void => {};
     let pressed = { x: 0, y: 0 }; // where the last press began, on the panels too
 
     /** Where a photo sits on screen in the given mode, for the current window size. */
@@ -275,12 +303,35 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
     }
 
+    /**
+     * Moves the whole viewer, panels included, down by `px` to uncover the grid, or up (negative) with nothing behind it.
+     * Without `peek` the grid stays out: a press that may still be a tap must not build it. `putBack` ends it.
+     */
+    function pull(px: number, peek: boolean): void {
+        root.style.transform = `translate3d(0, ${px}px, 0)`;
+
+        if (peek) {
+            peekGrid(px / root.clientHeight);
+        }
+    }
+
+    /** Puts a pulled viewer back over the grid, at once. */
+    function putBack(): void {
+        leaving = false;
+
+        root.style.transform = '';
+
+        hidePeek();
+    }
+
     /** Ends a running slide at once, with the photo in its final place. */
     function stop(): void {
         anim?.cancel();
         anim = null;
 
         track.classList.remove('animating');
+
+        putBack();
     }
 
     /** Slides the track from `from` back home; no-op under reduced motion. */
@@ -297,6 +348,40 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         });
 
         anim.onfinish = stop;
+    }
+
+    /**
+     * Slides a pulled viewer from `fromPx` to `toPx`, and the grid behind it if it shows, then calls `done`; at once under
+     * reduced motion. A slide that is cut short does not call it.
+     */
+    function slideViewer(fromPx: number, toPx: number, done: () => void): void {
+        if (reducedMotion.matches) {
+            return done();
+        }
+
+        const timing = { duration: SLIDE_MS, easing: 'ease-out' };
+
+        anim = root.animate(
+            [{ transform: `translate3d(0, ${fromPx}px, 0)` }, { transform: `translate3d(0, ${toPx}px, 0)` }],
+            timing,
+        );
+
+        anim.onfinish = done;
+
+        if (fromPx > 0) {
+            slideDepth(fromPx / root.clientHeight, toPx / root.clientHeight, timing);
+        }
+    }
+
+    /** Slides a pulled-down viewer off the bottom of the screen, which leaves the grid behind it. */
+    function slideAway(fromPx: number): void {
+        const out = root.clientHeight + GRADIENT_PX;
+
+        leaving = true;
+
+        pull(out, true); // it stays there until the grid takes over: going back in the history is not instant
+
+        slideViewer(fromPx, out, toGrid);
     }
 
     /**
@@ -329,7 +414,18 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
         }
 
-        const p = showInfo(index);
+        const p = photo(index);
+        const endPrevious = endCrossfade;
+
+        if (slide && !reducedMotion.matches) {
+            endCrossfade = crossfadePanels(root, () => showInfo(p));
+        } else {
+            endCrossfade = () => {};
+
+            showInfo(p);
+        }
+
+        endPrevious();
 
         live.textContent = p.title;
 
@@ -337,9 +433,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
 
     /** Puts a photo's details into the panels, the page title and the meta description. */
-    function showInfo(index: number): ClientPhoto {
-        const p = photo(index);
-
+    function showInfo(p: ClientPhoto): void {
         rescueFocus();
 
         renderPanels(root, p);
@@ -347,8 +441,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         document.title = `${p.title} - vancura.photos`;
 
         setDescription(p.description);
-
-        return p;
     }
 
     /**
@@ -404,6 +496,13 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     /** Esc and swipe down. The router goes back when the photo was opened from the grid, else pushes /photos. */
     function toGrid(): void {
+        if (leaving) {
+            anim?.cancel(); // or its end would go to the grid again, one step too far back
+            anim = null;
+        } else {
+            stop(); // a photo still springing back closes from its place, not from where it was let go
+        }
+
         void navigate({ kind: 'grid' }, { transition: true });
     }
 
@@ -441,8 +540,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
      *
      * - tap at the left or right edge, or a sideways swipe: previous or next photo.
      * - tap in the centre: fill <-> fit.
-     * - swipe down: back to the grid.
      * - swipe up: show the panels.
+     *
+     * A swipe down is `slideAway`, not handled here.
      *
      * `offsetPx` is where the drag left the track; if the photo does not change, it springs back.
      */
@@ -475,10 +575,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             toggleMode();
         }
 
-        if (intent.kind === 'swipe' && intent.dir === 'down') {
-            toGrid();
-        }
-
         if (intent.kind === 'swipe' && intent.dir === 'up') {
             root.dispatchEvent(new CustomEvent(SHOW_PANELS_EVENT));
         }
@@ -508,6 +604,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             return;
         }
 
+        if (leaving) {
+            anim?.finish(); // on to the grid now: `stop` would bring the photo back
+
+            return;
+        }
+
         stop();
 
         root.setPointerCapture(e.pointerId); // keep getting the moves and the release outside the window
@@ -518,11 +620,18 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             y: e.clientY,
             t: e.timeStamp,
             type: pointerKind(e.pointerType),
+            axis: null,
+            maybeTap: true,
+            start: 0,
             offset: 0,
+            pulled: 0,
         };
     }
 
-    /** Moves the photo along with the drag; without one, only updates the mouse cursor. */
+    /**
+     * Moves the photo along with a sideways drag, or the whole viewer with a drag down or up; the direction a drag starts
+     * in stays until it ends. Without a drag, only updates the mouse cursor.
+     */
     function onPointerMove(e: PointerEvent): void {
         if (!drag) {
             if (e.pointerType === 'mouse') {
@@ -537,25 +646,63 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
 
         const dx = e.clientX - drag.x;
-        const { prev, next } = neighbours(current, photos.length);
-        const atEnd = (dx > 0 && prev === null) || (dx < 0 && next === null);
+        const dy = e.clientY - drag.y;
+        const far = Math.max(Math.abs(dx), Math.abs(dy));
 
-        // the photo follows horizontal drags only, and resists (a third of the way) past the first and last photo
-        drag.offset = Math.abs(dx) > Math.abs(e.clientY - drag.y) ? (atEnd ? dx / 3 : dx) : 0;
+        if (far >= TAP_MAX_PX) {
+            drag.maybeTap = false; // for good, even if it comes back
+        }
 
-        track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
+        if (!drag.axis && far >= AXIS_MIN_PX) {
+            drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+            drag.start = AXIS_MIN_PX * Math.sign(drag.axis === 'x' ? dx : dy);
+        }
+
+        if (!drag.axis) {
+            return;
+        }
+
+        // Measured from where the axis was set, so the photo does not jump there, nor stop when the drag turns back past it.
+        const moved = (drag.axis === 'x' ? dx : dy) - drag.start;
+
+        if (drag.axis === 'x') {
+            // sideways, the photo resists past the first and last photo
+            const { prev, next } = neighbours(current, photos.length);
+            const atEnd = (moved > 0 && prev === null) || (moved < 0 && next === null);
+
+            drag.offset = atEnd ? resist(moved, root.clientWidth) : moved;
+
+            track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
+
+            dimPanels(root, atEnd ? Math.abs(drag.offset) / (root.clientWidth * RESIST_FRACTION) : 0);
+        } else {
+            // Down uncovers the grid; up leads nowhere yet, so it resists the same way.
+            drag.pulled = moved < 0 ? resist(moved, root.clientHeight) : moved;
+
+            pull(drag.pulled, !drag.maybeTap);
+
+            dimPanels(root, Math.max(0, -drag.pulled) / (root.clientHeight * RESIST_FRACTION));
+        }
     }
 
     /**
-     * A key acted mid-drag: the drag is over, so the later moves and the release do nothing. Returns where it left the
-     * track.
+     * A key acted, maybe mid-drag: the drag is over, so the later moves and the release do nothing. Returns where it left
+     * the track.
      */
     function cancelDrag(): number {
-        const offset = drag?.offset ?? 0;
+        if (!drag) {
+            return 0;
+        }
+
+        const { offset } = drag;
 
         drag = null;
 
         track.style.transform = '';
+
+        putBack();
+
+        dimPanels(root, 0);
 
         return offset;
     }
@@ -572,9 +719,15 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         track.style.transform = '';
 
+        dimPanels(root, 0);
+
         if (e.type === 'pointercancel') {
             if (d.offset !== 0) {
                 slideHome(`${d.offset}px`);
+            }
+
+            if (d.axis === 'y') {
+                slideViewer(d.pulled, 0, stop);
             }
 
             return;
@@ -582,10 +735,23 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         const g = { startX: d.x, dx: e.clientX - d.x, dy: e.clientY - d.y, dtMs: e.timeStamp - d.t };
 
-        act(
-            classifyGesture({ ...g, width: root.clientWidth, height: root.clientHeight, pointerType: d.type }),
-            d.offset,
-        );
+        const intent = classifyGesture({
+            ...g,
+            width: root.clientWidth,
+            height: root.clientHeight,
+            pointerType: d.type,
+            axis: d.maybeTap ? null : d.axis,
+        });
+
+        if (intent.kind === 'swipe' && intent.dir === 'down') {
+            slideAway(d.pulled);
+        } else {
+            if (d.axis === 'y') {
+                slideViewer(d.pulled, 0, stop);
+            }
+
+            act(intent, d.offset);
+        }
 
         if (d.type === 'mouse') {
             updateCursor(e.clientX);
@@ -649,6 +815,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         e.preventDefault();
 
+        if (leaving) {
+            anim?.finish(); // as in onPointerDown
+
+            return;
+        }
+
         const { prev, next } = neighbours(current, photos.length);
         const to = e.key === 'ArrowRight' ? next : prev;
 
@@ -673,7 +845,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         throw new Error('viewer: no slots');
     }
 
-    root.prepend(track);
+    root.prepend(stage);
     root.append(live);
 
     // The static page's image, unless it shows another photo (or was dropped by an earlier viewer).
@@ -687,7 +859,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     root.querySelector(':scope > img')?.remove();
 
     render(current, 1);
-    showInfo(current); // a root made by app.ts starts with empty panels
+
+    showInfo(photo(current)); // a root made by app.ts starts with empty panels
 
     root.dataset['mode'] = mode;
 
@@ -730,12 +903,15 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             delete root.dataset['panels'];
 
             stop();
+            endCrossfade();
+
+            dimPanels(root, 0);
 
             for (const s of slots) {
                 assign(s, null);
             }
 
-            track.remove();
+            stage.remove();
             live.remove();
         },
     };

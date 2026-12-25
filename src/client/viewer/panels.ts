@@ -127,3 +127,65 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
 export function setPanelsVisible(root: HTMLElement, visible: boolean): void {
     root.dataset['panels'] = visible ? 'shown' : 'hidden';
 }
+
+/** Fades all panels with a drag that leads nowhere: 0 is as usual, 1 is invisible. They fade back in by CSS. */
+export function dimPanels(root: HTMLElement, amount: number): void {
+    root.toggleAttribute('data-dimmed', amount > 0);
+
+    for (const el of root.querySelectorAll<HTMLElement>('[data-panel]')) {
+        el.style.opacity = amount > 0 ? String(1 - amount) : '';
+    }
+}
+
+const FADE_MS = 150; // out, and then in: together as long as the slide between two photos
+
+/**
+ * Changes the panels with `render` at once, but shows it as the old ones fading out and then the new ones fading in: a
+ * copy of the old ones, for the eyes only, stays on top for the first half. Returns a function that ends it early.
+ */
+export function crossfadePanels(root: HTMLElement, render: () => void): () => void {
+    const title = root.querySelector('[data-panel=title]');
+    const opacity = title ? getComputedStyle(title).opacity : '0'; // less than 1 if an earlier change is still fading in
+
+    const ghost = document.createElement('div');
+
+    ghost.className = 'panel-ghost';
+    ghost.inert = true;
+    ghost.ariaHidden = 'true';
+
+    for (const el of root.querySelectorAll(':scope > [data-panel], :scope > [data-bottom]')) {
+        ghost.append(el.cloneNode(true));
+    }
+
+    const blurb = ghost.querySelector('[data-panel=blurb]');
+    const scrolled = root.querySelector('[data-panel=blurb]')?.scrollTop ?? 0;
+
+    for (const el of ghost.querySelectorAll('[data-panel], [data-bottom]')) {
+        el.removeAttribute('data-panel'); // only the real panels answer to these
+        el.removeAttribute('data-bottom');
+    }
+
+    render();
+
+    root.append(ghost);
+
+    if (blurb) {
+        blurb.scrollTop = scrolled; // a copy starts at the top
+    }
+
+    const out = ghost.animate([{ opacity }, { opacity: 0 }], FADE_MS);
+
+    out.onfinish = () => ghost.remove();
+
+    const fadeIns = [...root.querySelectorAll('[data-panel]')].map((el) =>
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay: FADE_MS, fill: 'backwards' }),
+    );
+
+    return () => {
+        ghost.remove();
+
+        for (const a of fadeIns) {
+            a.cancel();
+        }
+    };
+}

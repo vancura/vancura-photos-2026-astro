@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
+import sharp from 'sharp';
 
 // Image origin is not reachable in tests: serve the fixture JPEG for the slug in the URL.
 test.beforeEach(async ({ page }) => {
@@ -109,6 +110,546 @@ test('mouse drag left goes to the next photo', async ({ page }) => {
     await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
 });
 
+test('mouse drag down opens grid', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W / 2, H * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(W / 2, H * 0.8, { steps: 5 });
+
+    // The drag crosses the page without selecting panel text.
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/photos$/);
+});
+
+const viewerY = (page: Page) =>
+    page.locator('main[data-view=photo]').evaluate((el) => Math.round(el.getBoundingClientRect().y));
+const gridTile = (page: Page, slug: string) => page.locator(`main[data-view=grid] a[data-slug="${slug}"]`);
+
+/** Presses on the photo and drags it down by `dy`, without letting go. */
+async function pullDown(page: Page, dy: number) {
+    await page.mouse.move(W / 2, H * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(W / 2, H * 0.3 + dy, { steps: 5 });
+}
+
+test('dragging down pulls the photo off the grid, and a short drag springs back', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await pullDown(page, 60);
+
+    expect(await viewerY(page)).toBe(57); // the first 3 px only tell the direction
+
+    // The real grid is behind it, to look at only.
+    await expect(gridTile(page, 'harbour-dusk')).toBeVisible();
+    await expect(gridTile(page, 'harbour-dusk')).toBeInViewport();
+    await expect(page.locator('main[data-view=grid]')).toHaveAttribute('inert');
+
+    await page.waitForTimeout(200); // slower than a flick
+    await page.mouse.up();
+    await settled(page);
+
+    expect(await viewerY(page)).toBe(0);
+
+    await expect(gridTile(page, 'harbour-dusk')).toBeHidden();
+    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+test('a photo opened after a drag down to the grid is back in place', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await pullDown(page, H / 2);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/photos$/);
+    await settled(page);
+    await expect(gridTile(page, 'harbour-dusk')).toBeFocused();
+    await gridTile(page, 'ridge-pano').click();
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+    await settled(page);
+
+    expect(await viewerY(page)).toBe(0);
+
+    await expect(gridTile(page, 'harbour-dusk')).toBeHidden();
+});
+
+for (const from of ['its own page', 'the grid']) {
+    test(`letting go of a drag down shows the grid without a transition, photo opened from ${from}`, async ({
+        page,
+    }) => {
+        await page.goto(from === 'the grid' ? '/photos' : '/photos/harbour-dusk');
+
+        if (from === 'the grid') {
+            await gridTile(page, 'harbour-dusk').click();
+        }
+
+        await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+        await settled(page);
+        await page.evaluate(() => {
+            document.startViewTransition = () => {
+                throw new Error('a view transition started');
+            };
+        });
+
+        const errors: Error[] = [];
+
+        page.on('pageerror', (e) => errors.push(e));
+
+        await pullDown(page, H / 2);
+        await page.mouse.up();
+        await expect(page).toHaveURL(/\/photos$/);
+        await expect(gridTile(page, 'harbour-dusk')).toBeFocused();
+        await expect(page.locator('main[data-view=photo]')).toBeHidden();
+
+        expect(errors).toEqual([]);
+    });
+}
+
+/** Opens a photo from the grid, with the home page before the grid in the history. */
+async function openFromGrid(page: Page) {
+    await page.goto('/');
+    await page.goto('/photos');
+    await gridTile(page, 'harbour-dusk').click();
+    await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+    await settled(page);
+}
+
+test('a photo let go after a drag down slides on off the bottom', async ({ page }) => {
+    await openFromGrid(page);
+    await pullDown(page, H / 2);
+
+    // Where the viewer is in every frame until the grid takes over.
+    const frames = page.evaluate(
+        () =>
+            new Promise<number[]>((resolve) => {
+                const ys: number[] = [];
+                const sample = (): void => {
+                    const root = document.querySelector('main[data-view=photo]');
+
+                    if (!root || document.documentElement.dataset['show'] === 'grid') {
+                        return resolve(ys);
+                    }
+
+                    ys.push(root.getBoundingClientRect().y);
+                    requestAnimationFrame(sample);
+                };
+
+                sample();
+            }),
+    );
+
+    await page.mouse.up();
+
+    const ys = await frames;
+
+    expect(ys[0]).toBe(H / 2 - 3);
+    expect(ys.at(-1)).toBeGreaterThan(H + 50); // the gradient on top of it is out of sight too
+    expect(ys).toEqual([...ys].sort((a, b) => a - b)); // never jumps back up
+
+    await expect(page).toHaveURL(/\/photos$/);
+    await expect(gridTile(page, 'harbour-dusk')).toBeFocused();
+});
+
+test('a gradient on top of a pulled-down photo darkens the grid behind it', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    // Plain white in place of the grid, to read the gradient off it.
+    await page.addStyleTag({ content: '.grid-shade { background: #fff !important; opacity: 1 !important }' });
+    await pullDown(page, 203);
+
+    const { data, info } = await sharp(await page.screenshot({ clip: { x: W / 2, y: 0, width: 1, height: 200 } }))
+        .greyscale()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    const at = (y: number) => (data[y * info.width * info.channels] ?? 0) / 255;
+
+    expect(at(135)).toBe(1); // the photo starts at 200, the gradient 60 px above it
+    expect(at(170)).toBeCloseTo(0.6, 1);
+    expect(at(199)).toBeCloseTo(0.2, 1);
+});
+
+test('Esc while a released photo slides away goes to the grid once', async ({ page }) => {
+    await openFromGrid(page);
+    await pullDown(page, H / 2);
+    await page.mouse.up();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500); // past the end of the slide
+    await expect(page).toHaveURL(/\/photos$/);
+    await expect(gridTile(page, 'harbour-dusk')).toBeFocused();
+});
+
+for (const how of ['a press on the photo', 'an arrow key']) {
+    test(`${how} while a released photo slides away does not bring it back`, async ({ page }) => {
+        await openFromGrid(page);
+        await pullDown(page, H / 3);
+        await page.mouse.up();
+
+        if (how === 'an arrow key') {
+            await page.keyboard.press('ArrowRight');
+        } else {
+            await page.mouse.click(W / 2, H * 0.98);
+        }
+
+        await expect(page).toHaveURL(/\/photos$/);
+        await expect(gridTile(page, 'harbour-dusk')).toBeFocused();
+        await page.waitForTimeout(500); // past the end of the slide
+        await expect(page).toHaveURL(/\/photos$/); // once, not one step further back
+        await expect(page.locator('main[data-view=photo]')).toBeHidden();
+    });
+}
+
+for (const [name, dy] of [
+    ['down', 100],
+    ['up', -300],
+] as const) {
+    test(`Esc while a short drag ${name} springs back closes the photo from its place`, async ({ page }) => {
+        await openFromGrid(page);
+        await page.evaluate(() => {
+            const start = document.startViewTransition.bind(document);
+
+            document.startViewTransition = (update?: ViewTransitionUpdateCallback) => {
+                const y = document.querySelector('main[data-view=photo]')?.getBoundingClientRect().y;
+
+                document.body.dataset['closedFrom'] = String(y);
+
+                return start(update);
+            };
+        });
+        await page.mouse.move(W / 2, H / 2);
+        await page.mouse.down();
+        await page.mouse.move(W / 2, H / 2 + dy, { steps: 5 });
+        await page.waitForTimeout(700); // slower than a flick
+        await page.mouse.up();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('body')).toHaveAttribute('data-closed-from', '0');
+        await expect(page).toHaveURL(/\/photos$/);
+    });
+}
+
+test('reduced motion: a photo let go after a drag down is gone at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'harbour-dusk');
+    await pullDown(page, H / 2);
+    await page.mouse.up();
+
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+    await expect(page).toHaveURL(/\/photos$/);
+});
+
+test('dragging up resists, shows nothing behind the photo and springs back', async ({ page }) => {
+    await openFromGrid(page);
+    await page.mouse.move(W / 2, H * 0.8);
+    await page.mouse.down();
+    await page.mouse.move(W / 2, H * 0.8 - 310, { steps: 5 });
+
+    expect(await viewerY(page)).toBe(-98); // 307 px (the first 3 only tell the direction) slowed towards a fifth of the height
+
+    await expect(gridTile(page, 'harbour-dusk')).toBeHidden(); // not even built or drawn for a drag that only goes up
+    await page.mouse.up();
+
+    expect(await page.locator('main[data-view=photo]').evaluate((el) => el.getAnimations().length)).toBe(1);
+
+    await settled(page);
+
+    expect(await viewerY(page)).toBe(0);
+
+    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+/** How far back the grid is: its size (1 = normal) and how black it is (0 = not at all). */
+const gridDepth = (page: Page) =>
+    page.evaluate(() => {
+        const grid = document.querySelector('main[data-view=grid]');
+        const shade = document.querySelector('.grid-shade');
+
+        return {
+            scale: grid ? new DOMMatrix(getComputedStyle(grid).transform).a : null,
+            shade: shade ? Number(getComputedStyle(shade).opacity) : 0,
+        };
+    });
+
+test('the grid comes forward as the photo is dragged down, and goes back when it is let go early', async ({ page }) => {
+    await openFromGrid(page);
+    await pullDown(page, 60);
+
+    const far = await gridDepth(page);
+
+    // Just off the furthest back: 92% of the size, a third visible.
+    expect(far.scale).toBeCloseTo(0.926, 2);
+    expect(far.shade).toBeCloseTo(0.62, 1);
+
+    await page.mouse.move(W / 2, H * 0.8, { steps: 5 });
+
+    const near = await gridDepth(page);
+
+    expect(near.scale).toBeGreaterThan(far.scale ?? 1);
+    expect(near.scale).toBeLessThan(1);
+    expect(near.shade).toBeLessThan(0.4);
+
+    await page.mouse.move(W / 2, H * 0.3 + 100, { steps: 5 });
+    await page.waitForTimeout(250); // slower than a flick
+
+    // Every frame of the slide back: the grid only ever moves away.
+    const shades = page.evaluate(
+        () =>
+            new Promise<number[]>((resolve) => {
+                const seen: number[] = [];
+                const sample = (): void => {
+                    const shade = document.querySelector('.grid-shade');
+
+                    if (!shade) {
+                        return resolve(seen);
+                    }
+
+                    seen.push(Number(getComputedStyle(shade).opacity));
+                    requestAnimationFrame(sample);
+                };
+
+                sample();
+            }),
+    );
+
+    await page.mouse.up();
+
+    const seen = await shades;
+
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(seen.at(-1)).toBeCloseTo(0.67, 1);
+
+    await expect(gridTile(page, 'harbour-dusk')).toBeHidden();
+
+    expect(await gridDepth(page)).toEqual({ scale: 1, shade: 0 });
+});
+
+test('the grid is at its normal size and brightness after a drag down', async ({ page }) => {
+    await openFromGrid(page);
+    await pullDown(page, H / 2);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/photos$/);
+    await expect(gridTile(page, 'harbour-dusk')).toBeFocused();
+
+    expect(await gridDepth(page)).toEqual({ scale: 1, shade: 0 });
+});
+
+test('dragging up with a mouse brings hidden panels back', async ({ page }) => {
+    const viewer = page.locator('main[data-view=photo]');
+
+    await open(page, 'harbour-dusk');
+    await page.locator('[data-panel=camera]').click();
+    await expect(viewer).toHaveAttribute('data-panels', 'hidden');
+
+    await page.mouse.move(W / 2, H * 0.8);
+    await page.mouse.down();
+    await page.mouse.move(W / 2, H * 0.3, { steps: 5 });
+    await page.mouse.up();
+    await expect(viewer).toHaveAttribute('data-panels', 'shown');
+    await settled(page);
+
+    expect(await viewerY(page)).toBe(0);
+});
+
+test('a drag down that drifts sideways stays a drag down', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await pullDown(page, 100);
+    await page.mouse.move(W / 2 - 400, H * 0.3 + 100, { steps: 8 });
+
+    expect(await viewerY(page)).toBe(97);
+    expect(await slotX(page)).toBe(0);
+
+    await page.waitForTimeout(250); // slower than a flick
+    await page.mouse.up();
+    await settled(page);
+
+    expect(await viewerY(page)).toBe(0);
+
+    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+test('a sideways drag that drifts down stays sideways', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W * 0.8, H * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(W * 0.8 - 100, H * 0.2, { steps: 5 });
+    await page.mouse.move(W * 0.8 - 100, H * 0.9, { steps: 8 });
+
+    expect(await viewerY(page)).toBe(0);
+    expect(await slotX(page)).toBe(-97);
+
+    await page.waitForTimeout(250); // slower than a flick
+    await page.mouse.up();
+    await settled(page);
+
+    expect(await slotX(page)).toBe(0);
+
+    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+test('the photo follows a drag from the first few pixels', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W * 0.7, H / 2);
+    await page.mouse.down();
+
+    const xs: number[] = [];
+
+    for (const dx of [2, 4, 6, 8, 10, 12]) {
+        await page.mouse.move(W * 0.7 - dx, H / 2);
+        xs.push(await slotX(page));
+    }
+
+    expect(xs).toEqual([0, -1, -3, -5, -7, -9]);
+});
+
+for (const [name, dx, dy] of [
+    ['sideways', 7, 0],
+    ['down', 0, 7],
+] as const) {
+    test(`a tap that wobbles ${name} is still a tap`, async ({ page }) => {
+        await open(page, 'harbour-dusk');
+        await page.mouse.move(W * 0.9, H / 2);
+        await page.mouse.down();
+        await page.mouse.move(W * 0.9 + dx, H / 2 + dy);
+        await page.mouse.up();
+
+        await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+        await settled(page);
+
+        expect(await viewerY(page)).toBe(0);
+        expect(await slotX(page)).toBe(0);
+    });
+}
+
+test('a tap that wobbles down does not build the grid, a drag down does', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W / 2, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W / 2, H / 2 + 9);
+
+    expect(await viewerY(page)).toBe(6); // the photo follows all the same
+
+    await page.mouse.up();
+    await settled(page);
+
+    expect(await mode(page)).toBe('fit');
+
+    await expect(page.locator('main[data-view=grid]')).toHaveCount(0);
+
+    await pullDown(page, 12);
+    await expect(gridTile(page, 'harbour-dusk')).toBeVisible();
+    await page.mouse.up();
+});
+
+test('a drag that comes back to where it started is not a tap', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W * 0.9, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W * 0.9 - 40, H / 2);
+    await page.mouse.move(W * 0.9, H / 2);
+    await page.mouse.up();
+    await settled(page);
+
+    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+test('a drag crosses from down to up without stopping or taking the grid away', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await pullDown(page, 60);
+
+    expect(await viewerY(page)).toBe(57);
+
+    await page.locator('.grid-shade').evaluate((el) => el.setAttribute('data-same', ''));
+
+    const ys: number[] = [];
+
+    for (const dy of [20, 15, 10, 5, 0, -5, -10]) {
+        await page.mouse.move(W / 2, H * 0.3 + dy);
+        ys.push(await viewerY(page));
+    }
+
+    // Moves by about 5 px with every 5 px of the pointer, also around zero.
+    expect(ys).toEqual([17, 12, 7, 2, -3, -8, -12]);
+
+    await page.mouse.move(W / 2, H * 0.3 + 60);
+
+    await expect(page.locator('.grid-shade[data-same]')).toBeAttached();
+
+    await page.mouse.up();
+});
+
+const panelOpacity = (page: Page) =>
+    page
+        .locator('main[data-view=photo] [data-panel]')
+        .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+
+for (const [name, dx, dy] of [
+    ['past the first photo', 300, 0],
+    ['up', 0, -300],
+] as const) {
+    test(`the panels fade while dragging ${name}, and come back`, async ({ page }) => {
+        await open(page, 'harbour-dusk');
+        await page.mouse.move(W / 2, H * 0.7);
+        await page.mouse.down();
+        await page.mouse.move(W / 2 + dx, H * 0.7 + dy, { steps: 5 });
+
+        for (const opacity of await panelOpacity(page)) {
+            expect(opacity).toBeGreaterThan(0.1);
+            expect(opacity).toBeLessThan(0.6);
+        }
+
+        await page.mouse.up();
+        await expect.poll(() => panelOpacity(page)).toEqual([1, 1, 1]);
+    });
+}
+
+test('the panels do not fade while dragging to another photo or down', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W * 0.7, H * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(W * 0.4, H * 0.5, { steps: 5 });
+
+    expect(await panelOpacity(page)).toEqual([1, 1, 1]);
+
+    await page.keyboard.press('Space');
+    await page.mouse.up();
+    await settled(page);
+    await pullDown(page, H / 2);
+
+    expect(await panelOpacity(page)).toEqual([1, 1, 1]);
+});
+
+test('an arrow key during a drag down puts the viewer back and changes the photo', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await pullDown(page, H / 2);
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+
+    expect(await viewerY(page)).toBe(0);
+
+    await expect(gridTile(page, 'harbour-dusk')).toBeHidden();
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+});
+
+test('the grid behind a dragged photo fits a window resized meanwhile', async ({ page }) => {
+    await page.goto('/photos');
+    await gridTile(page, 'harbour-dusk').click();
+    await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+    await settled(page);
+    await page.setViewportSize({ width: 800, height: H });
+    await page.mouse.move(400, H * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(400, H * 0.8, { steps: 5 });
+
+    // The widest row reaches the new right edge and none passes it.
+    await expect
+        .poll(() =>
+            page
+                .locator('main[data-view=grid] a')
+                .evaluateAll((tiles: HTMLElement[]) =>
+                    Math.round(Math.max(...tiles.map((a) => a.offsetLeft + a.offsetWidth))),
+                ),
+        )
+        .toBe(800);
+});
+
 test('fit persists across photo changes and resize', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await page.keyboard.press('f');
@@ -197,6 +738,17 @@ test.describe('touch', () => {
         await swipe(page, [W / 2, H * 0.8], [W / 2, H * 0.3]);
         await expect(page.locator('body[data-shown]')).toBeAttached();
         await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+    });
+
+    test('touch swipe up brings hidden panels back and the viewer springs back', async ({ page }) => {
+        await open(page, 'harbour-dusk');
+        await page.keyboard.press('i');
+        await expect(page.locator('main[data-view=photo]')).toHaveAttribute('data-panels', 'hidden');
+        await swipe(page, [W / 2, H * 0.8], [W / 2, H * 0.3]);
+        await expect(page.locator('main[data-view=photo]')).not.toHaveAttribute('data-panels', 'hidden');
+        await settled(page);
+
+        expect(await viewerY(page)).toBe(0);
     });
 });
 

@@ -32,9 +32,37 @@ html[data-show="photo"] {
     overflow: hidden;
 }
 
-html[data-show="photo"] .grid-header,
-html[data-show="photo"] [data-view="grid"] {
+/* data-peek: a drag is pulling the photo down, and the grid shows behind it. */
+html[data-show="photo"]:not([data-peek]) .grid-header,
+html[data-show="photo"]:not([data-peek]) [data-view="grid"] {
     visibility: hidden;
+}
+
+/* data-dimmed: a drag that leads nowhere fades the panels with the pointer; they fade back in when it ends. */
+[data-view="photo"] [data-panel] {
+    transition: opacity 200ms;
+    will-change: opacity; /* own layers: redrawing the text shadows for every step of a drag was slow on an iPad */
+}
+
+[data-view="photo"][data-dimmed] [data-panel] {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-view="photo"] [data-panel] {
+        transition: none;
+    }
+}
+
+/* data-opening: a photo is growing out of its tile. The panels wait until it fills the screen, then fade in. */
+
+html[data-opening] [data-view="photo"] [data-panel] {
+    opacity: 0;
+    transition: none;
+}
+
+html[data-opening]::view-transition-group(*) {
+    animation-duration: 300ms; /* the old and new images inherit it; the browser's default is 250 ms */
 }
 
 /* Focus moves here when a photo opens from the grid; a ring around the whole screen says nothing. */
@@ -49,7 +77,20 @@ a {
 [data-view="photo"] {
     position: fixed;
     inset: 0;
-    overflow: hidden;
+    background: #000; /* the bars around a fitted photo, over the grid while a drag pulls the photo down */
+}
+
+/*
+ * On top of the photo, so out of sight until a drag pulls it down: darkens the grid towards the photo's edge. No overflow
+ * rule on the viewer: with a transform, Safari clips the top even for `overflow: clip visible`.
+ */
+[data-view="photo"]::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 60px; /* GRADIENT_PX in viewer.ts */
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+    pointer-events: none;
 }
 
 [data-view="photo"] > img {

@@ -79,8 +79,25 @@ wrong.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
-- A drag past the first or last photo moves a third as far as the pointer (rubber-band). A key press during a drag
-  cancels it: the track goes back to rest and the rest of that pointer gesture does nothing.
+- A drag past the first or last photo starts at the speed of the pointer and slows to a stop at a fifth of the screen
+  (rubber-band; `resist` in `gestures.ts`). (Owner, 2026-12-25.) A key press during a drag cancels it: the track goes
+  back to rest and the rest of that pointer gesture does nothing.
+- A drag down shows the real grid behind the photo, like the Windows 11 lock screen, and letting go slides the photo off
+  the bottom of the screen; it does not shrink into its tile as with Esc. (Owner, 2026-12-25.) On a page opened straight
+  on a photo the grid is built at the first drag down, not before, so its images cost nothing until then; tiles may show
+  their thumbhash for a moment. A press that stays within 10 px may still be a tap, so it moves the photo but does not
+  build or show the grid.
+- Back at the grid, the photo's tile is scrolled into view once more in the next frame: going back in the history, the
+  browser restores its own scroll position right after `popstate`, which is where the visitor opened the first photo.
+- The grid behind a dragged photo is dimmed by a black layer between the two (`src/client/grid/depth.ts`), not by
+  opacity or a filter on the grid, because its images are HDR. With reduced motion it only fades and keeps its size.
+  Once out, the grid stays up until the drag ends, all black while the photo is above its place: taking it down and up
+  again there stuttered on a phone. A drag that only goes up never builds or draws it.
+- The info panels keep their own graphics layers (`will-change: opacity`), or fading them with a drag redraws their text
+  shadows at every step, which was slow on an iPad.
+- A drag up resists and springs back like a drag past the last photo, to show that nothing is there yet. A view of
+  related photos will use it later; dragging up also shows hidden panels, with a finger or a mouse (a touchscreen Mac
+  may report a finger as a mouse), so that has to be settled then. (Owner, 2026-12-25.)
 - Client navigation updates the canonical link, the title and `<meta name="description">` (`ClientPhoto.description`,
   filled by the same `describe` the static page uses; the grid and the entry page's own text are put back by
   `src/client/app.ts`). The `og:` and `twitter:` tags stay as the entry page rendered them.

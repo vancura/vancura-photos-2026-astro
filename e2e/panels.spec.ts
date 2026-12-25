@@ -392,3 +392,106 @@ test('the camera panel stays bottom right on a photo without a blurb', async ({ 
 
     expect(camera && [camera.x + camera.width, camera.y + camera.height]).toEqual([1280, 800]);
 });
+
+test('a photo opens out of its tile in 300 ms, and the panels wait until it has', async ({ page }) => {
+    await page.goto('/photos');
+    await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+
+        document.startViewTransition = (update?: ViewTransitionUpdateCallback) => {
+            const t = start(update);
+
+            void t.ready.then(() => {
+                const title = document.querySelector('main[data-view=photo] [data-panel=title]');
+
+                document.body.dataset['opacityWhileOpening'] = title ? getComputedStyle(title).opacity : 'no title';
+
+                const durations = document
+                    .getAnimations()
+                    .map((a) => a.effect)
+                    .filter((e) => e instanceof KeyframeEffect && e.pseudoElement?.startsWith('::view-transition'))
+                    .map((e) => e?.getTiming().duration);
+
+                document.body.dataset['durations'] = [...new Set(durations)].join();
+            });
+
+            return t;
+        };
+    });
+
+    await page.locator('a[data-slug="harbour-dusk"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-opacity-while-opening', '0');
+    await expect(page.locator('body')).toHaveAttribute('data-durations', '300');
+
+    for (const panel of await page.locator('main[data-view=photo] [data-panel]').all()) {
+        await expect(panel).toHaveCSS('opacity', '1');
+    }
+});
+
+test('the panels also wait when a photo is opened while another is still closing', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    const opening = await page.evaluate(async () => {
+        const html = document.documentElement;
+
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+
+        while (html.dataset['show'] !== 'grid') {
+            await new Promise(requestAnimationFrame);
+        }
+
+        document.querySelector<HTMLElement>('main[data-view=grid] a')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 100)); // the closing one has been cut short by now
+
+        return 'opening' in html.dataset;
+    });
+
+    expect(opening).toBe(true);
+
+    await expect(page.locator('html')).not.toHaveAttribute('data-opening');
+});
+
+test('a scrolled blurb stays where it is while it fades out', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    const scrolled = await page.locator('[data-panel=blurb]').evaluate((el) => {
+        el.innerHTML = '<p>Line</p>'.repeat(40);
+        el.scrollTop = 200;
+
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+
+        return [...document.querySelectorAll('.panel-ghost *')].map((e) => e.scrollTop).filter(Boolean);
+    });
+
+    expect(scrolled).toEqual([200]);
+});
+
+/** What the panels show right after an arrow key: the old ones on their way out, and the opacity of the new title. */
+const afterArrow = (page: Page) =>
+    page.evaluate(() => {
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
+
+        const title = document.querySelector('main[data-view=photo] [data-panel=title]');
+
+        return {
+            old: [...document.querySelectorAll('.panel-ghost h1')].map((h) => h.textContent),
+            title: title?.querySelector('h1')?.textContent,
+            opacity: title ? getComputedStyle(title).opacity : null,
+        };
+    });
+
+test('changing the photo fades the old panels out, then the new ones in', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    expect(await afterArrow(page)).toEqual({ old: ['Harbour at dusk'], title: 'Ridge panorama', opacity: '0' });
+
+    await expect(page.locator('.panel-ghost')).toHaveCount(0);
+    await expect(page.locator('[data-panel=title]')).toHaveCSS('opacity', '1');
+});
+
+test('reduced motion: changing the photo changes the panels at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'harbour-dusk');
+
+    expect(await afterArrow(page)).toEqual({ old: [], title: 'Ridge panorama', opacity: '1' });
+});
