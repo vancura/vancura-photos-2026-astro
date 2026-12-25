@@ -30,6 +30,8 @@ export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void
 export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageElement | null; index: number | null };
 
 const SLIDE_MS = 300;
+const BAR_PX = 16; // the black bar between two photos: the viewer's background, seen between their slots
+const PARALLAX = 0.15; // how much slower than the bar a photo moves, so that it seems to pass behind it
 const GRADIENT_PX = 60; // the gradient on top of the photo, see global.css
 const SELECT_MIN_PX = 2; // less is a shaky click, or a click event rounded to whole pixels
 
@@ -130,6 +132,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     live.setAttribute('aria-live', 'polite');
 
     let anim: Animation | null = null;
+    let lags: Animation[] = []; // the photos' part of a sideways slide, in step with `anim`
     let mode: 'fill' | 'fit' = 'fill';
     let fitting = false;
     let drag: {
@@ -300,7 +303,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
 
         for (const s of slots) {
-            s.el.style.transform = `translate3d(${((s.index ?? index) - index) * 100}%, 0, 0)`;
+            s.el.style.transform = `translate3d(calc(${(s.index ?? index) - index} * (100% + ${BAR_PX}px)), 0, 0)`;
         }
     }
 
@@ -330,23 +333,56 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         anim?.cancel();
         anim = null;
 
+        for (const a of lags) {
+            a.cancel();
+        }
+
+        lags = [];
+
         track.classList.remove('animating');
 
         putBack();
     }
 
-    /** Slides the track from `from` back home; no-op under reduced motion. */
-    function slideHome(from: string): void {
+    /**
+     * How far a photo is behind its slot while the track is at `px`, as a CSS `translate`: that leaves `transform` to the
+     * fill <-> fit toggle. Nothing under reduced motion.
+     */
+    function lag(slot: Slot, px: number): string {
+        if (reducedMotion.matches) {
+            return '';
+        }
+
+        const slotX = ((slot.index ?? current) - current) * (root.clientWidth + BAR_PX) + px;
+
+        return `${-PARALLAX * slotX}px`;
+    }
+
+    /** Puts the track at `px` with the photos lagging behind it; 0 is at rest. */
+    function moveTrack(px: number): void {
+        track.style.transform = px ? `translate3d(${px}px, 0, 0)` : '';
+
+        for (const s of slots) {
+            s.frame.style.translate = px ? lag(s, px) : '';
+        }
+    }
+
+    /** Slides the track from `fromPx` back home; no-op under reduced motion. */
+    function slideHome(fromPx: number): void {
         if (reducedMotion.matches) {
             return;
         }
 
         track.classList.add('animating');
 
-        anim = track.animate([{ transform: `translate3d(${from}, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }], {
-            duration: SLIDE_MS,
-            easing: 'ease-out',
-        });
+        const timing = { duration: SLIDE_MS, easing: 'ease-out' };
+
+        anim = track.animate(
+            [{ transform: `translate3d(${fromPx}px, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+            timing,
+        );
+
+        lags = slots.map((s) => s.frame.animate([{ translate: lag(s, fromPx) }, { translate: lag(s, 0) }], timing));
 
         anim.onfinish = stop;
     }
@@ -412,9 +448,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         render(index, direction);
 
-        // Slots already sit at their new places: start the track one width back and slide it home.
+        // Slots already sit at their new places: start the track one photo and bar back and slide it home.
         if (slide) {
-            slideHome(`calc(${direction * 100}% + ${offsetPx}px)`);
+            slideHome(direction * (root.clientWidth + BAR_PX) + offsetPx);
         }
 
         const p = photo(index);
@@ -573,7 +609,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
 
         if (offsetPx !== 0) {
-            slideHome(`${offsetPx}px`);
+            slideHome(offsetPx);
         } // spring back
 
         if (intent.kind === 'tap' && intent.zone === 'centre') {
@@ -690,7 +726,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
             drag.offset = atEnd ? resist(moved, root.clientWidth) : moved;
 
-            track.style.transform = drag.offset ? `translate3d(${drag.offset}px, 0, 0)` : '';
+            moveTrack(drag.offset);
 
             dimPanels(root, atEnd ? Math.abs(drag.offset) / (root.clientWidth * RESIST_FRACTION) : 0);
         } else {
@@ -718,7 +754,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         updateCursor();
 
-        track.style.transform = '';
+        moveTrack(0);
 
         putBack();
 
@@ -743,13 +779,13 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         updateCursor();
 
-        track.style.transform = '';
+        moveTrack(0);
 
         dimPanels(root, 0);
 
         if (e.type === 'pointercancel') {
             if (d.offset !== 0) {
-                slideHome(`${d.offset}px`);
+                slideHome(d.offset);
             }
 
             if (d.axis === 'y') {
@@ -821,7 +857,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             const offset = cancelDrag();
 
             if (offset !== 0) {
-                slideHome(`${offset}px`);
+                slideHome(offset);
             }
 
             if (!e.repeat) {

@@ -888,3 +888,89 @@ test('dragging past the first photo resists', async ({ page }) => {
 
     expect(await slotX(page)).toBe(0);
 });
+
+/** The loaded photos' windows from left to right, and how far each photo sits from the left edge of its window. */
+const photoWindows = (page: Page) =>
+    page.locator('.viewer-slot:has(img)').evaluateAll((els) =>
+        els
+            .map((el) => {
+                const { left, right } = el.getBoundingClientRect();
+                const inside = (el.querySelector('.viewer-frame')?.getBoundingClientRect().left ?? NaN) - left;
+                return { left, right, inside };
+            })
+            .sort((a, b) => a.left - b.left),
+    );
+
+/** Drags the first photo to the left and checks the bar and how far both photos lag. Returns the check, to repeat it. */
+async function expectBar(page: Page, parallax: number) {
+    await expect(page.locator('.viewer-slot:has(img)')).toHaveCount(2);
+
+    const rest = await photoWindows(page);
+
+    expect(rest[0]).toMatchObject({ left: 0, right: W }); // the bar is off the screen
+
+    const check = async () => {
+        const moved = await photoWindows(page);
+
+        expect(moved[0]?.right).toBeGreaterThan(0);
+        expect(moved[0]?.right).toBeLessThan(W);
+        expect((moved[1]?.left ?? NaN) - (moved[0]?.right ?? NaN)).toBeCloseTo(16, 1);
+
+        for (const [i, r] of rest.entries()) {
+            const w = moved[i];
+
+            expect((w?.inside ?? NaN) - r.inside).toBeCloseTo(-parallax * (w?.left ?? NaN), 1);
+        }
+    };
+
+    await page.mouse.move(W * 0.8, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W * 0.4, H / 2, { steps: 4 });
+    await check();
+
+    return check;
+}
+
+test('a black bar passes in front of the photos as they are dragged and slide', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    const check = await expectBar(page, 0.15);
+
+    const dragged = await photoWindows(page);
+    const pauseAt = (ms: number) =>
+        page.evaluate((t) => {
+            for (const a of document.getAnimations()) {
+                a.pause();
+                a.currentTime = t;
+            }
+        }, ms);
+
+    // Let go as a swipe: the slide to the next photo goes on from where the drag left both photos.
+    await page.mouse.up();
+    await pauseAt(0);
+
+    const [first, second] = await photoWindows(page);
+
+    expect(first?.left).toBeCloseTo(dragged[0]?.left ?? NaN, 1);
+    expect(second?.left).toBeCloseTo(dragged[1]?.left ?? NaN, 1);
+
+    await check();
+    await pauseAt(100);
+    await check();
+    await page.evaluate(() => {
+        for (const a of document.getAnimations()) {
+            a.play();
+        }
+    });
+    await settled(page);
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+
+    expect(await slotX(page)).toBe(0);
+    expect(await frame(page).evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+});
+
+test('reduced motion keeps the bar between dragged photos but not the parallax', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'harbour-dusk');
+    await expectBar(page, 0);
+});

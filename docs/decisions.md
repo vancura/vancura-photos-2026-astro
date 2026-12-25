@@ -82,6 +82,9 @@ wrong.
 - A drag past the first or last photo starts at the speed of the pointer and slows to a stop at a fifth of the screen
   (rubber-band; `resist` in `gestures.ts`). (Owner, 2026-12-25.) A key press during a drag cancels it: the track goes
   back to rest and the rest of that pointer gesture does nothing.
+- The bar between two photos looks like the one in iOS Photos. (Owner, 2026-12-25; 30% parallax was too much, 15% is
+  right.) It is not an element over the photos: the slots stand 16 px apart, so the viewer's black background shows, and
+  each photo lags inside its slot, which crops it. Nothing covers an HDR image.
 - A drag down shows the real grid behind the photo, like the Windows 11 lock screen, and letting go slides the photo off
   the bottom of the screen; it does not shrink into its tile as with Esc. (Owner, 2026-12-25.) On a page opened straight
   on a photo the grid is built at the first drag down, not before, so its images cost nothing until then; tiles may show

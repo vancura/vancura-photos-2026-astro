@@ -246,6 +246,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   instantly (no animation), and cancels the in-flight load of photos being skipped.
 - The viewer sets `touch-action: none` and `overscroll-behavior: none` so browser pull-to-refresh and toolbars don't
   take the gestures.
+- A 16 px black bar separates two photos while they are dragged or slide, by key or click too; at rest it is off the
+  screen. The photos move 15% slower than the bar, so they seem to pass behind it. With reduced motion the bar stays and
+  the photos move with it.
 - A drag down (mouse or touch) pulls the whole viewer, panels included, down with the pointer and uncovers the grid
   behind it. Let go early and it slides back; let go as a swipe and it slides on off the bottom of the screen, leaving
   the grid. A press on the photo or an arrow key during that last slide goes to the grid at once.
