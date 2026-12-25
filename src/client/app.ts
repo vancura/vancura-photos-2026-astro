@@ -37,7 +37,7 @@ function viewRoot(kind: View['kind']): HTMLElement {
         const header = document.createElement('header');
 
         header.className =
-            'grid-header flex justify-between p-4 text-[13px]/4 font-medium antialiased tracking-wide text-white uppercase select-none *:no-underline'; // as on the grid page
+            'grid-header flex justify-between text-[13px]/4 font-medium antialiased tracking-wide text-white uppercase select-none *:p-3 *:m-1 *:no-underline'; // as on the grid page
         header.innerHTML =
             `<a href="/"><span class="max-sm:hidden">Václav Vančura Photography</span><span class="sm:hidden">Vančura Photos</span></a>` +
             `<a href="https://vancura.dev" rel="me author">&rarr; <span class="max-sm:hidden">vancura.dev</span><span class="sm:hidden">Dev</span></a>`;

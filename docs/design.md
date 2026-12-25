@@ -331,7 +331,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ## Contact
 
 No page of its own: the grid header links to the owner's site, `https://vancura.dev`. Below 640 px the header is
-shorter: "Vančura Photos" and "Dev" instead of "Václav Vančura Photography" and "vancura.dev".
+shorter: "Vančura Photos" and "Dev" instead of "Václav Vančura Photography" and "vancura.dev". Each link can be hit 12
+px around its words, and 4 px stay free around that for the focus outline.
 
 ## Accessibility
 

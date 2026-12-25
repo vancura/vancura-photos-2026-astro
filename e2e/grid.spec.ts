@@ -322,6 +322,20 @@ test('the header has short labels below 640 px', async ({ page }) => {
     expect(await labels()).toEqual(['VÁCLAV VANČURA PHOTOGRAPHY', '\u2192 VANCURA.DEV']);
 });
 
+test('the header links can be hit around their words, almost the whole height of the header', async ({ page }) => {
+    await page.goto('/photos');
+
+    const [header, ...links] = await page
+        .locator('.grid-header, .grid-header a')
+        .evaluateAll((els) => els.map((el) => [el.getBoundingClientRect().top, el.getBoundingClientRect().bottom]));
+
+    expect(header).toEqual([0, 48]);
+    expect(links).toEqual([
+        [4, 44],
+        [4, 44],
+    ]);
+});
+
 test('opening and closing a photo animate the shared photo, except under reduced motion', async ({ page }) => {
     // Counts transitions whose ::view-transition-group(photo) ran, i.e. one element per side carried the name.
     await page.addInitScript(() => {
