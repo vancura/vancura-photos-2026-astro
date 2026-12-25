@@ -300,12 +300,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - Every tile renders immediately as a placeholder of the right size (thumbhash, or grey if missing). Images load lazily
   (`loading="lazy"`, `srcset` picking 480 or 960 by tile size and DPR). Virtualise rows if the grid grows past a few
   hundred photos.
-- Dimming: tiles are slightly darker until hovered or focused.
-  - HDR displays (`@media (dynamic-range: high)`): non-active tiles use `dynamic-range-limit: standard` with no dim; the
-    active tile goes to `no-limit` with a 200 ms transition (Safari snaps instead of fading, accepted). Settled in
-    docs/spikes/browser.md.
-  - SDR displays: active tile goes from dimmed to normal brightness.
-  - Touch-only devices (`@media (hover: none)`): no dimming at all.
+- Tiles always show at full brightness, in HDR on HDR displays. No hover effect; keyboard focus shows only the outline.
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
   order; Up/Down move to the tile in the adjacent row whose horizontal centre is nearest. Enter opens the photo.
 - Opening a photo from the grid and returning animate with same-document View Transitions (shared element from tile to

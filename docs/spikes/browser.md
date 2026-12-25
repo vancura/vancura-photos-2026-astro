@@ -35,8 +35,8 @@ iPhone (Safari, LAN preview of the real site, Task 10 checklist): works perfectl
 ## Decision
 
 - HDR text: not used. It shipped at first and was removed as buggy (owner, 2026-12-24); only photos are HDR.
-- Grid HDR highlight: `dynamic-range-limit: standard` at rest, `no-limit` on hover/focus, 200 ms transition, and no CSS
-  `filter` on gain-map images (Chromium mis-renders HDR under a filter). Safari snaps instead of fading: accepted. SDR
-  displays dim inactive tiles with a black overlay whose opacity transitions, not with `filter`.
+- Grid HDR highlight: not used. It shipped at first (`dynamic-range-limit: standard` at rest, `no-limit` on hover/focus,
+  a black overlay on SDR displays) and was removed (owner, 2026-12-25); thumbnails are always full HDR.
+- No CSS `filter` on gain-map images (Chromium mis-renders HDR under a filter).
 - Pinch-zoom: off on every page, including the grid (owner, 2026-12-20). The site's layout breaks when zoomed, and the
   thumbnails are not worth zooming. Browser text-size settings still work.

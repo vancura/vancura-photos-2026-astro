@@ -45,8 +45,9 @@ wrong.
 
 ## Browser display (owner, see docs/spikes/browser.md)
 
-- No CSS `filter` on gain-map images. The grid HDR highlight uses `dynamic-range-limit` only; dimming in SDR uses a
-  black overlay's opacity. Safari snaps instead of fading (accepted).
+- No CSS `filter` on gain-map images.
+- Grid thumbnails are always at full brightness and in HDR, with no rollover. They were dimmed (SDR) or held to SDR
+  (HDR) until hovered or focused; removed. (Owner, 2026-12-25.)
 - Only photos are HDR. The photo title was once drawn brighter than SDR white by clipping an HDR image to the text;
   removed as buggy (owner, 2026-12-24). It is plain white text with the panel shadow, like the other panels.
 - Panel text has a layered shadow (`--text-shadow-panel` in `src/styles/global.css`) and still no background: the first,
@@ -116,8 +117,7 @@ wrong.
 - Tailwind CSS v4 (CSS-first, `@tailwindcss/vite`), mixed with plain CSS. (Owner.) Utilities carry page layout, spacing
   and type in the `.astro` markup and in the few elements `app.ts` builds. The grid rules stay plain CSS
   (`src/client/grid/grid.css`, the state rules in `src/styles/global.css`): they are state selectors on attributes the
-  client sets on a parent, `::after` overlays, `dynamic-range` media queries and keyframes, which read worse as variant
-  chains.
+  client sets on a parent and keyframes, which read worse as variant chains.
 - The info panels and the viewer's own elements are utilities too, which overrules the first version of this section.
   (Owner, 2026-12-24.) Three places build the panel markup (`PhotoView.astro`, `app.ts`, `panels.ts`), so its class
   strings live once, in `PANEL_CLASS` (`src/client/viewer/panels.ts`). `viewer.css` keeps the rules for the photo inside

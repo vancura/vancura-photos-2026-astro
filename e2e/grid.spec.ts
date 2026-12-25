@@ -258,19 +258,29 @@ test('only one main landmark is exposed, in either view', async ({ page }) => {
     await expect(exposed).toHaveAttribute('data-view', 'grid');
 });
 
-test('inactive tiles are dimmed by an overlay, not a filter, until hovered', async ({ page }) => {
+test('tiles show at full brightness and HDR, hovered or not', async ({ page }) => {
     await openGrid(page);
 
-    const overlay = () =>
-        tiles(page)
-            .first()
-            .evaluate((a) => getComputedStyle(a, '::after').opacity);
+    const tile = tiles(page).first();
 
-    expect(Number(await overlay())).toBeGreaterThan(0);
+    const look = () =>
+        tile.evaluate((a) => {
+            const img = getComputedStyle(a.querySelector('img') ?? a);
 
-    await tiles(page).first().hover();
-    await expect.poll(overlay).toBe('0');
-    await expect(tiles(page).locator('img').first()).toHaveCSS('filter', 'none');
+            return {
+                overlay: getComputedStyle(a, '::after').content,
+                limit: img.getPropertyValue('dynamic-range-limit'),
+                filter: img.filter,
+                opacity: img.opacity,
+            };
+        });
+
+    const full = { overlay: 'none', limit: 'no-limit', filter: 'none', opacity: '1' };
+
+    expect(await look()).toEqual(full);
+
+    await tile.hover();
+    expect(await look()).toEqual(full);
 });
 
 test('pinch-zoom is off on every page, and the page still pans', async ({ page }) => {
