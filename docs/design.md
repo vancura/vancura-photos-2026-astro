@@ -119,7 +119,7 @@ SDR-only source.)
 title: Dawn over Reine
 date: 2024-03-02 # photo date, shown top left; also the default sort key
 alt: Snow-covered peaks reflected in a still fjord at dawn
-blurb: | # optional, shown bottom left; Markdown allowed (inline only)
+blurb: | # optional, shown bottom left; Markdown links allowed (no bold or italic font)
   Shot from the bridge at 6 am ...
 focus: [0.62, 0.40] # focal point, fractions of width/height; default [0.5, 0.5]
 camera: Fujifilm GFX100 II # all camera fields optional; shown bottom right when present

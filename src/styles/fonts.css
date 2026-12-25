@@ -1,29 +1,5 @@
 /* Web fonts from fonts.vancura.dev (repo vancura/fonts-vancura-dev), cached for a year: a changed file needs a new name.
-   A browser downloads only the weights a page uses or preloads. Base.astro preloads the two the photo pages need. */
-
-@font-face {
-    font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-Thin.woff2") format("woff2");
-    font-weight: 100;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-ExtraLight.woff2") format("woff2");
-    font-weight: 200;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-Light.woff2") format("woff2");
-    font-weight: 300;
-    font-style: normal;
-    font-display: swap;
-}
+   Only the weights the site uses. Base.astro preloads InnovatorGrotesk Medium and SwearDeck; Regular is the plain text. */
 
 @font-face {
     font-family: "InnovatorGrotesk";
@@ -41,36 +17,16 @@
     font-display: swap;
 }
 
+/* The alpha of "Sony α7 III": InnovatorGrotesk has none, so it is a local font's, at the size the owner approved. */
 @font-face {
     font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-SemiBold.woff2") format("woff2");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-Bold.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-ExtraBold.woff2") format("woff2");
-    font-weight: 800;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "InnovatorGrotesk";
-    src: url("https://fonts.vancura.dev/InnovatorGrotesk-Black.woff2") format("woff2");
-    font-weight: 900;
-    font-style: normal;
-    font-display: swap;
+    src: local("Arial"), local("Liberation Sans"), local("Arimo"), local("Roboto");
+    font-weight: 500;
+    unicode-range: U+3B1;
+    size-adjust: 104.9%;
+    ascent-override: 90.8%;
+    descent-override: 23.5%;
+    line-gap-override: 0%;
 }
 
 @font-face {
@@ -81,37 +37,30 @@
     font-display: swap;
 }
 
-@font-face {
-    font-family: "SwearDeck";
-    src: url("https://fonts.vancura.dev/SwearDeck-Bold.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
 /* Stand-ins shown until the web fonts arrive, scaled to their width and line height so the text does not jump.
-   size-adjust = the web font's text width / the local font's; ascent and descent = the web font's own (InnovatorGrotesk
+   size-adjust = the web font's text width / the local font's, over the site's own text in that weight (400: a blurb;
+   500: header, dates, camera lines; SwearDeck: titles). ascent and descent = the web font's own (InnovatorGrotesk
    0.953 / 0.247 em, SwearDeck 1.023 / 0.304 em) / size-adjust. Recompute when a font file changes.
-   shortcut: InnovatorGrotesk has only 400 and 700 here, other weights borrow the nearest; add one when text would
-   jump. The grid header's Medium borrows 400. */
+   shortcut: one scale per weight, so a Medium line can still change width by a few percent (capitals shrink, dates
+   grow); split the stand-in by unicode-range if that ever shows. */
 
 @font-face {
     font-family: "InnovatorGrotesk Fallback Arial";
     src: local("Arial"), local("Liberation Sans"), local("Arimo");
     font-weight: 400;
-    size-adjust: 104.9%;
-    ascent-override: 90.8%;
-    descent-override: 23.5%;
+    size-adjust: 104.5%;
+    ascent-override: 91.2%;
+    descent-override: 23.6%;
     line-gap-override: 0%;
 }
 
 @font-face {
     font-family: "InnovatorGrotesk Fallback Arial";
-    src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arimo Bold");
-    font-weight: 700;
-    size-adjust: 101.5%;
-    ascent-override: 93.9%;
-    descent-override: 24.3%;
+    src: local("Arial"), local("Liberation Sans"), local("Arimo");
+    font-weight: 500;
+    size-adjust: 102.5%;
+    ascent-override: 93%;
+    descent-override: 24.1%;
     line-gap-override: 0%;
 }
 
@@ -119,19 +68,19 @@
     font-family: "InnovatorGrotesk Fallback Roboto";
     src: local("Roboto");
     font-weight: 400;
-    size-adjust: 105.7%;
-    ascent-override: 90.2%;
-    descent-override: 23.4%;
+    size-adjust: 105.2%;
+    ascent-override: 90.6%;
+    descent-override: 23.5%;
     line-gap-override: 0%;
 }
 
 @font-face {
     font-family: "InnovatorGrotesk Fallback Roboto";
-    src: local("Roboto Bold");
-    font-weight: 700;
-    size-adjust: 107.9%;
-    ascent-override: 88.3%;
-    descent-override: 22.9%;
+    src: local("Roboto");
+    font-weight: 500;
+    size-adjust: 106.1%;
+    ascent-override: 89.8%;
+    descent-override: 23.3%;
     line-gap-override: 0%;
 }
 
@@ -139,18 +88,8 @@
     font-family: "SwearDeck Fallback";
     src: local("Times New Roman"), local("Liberation Serif"), local("Tinos");
     font-weight: 500;
-    size-adjust: 111.0%;
-    ascent-override: 92.2%;
-    descent-override: 27.4%;
-    line-gap-override: 0%;
-}
-
-@font-face {
-    font-family: "SwearDeck Fallback";
-    src: local("Times New Roman Bold"), local("Liberation Serif Bold"), local("Tinos Bold");
-    font-weight: 700;
-    size-adjust: 107.0%;
-    ascent-override: 95.6%;
-    descent-override: 28.4%;
+    size-adjust: 110%;
+    ascent-override: 93%;
+    descent-override: 27.6%;
     line-gap-override: 0%;
 }

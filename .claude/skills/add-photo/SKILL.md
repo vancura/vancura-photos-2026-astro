@@ -18,8 +18,8 @@ before each one, every time, naming what will happen.
    `alt`. Errors name the slug: a non-P3 SDR export or a non-PQ HDR export means re-exporting from Lightroom, not
    converting.
 3. **Content.** `title` and `alt` are required (alt describes the photo for screen readers, one sentence). `blurb`
-   (Markdown) is optional. `draft: true` keeps a photo off the site. Ask the owner for the words; do not invent titles
-   or alt text for their photos.
+   (Markdown links work; no bold or italic, the site has no such fonts) is optional. `draft: true` keeps a photo off the
+   site. Ask the owner for the words; do not invent titles or alt text for their photos.
 4. **Upload (ask first).** `pnpm run process`. It refuses empty `alt`. It renders only photos whose inputs changed,
    uploads to R2, and updates `manifest.json`. It never deletes.
 5. **Check.** Confirm every URL in `manifest.json` answers 200 (the curl loop in `DEPLOY.md`; `pnpm run check` does not

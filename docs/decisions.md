@@ -145,15 +145,19 @@ wrong.
 - The plain CSS is unlayered and utilities sit in a layer, so a plain rule beats a utility on the same property. Class
   names the code and tests use as hooks (`grid`, `grid-header`, `viewer-*`, `pending`, `animating`) stay; `grid` is
   excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
-- Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`): all nine InnovatorGrotesk weights, Regular being the
-  default text font, and SwearDeck Medium and Bold (`font-serif`), Medium being used for photo titles. (Owner,
-  2026-12-23.) The grid header, site name included, is InnovatorGrotesk Medium in white 13 px capitals without
-  underlines. (Owner, 2026-12-25.) Its class string is `HEADER_CLASS` in `panels.ts`; the date and camera panel share
-  its small type (`SMALL_TEXT`) in normal case. A browser downloads only the weights a page uses or preloads.
-  `Base.astro` preloads InnovatorGrotesk Regular and SwearDeck Medium, the two on every photo page (the grid and 404
-  pages preload SwearDeck without using it); a preload must use the same URL as its `@font-face`, or the file downloads
-  twice. Local stand-in fonts are scaled to the same width and line height, so text does not jump when the web font
-  arrives. Cost if wrong: the preloads compete with the first photo.
+- Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`), and only the weights the site uses are declared:
+  InnovatorGrotesk Regular (the default text font: blurbs and the 404 text) and Medium (header, date, camera panel), and
+  SwearDeck Medium (`font-serif`: photo titles and the headings of the 404 and "No photos yet" pages). There is no bold
+  and no italic, so avoid `**bold**` and `*emphasis*` in a blurb: the browser would fake both. (Owner, 2026-12-25;
+  before that all nine InnovatorGrotesk weights and SwearDeck Bold were declared.) The grid header, site name included,
+  is InnovatorGrotesk Medium in white 13 px capitals without underlines. (Owner, 2026-12-25.) Its class string is
+  `HEADER_CLASS` in `panels.ts`; the date and camera panel share its small type (`SMALL_TEXT`) in normal case.
+  `Base.astro` preloads InnovatorGrotesk Medium and SwearDeck Medium, the two on every photo page (the grid page
+  preloads SwearDeck without using it, the 404 page Medium); a preload must use the same URL as its `@font-face`, or the
+  file downloads twice. Local stand-in fonts are scaled to nearly the same width and the same line height, so text
+  hardly moves when the web font arrives. Cost if wrong: the preloads compete with the first photo.
+- InnovatorGrotesk has no alpha, so the one in `Sony α7 III` comes from a local font (Arial, or Roboto on Android) at a
+  fixed size. (Owner, 2026-12-25: it looks good, keep it.)
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
 - `grid.css` uses native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it unflattened. Cost if
   wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.
