@@ -26,10 +26,12 @@ export const PANEL_CLASS = {
     // Starts where the header's links end. Hidden: the title (h1) stays in the accessibility tree, visually clipped.
     title: 'absolute top-11 left-0 box-border max-w-160 px-4 pt-3 pb-4 select-none text-shadow-panel in-data-[panels=hidden]:sr-only',
 
-    heading: 'm-0 mb-1 font-serif text-[1.8rem] font-medium',
+    // The heading, the date and the camera lines have layers of their own: each can move without the rest of its panel,
+    // and redrawing their shadows at every step is slow.
+    heading: 'm-0 mb-1 font-serif text-[1.8rem] font-medium will-change-[translate]',
 
     // Not inline: it drifts when the photo changes, and `translate` skips inline elements.
-    date: `${SMALL_TEXT} block leading-5`,
+    date: `${SMALL_TEXT} block leading-5 will-change-[translate]`,
 
     // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 40rem, which max-sm: leaves
     // out. Only the panels take input, the photo stays tappable around them.
@@ -39,7 +41,10 @@ export const PANEL_CLASS = {
     blurb: `${BOTTOM_PANEL} max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain text-balance`,
 
     // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
-    camera: `${BOTTOM_PANEL} ${SMALL_TEXT} ml-auto shrink-0 text-right leading-5 whitespace-pre-wrap`,
+    camera: `${BOTTOM_PANEL} ${SMALL_TEXT} ml-auto shrink-0 text-right leading-5`,
+
+    // One line of the camera panel.
+    line: 'whitespace-pre-wrap will-change-[translate]',
 };
 
 /** The links of the `site` panel, the same for every photo: the grid page's own, but the name leads up to the grid. */
@@ -133,7 +138,16 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
     const camera = panel(root, 'camera', p.camera.length > 0, title);
 
     if (camera) {
-        camera.textContent = p.camera.join('\n');
+        camera.replaceChildren(
+            ...p.camera.map((text) => {
+                const line = document.createElement('div');
+
+                line.className = PANEL_CLASS.line;
+                line.textContent = text;
+
+                return line;
+            }),
+        );
     }
 }
 
@@ -151,20 +165,54 @@ export function dimPanels(root: HTMLElement, amount: number): void {
     }
 }
 
+const all = (el: Element, selector: string): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(selector)];
+
+/** The two blocks that go with the photo: the title at the top, blurb and camera at the bottom. */
+const BLOCKS = '[data-panel=title], [data-bottom]';
+
+const LINES = '[data-panel=camera] > *';
+
+/** What a block falls apart into when some of it stays put. */
+const PIECES = `[data-panel=title] > *, [data-panel=blurb], ${LINES}`;
+
+/** What can stay put when the photo changes: the date, then the camera lines from the bottom up, where they are anchored. */
+const candidates = (el: Element): HTMLElement[] => [...all(el, '[data-panel=title] time'), ...all(el, LINES).reverse()];
+
+/** What stays put on the way to `next`: it shows the same there. Nothing past the ends, where there is no `next`. */
+function sameParts(el: Element, next: ClientPhoto | undefined): HTMLElement[] {
+    const texts = next ? [formatDate(next.date), ...[...next.camera].reverse()] : [];
+
+    return candidates(el).filter((part, i) => part.textContent === texts[i]);
+}
+
+/** The parts of all blocks that change by themselves; the camera is one of them, unless some of its lines are in `same`. */
+const parts = (el: Element, same: HTMLElement[]): HTMLElement[] =>
+    all(el, BLOCKS).flatMap((block) => all(block, same.some((s) => block.contains(s)) ? PIECES : ':scope > *'));
+
 /**
- * The two blocks that go with the photo: the title at the top, blurb and camera at the bottom. Not the site header, which
- * is the same for every photo and only moves past the first and last one.
+ * What goes with the photo on the way to `next`: the blocks, or only the parts of them that do not stay. Not the site
+ * header, which is the same for every photo and only moves past the first and last one.
  */
-const blocks = (root: HTMLElement): HTMLElement[] => [
-    ...root.querySelectorAll<HTMLElement>(':scope > [data-panel=title], :scope > [data-bottom]'),
-];
+function movers(el: Element, next: ClientPhoto | undefined): HTMLElement[] {
+    const same = sameParts(el, next);
+
+    return all(el, BLOCKS).flatMap((block) =>
+        same.some((s) => block.contains(s)) ? all(block, PIECES).filter((piece) => !same.includes(piece)) : [block],
+    );
+}
 
 const siteHeader = (root: HTMLElement): HTMLElement | null => root.querySelector('[data-panel=site]');
 
-/** Holds the panels `px` to the side, along with a dragged photo, and the site header `headerPx`; 0 is at rest. */
-export function shiftPanels(root: HTMLElement, px: number, headerPx: number): void {
-    for (const el of blocks(root)) {
-        el.style.translate = px ? `${px}px` : '';
+/**
+ * Holds the panels `px` to the side, along with a photo dragged towards `next`, and the site header `headerPx`; 0 is at
+ * rest.
+ */
+export function shiftPanels(root: HTMLElement, px: number, headerPx: number, next: ClientPhoto | undefined): void {
+    const moving = movers(root, next);
+
+    // All that ever moves: a drag that turns back past its start can move others than before.
+    for (const el of all(root, `${BLOCKS}, ${PIECES}`)) {
+        el.style.translate = px && moving.includes(el) ? `${px}px` : '';
     }
 
     const header = siteHeader(root);
@@ -174,9 +222,14 @@ export function shiftPanels(root: HTMLElement, px: number, headerPx: number): vo
     }
 }
 
-/** Moves all panels but the site header sideways through `keyframes`, in step with the photo. */
-export function slidePanels(root: HTMLElement, keyframes: Keyframe[], ms: number): Animation[] {
-    return blocks(root).map((el) => el.animate(keyframes, ms));
+/** Moves what `shiftPanels` moves, but not the site header, sideways through `keyframes`, in step with the photo. */
+export function slidePanels(
+    root: HTMLElement,
+    keyframes: Keyframe[],
+    ms: number,
+    next: ClientPhoto | undefined,
+): Animation[] {
+    return movers(root, next).map((el) => el.animate(keyframes, ms));
 }
 
 /** Moves the site header sideways through `keyframes`. */
@@ -199,22 +252,19 @@ const LATE_MS = 50; // how long the date and the bottom panels trail the title
 /** How far the panels drift when the photo changes, and the nudge at the ends of the list. */
 export const DRIFT_PX = 24;
 
-/** What moves by itself when the photo changes: title, date, blurb and camera. */
-const parts = (el: Element): HTMLElement[] => [
-    ...el.querySelectorAll<HTMLElement>('[data-panel=title] > *, [data-bottom] > *'),
-];
-
 /** The title leads. */
 const delayOf = (el: Element): number => (el.matches('h1') ? 0 : LATE_MS);
 
 /**
- * Changes the panels with `render` at once, but shows it as the old ones fading out and then the new ones fading in,
- * both drifting the way the photo goes (`direction` 1: to the next one, so to the left). A copy of the old ones, for the
- * eyes only, stays on top meanwhile; if a drag left the panels at `offsetPx`, it goes on from there with the old photo.
- * Returns a function that ends it early.
+ * Changes the panels to those of `next` with `render` at once, but shows it as the old ones fading out and then the new
+ * ones fading in, both drifting the way the photo goes (`direction` 1: to the next one, so to the left). A date and
+ * camera lines that both photos have at the same place just stay. A copy of the old ones, for the eyes only, stays on
+ * top meanwhile; if a drag left the panels at `offsetPx`, it goes on from there with the old photo. Returns a function
+ * that ends it early.
  */
 export function crossfadePanels(
     root: HTMLElement,
+    next: ClientPhoto,
     direction: 1 | -1,
     offsetPx: number,
     render: () => void,
@@ -224,22 +274,31 @@ export function crossfadePanels(
     ghost.className = 'panel-ghost';
     ghost.inert = true;
     ghost.ariaHidden = 'true';
+    ghost.append(...all(root, BLOCKS).map((el) => el.cloneNode(true)));
 
-    for (const el of blocks(root)) {
-        const copy = el.cloneNode(true) as HTMLElement;
+    // The copies start where the old ones are now: on their way in, if an earlier change is still running, or still
+    // fading back in after a drag.
+    const ANY = `${BLOCKS}, [data-bottom] > *, ${PIECES}`;
+    const ghosts = all(ghost, ANY);
 
-        copy.style.opacity = getComputedStyle(el).opacity; // less than 1 if it is still fading back in after a drag
-        ghost.append(copy);
-    }
-
-    // Where the old ones are now: on their way in, if an earlier change is still running.
-    const from = parts(root).map((el) => {
+    all(root, ANY).forEach((el, i) => {
         const { opacity, translate } = getComputedStyle(el);
 
-        return { opacity, translate };
+        Object.assign(ghosts[i]?.style ?? {}, { opacity, translate });
     });
 
-    const copies = parts(ghost);
+    const before = candidates(root);
+
+    const same = sameParts(root, next).map((part) => ({
+        index: before.indexOf(part),
+        top: part.getBoundingClientRect().top,
+        // Not on its way in from an earlier change, which ends here. The CSS transition after a drag just goes on.
+        shown: [part, part.parentElement].every((el) => el?.getAnimations().every((a) => a instanceof CSSTransition)),
+    }));
+
+    const oldParts = candidates(ghost);
+    const copies = parts(ghost, sameParts(ghost, next));
+    const moving = movers(ghost, next);
     const blurb = ghost.querySelector('[data-panel=blurb]');
     const scrolled = root.querySelector('[data-panel=blurb]')?.scrollTop ?? 0;
 
@@ -250,44 +309,59 @@ export function crossfadePanels(
 
     render();
 
+    // The same text can still be at another height: on a phone the camera is above the blurb. Then it changes too.
+    const staying = same.flatMap(({ index, top, shown }) => {
+        const part = candidates(root)[index];
+        const copy = oldParts[index];
+
+        if (!part || !copy || !shown || Math.abs(part.getBoundingClientRect().top - top) >= 1) {
+            return [];
+        }
+
+        copy.style.visibility = 'hidden'; // the real one is there
+
+        return [part];
+    });
+
     root.append(ghost);
 
     if (blurb) {
         blurb.scrollTop = scrolled; // a copy starts at the top
     }
 
-    copies.forEach((el, i) => {
-        el.animate([from[i] ?? {}, { opacity: 0, translate: `${-direction * DRIFT_PX}px` }], {
-            duration: FADE_MS,
-            delay: delayOf(el),
-            easing: 'ease-in',
-            fill: 'both',
-        });
-    });
+    for (const el of copies) {
+        el.animate(
+            { opacity: 0, translate: `${-direction * DRIFT_PX}px` },
+            { duration: FADE_MS, delay: delayOf(el), easing: 'ease-in', fill: 'both' },
+        );
+    }
 
     if (offsetPx) {
         // A shaky click leaves an offset too, but is no drag: the panels go back and only drift.
         const to = Math.abs(offsetPx) < TAP_MAX_PX ? 0 : -direction * root.clientWidth;
 
-        for (const el of ghost.children) {
+        for (const el of moving) {
             el.animate([{ translate: `${offsetPx}px` }, { translate: `${to}px` }], {
                 duration: 2 * FADE_MS,
                 easing: 'ease-out',
+                composite: 'add', // on top of the drift, where both move the same element
             });
         }
     }
 
     ghost.animate(null, FADE_MS + LATE_MS).onfinish = () => ghost.remove(); // only a timer
 
-    const fadeIns = parts(root).map((el) =>
-        el.animate(
-            [
-                { opacity: 0, translate: `${direction * DRIFT_PX}px` },
-                { opacity: 1, translate: '0px' },
-            ],
-            { duration: FADE_MS, delay: FADE_MS + delayOf(el), easing: 'ease-out', fill: 'backwards' },
-        ),
-    );
+    const fadeIns = parts(root, staying)
+        .filter((el) => !staying.includes(el))
+        .map((el) =>
+            el.animate(
+                [
+                    { opacity: 0, translate: `${direction * DRIFT_PX}px` },
+                    { opacity: 1, translate: '0px' },
+                ],
+                { duration: FADE_MS, delay: FADE_MS + delayOf(el), easing: 'ease-out', fill: 'backwards' },
+            ),
+        );
 
     return () => {
         ghost.remove();

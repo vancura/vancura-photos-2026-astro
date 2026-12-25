@@ -62,7 +62,9 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
 
             {camera.length > 0 && (
                 <div data-panel="camera" class={PANEL_CLASS.camera}>
-                    {camera.join('\n')}
+                    {camera.map((line) => (
+                        <div class={PANEL_CLASS.line}>{line}</div>
+                    ))}
                 </div>
             )}
         </div>

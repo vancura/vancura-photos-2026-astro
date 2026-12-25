@@ -95,6 +95,10 @@ wrong.
   it leaves room for the date to trail the title by 50 ms. (24 px is a first guess, `DRIFT_PX` in `panels.ts`, used for
   the nudge too.) During a drag they do follow the pointer, slightly faster than the photo, on every photo and not only
   past the ends. (Owner, 2026-12-25.)
+- Camera lines that are the same on both photos hold still on keys, clicks and swipes; only changed lines move. The date
+  does the same. (Owner, 2026-12-25.) A line is compared as a whole: moving only the ISO would shift the values beside
+  it. The title, the date and each line are elements with their own graphics layers, for the same reason as the panels
+  below.
 - The bar between two photos looks like the one in iOS Photos. (Owner, 2026-12-25; 30% parallax was too much, 15% is
   right.) It is not an element over the photos: the slots stand 16 px apart, so the viewer's black background shows, and
   each photo lags inside its slot, which crops it. Nothing covers an HDR image.

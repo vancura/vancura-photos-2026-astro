@@ -271,6 +271,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   camera settings do the same 50 ms later. The site header stays in place: it is the same for every photo. Only past the
   first or last photo it goes along, with a drag and with the nudge below, and an arrow key to another photo then slides
   it home.
+- A date and camera lines that both photos share (say the same day, camera and lens) stay in place on a slide and during
+  a drag; only what differs moves and fades. Past the first or last photo all of it goes along. A shared line that ends
+  up at another height, as on a phone when the blurb below it changes, fades like the others.
 - The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
   it. Let go as a swipe, the old ones go on with the old photo while they fade out.
 - At the first or last photo, an arrow key or a click on the edge nudges the photo, the panels and the site header 24 px

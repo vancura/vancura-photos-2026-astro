@@ -370,6 +370,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         return (px > 0 && prev === null) || (px < 0 && next === null);
     }
 
+    /** The photo the track at `px` is pulled towards; none past the ends. */
+    const towards = (px: number): ClientPhoto | undefined => photos[current - Math.sign(px)];
+
     /** Where the site header is while the track is at `px`: it goes along only past the first or the last photo. */
     const headerX = (px: number): number => (pastEnd(px) ? px : 0);
 
@@ -381,7 +384,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             s.frame.style.translate = px ? lag(s, px) : '';
         }
 
-        shiftPanels(root, px, headerX(px));
+        shiftPanels(root, px, headerX(px), towards(px));
     }
 
     /**
@@ -418,6 +421,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
                     root,
                     steps.map(({ px, easing }) => ({ translate: `${px}px`, easing })),
                     SLIDE_MS,
+                    towards(path.at(-1) ?? 0),
                 ),
             );
         }
@@ -537,7 +541,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         const endPrevious = endCrossfade;
 
         if (slide && !reducedMotion.matches) {
-            endCrossfade = crossfadePanels(root, direction, offsetPx, () => showInfo(p));
+            endCrossfade = crossfadePanels(root, p, direction, offsetPx, () => showInfo(p));
         } else {
             endCrossfade = () => {};
 
