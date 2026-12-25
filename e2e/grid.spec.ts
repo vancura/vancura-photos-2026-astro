@@ -57,7 +57,7 @@ test('arrow keys move a visible focus and Enter opens the photo', async ({ page 
 
     expect(await focusedSlug(page)).toBe('harbour-dusk');
 
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
 
     expect(await focusedSlug(page)).toBe('ridge-pano');
 
@@ -76,6 +76,28 @@ test('arrow keys move a visible focus and Enter opens the photo', async ({ page 
 
     expect(await sameDocument(page)).toBe(true);
 });
+
+for (const key of ['ArrowDown', 'Space']) {
+    test(`${key} opens the focused photo, and ArrowUp goes back to its tile`, async ({ page }) => {
+        await openGrid(page);
+
+        const length = await page.evaluate(() => history.length);
+
+        await mark(page);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press(key);
+        await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+        await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Ridge panorama' })).toBeVisible();
+        await page.keyboard.press('ArrowUp');
+        await expect(page).toHaveURL(/\/photos$/);
+        await expect.poll(() => focusedSlug(page)).toBe('ridge-pano');
+
+        expect(await page.evaluate(() => history.length)).toBe(length + 1);
+        expect(await sameDocument(page)).toBe(true);
+    });
+}
 
 test('Esc from a photo opened in the grid returns with focus on its tile', async ({ page }) => {
     await openGrid(page);

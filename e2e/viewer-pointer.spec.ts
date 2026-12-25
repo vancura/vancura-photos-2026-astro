@@ -1104,6 +1104,43 @@ test('a held arrow key or reduced motion does not nudge', async ({ page }) => {
     expect(await running(false)).toBe(0);
 });
 
+test('ArrowDown nudges the whole viewer up and back; a held key or reduced motion does not', async ({ page }) => {
+    await open(page, 'ridge-pano');
+
+    /** Where the viewer is half way through what the key started, the furthest out; null if nothing moves. */
+    const press = (repeat: boolean) =>
+        page.evaluate((r) => {
+            dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true, repeat: r }));
+
+            const [a] = document.getAnimations();
+
+            if (!a) {
+                return null;
+            }
+
+            a.pause();
+            a.currentTime = 150;
+
+            const top = document.querySelector('main[data-view=photo]')?.getBoundingClientRect().top;
+
+            a.play();
+
+            return top;
+        }, repeat);
+
+    expect(await press(true)).toBeNull();
+    expect(await press(false)).toBe(-24);
+
+    await settled(page);
+
+    expect((await box(page)).y).toBe(0);
+    expect(new URL(page.url()).pathname).toBe('/photos/ridge-pano');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    expect(await press(false)).toBeNull();
+});
+
 /** The loaded photos' windows from left to right, and how far each photo sits from the left edge of its window. */
 const photoWindows = (page: Page) =>
     page.locator('.viewer-slot:has(img)').evaluateAll((els) =>

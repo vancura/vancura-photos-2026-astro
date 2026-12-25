@@ -239,7 +239,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 | --------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
 | Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
 | Toggle fill / fit     | Click the centre                                                             | Tap the centre                                                                                 | Space or F         |
-| Open grid             | Drag down                                                                    | Swipe down                                                                                     | Esc                |
+| Open grid             | Drag down                                                                    | Swipe down                                                                                     | Up arrow or Esc    |
 | Toggle info panels    | Drag up (show) / click the panel area (hide)                                 | Swipe up (show) / tap the panel area (hide)                                                    | I                  |
 
 - Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`, jumps
@@ -252,6 +252,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - A drag down (mouse or touch) pulls the whole viewer, panels included, down with the pointer and uncovers the grid
   behind it. Let go early and it slides back; let go as a swipe and it slides on off the bottom of the screen, leaving
   the grid. A press on the photo or an arrow key during that last slide goes to the grid at once.
+- The Up arrow does that last slide from the start, as if the photo had been swiped down.
 - A drag keeps the direction it had after its first 3 px (sideways, or up and down) until it ends. Those 3 px do not
   move the photo. A quick press that stays within 10 px is still a tap; the photo follows it and goes back, and the grid
   stays out of sight.
@@ -270,7 +271,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
   it. Let go as a swipe, the old ones go on with the old photo while they fade out.
 - At the first or last photo, an arrow key or a click on the edge nudges the photo and the panels 24 px and back, to
-  show that nothing is there; a held key and reduced motion do not.
+  show that nothing is there; a held key and reduced motion do not. On any photo the Down arrow nudges the whole viewer
+  24 px up and back in the same way: nothing is below yet. Unlike a drag up, it does not show hidden panels.
 - The mouse cursor shows what the mouse can do, and follows a change made with a key at once: a left/right arrow over an
   edge zone that leads to another photo, the plain cursor over one that does not, a zoom out (fill) or zoom in (fit) in
   the centre. Panels show the plain cursor. During a drag it is a small disc, over the panels too. These five are drawn:
@@ -302,9 +304,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   hundred photos.
 - Tiles always show at full brightness, in HDR on HDR displays. No hover effect; keyboard focus shows only the outline.
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
-  order; Up/Down move to the tile in the adjacent row whose horizontal centre is nearest. Enter opens the photo. With
-  nothing focused, Left/Right start at the last tile used, or at the first one on screen if that is scrolled away, and
-  Up/Down scroll the page.
+  order; Up moves to the tile in the row above whose horizontal centre is nearest. Enter, Space or Down opens the photo.
+  With nothing focused, Left/Right start at the last tile used, or at the first one on screen if that is scrolled away,
+  and Up, Down and Space scroll the page.
 - The focus outline, on every page, shows only after Tab or an arrow key, and goes away on a click or touch. Other keys,
   such as Esc closing a photo, do not bring it up. While a photo shrinks into its tile the outline is off; it fades in
   over 200 ms once the photo has landed.

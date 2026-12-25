@@ -423,6 +423,27 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         slideHome([offsetPx, -direction * DRIFT_PX]);
     }
 
+    /** Nothing is below the photo yet: the whole viewer gives a little upwards, as with a drag up, and comes back. */
+    function nudgeUp(): void {
+        if (reducedMotion.matches) {
+            return;
+        }
+
+        nudging = true;
+
+        // The same easing as `slideHome`.
+        anim = root.animate(
+            [
+                { transform: 'translate3d(0, 0, 0)', easing: 'ease-out' },
+                { transform: `translate3d(0, ${-DRIFT_PX}px, 0)`, easing: 'ease-in-out' },
+                { transform: 'translate3d(0, 0, 0)' },
+            ],
+            SLIDE_MS,
+        );
+
+        anim.onfinish = stop;
+    }
+
     /**
      * Slides a pulled viewer from `fromPx` to `toPx`, and the grid behind it if it shows, then calls `done`; at once under
      * reduced motion. A slide that is cut short does not call it.
@@ -838,7 +859,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
 
     /**
-     * Keyboard: arrows change the photo, Space or F toggles fill and fit, I toggles the panels, Esc returns to the grid.
+     * Keyboard: Left and Right change the photo, Up slides it away to the grid, Down only nudges it, Space or F toggles
+     * fill and fit, I toggles the panels, Esc returns to the grid.
      */
     function onKey(e: KeyboardEvent): void {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
@@ -888,7 +910,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             return;
         }
 
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
             return;
         }
 
@@ -896,6 +918,33 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         if (leaving) {
             anim?.finish(); // as in onPointerDown
+
+            return;
+        }
+
+        if (e.key === 'ArrowUp') {
+            cancelDrag();
+            stop();
+
+            leaving = true;
+
+            // Starts like a drag down: the grid has to be scrolled to the tile before the slide scales it.
+            pull(1, true);
+
+            requestAnimationFrame(() => {
+                // unless the viewer went away in the meantime
+                if (leaving) {
+                    slideAway(1);
+                }
+            });
+
+            return;
+        }
+
+        if (e.key === 'ArrowDown') {
+            if (!e.repeat && !anim && !drag) {
+                nudgeUp();
+            }
 
             return;
         }

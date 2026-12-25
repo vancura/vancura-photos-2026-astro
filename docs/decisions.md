@@ -77,9 +77,9 @@ wrong.
   the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
   come back, since the I key is dead then; if its script never loads, they stay hidden.
 - The grid icon below the date is gone; the owner did not like it. (Owner, 2026-12-25.) Until something replaces it, a
-  photo page, the home page included, has no link and no visible way to the grid: only Esc, a drag or swipe down, and
-  Back. Without scripts, or with a screen reader on a touch device, a visitor who lands on a photo has only the address
-  bar.
+  photo page, the home page included, has no link and no visible way to the grid: only Esc, the Up arrow, a drag or
+  swipe down, and Back. Without scripts, or with a screen reader on a touch device, a visitor who lands on a photo has
+  only the address bar.
 - Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click on a panel hides them all, also when the
   mouse moved during the press. Hiding them, or changing the photo, while a blurb link has focus moves the focus to the
   photo view.
@@ -98,9 +98,13 @@ wrong.
   each photo lags inside its slot, which crops it. Nothing covers an HDR image.
 - A drag down shows the real grid behind the photo, like the Windows 11 lock screen, and letting go slides the photo off
   the bottom of the screen; it does not shrink into its tile as with Esc. (Owner, 2026-12-25.) On a page opened straight
-  on a photo the grid is built at the first drag down, not before, so its images cost nothing until then; tiles may show
-  their thumbhash for a moment. A press that stays within 10 px may still be a tap, so it moves the photo but does not
-  build or show the grid.
+  on a photo the grid is built at the first drag down (or Up arrow), not before, so its images cost nothing until then;
+  tiles may show their thumbhash for a moment. A press that stays within 10 px may still be a tap, so it moves the photo
+  but does not build or show the grid.
+- The Up arrow opens the grid; Down only nudges, and is kept for later, with a panel at the bottom. (Owner, 2026-12-25.)
+  In the grid, Down opens the focused photo, so the two keys go back and forth between the views; the cost is that no
+  key moves down a row any more; Right goes there tile by tile. (Owner, 2026-12-25.) In a photo they match a swipe down
+  and up, so Up slides the photo off the bottom instead of shrinking it into its tile as Esc does.
 - Back at the grid, the photo's tile is scrolled into view once more in the next frame: going back in the history, the
   browser restores its own scroll position right after `popstate`, which is where the visitor opened the first photo.
 - The grid behind a dragged photo is dimmed by a black layer between the two (`src/client/grid/depth.ts`), not by

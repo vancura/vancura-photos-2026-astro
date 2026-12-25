@@ -1,10 +1,10 @@
 import type { Box } from './layout';
 
-export type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
+export type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
 
 const centre = (b: Box): number => b.left + b.width / 2;
 
-/** Left/right in reading order; up/down to the nearest horizontal centre in the adjacent row; unchanged at the edges. */
+/** Left/right in reading order; up to the nearest horizontal centre in the row above; unchanged at the edges. */
 export function nextIndex(boxes: Box[], from: number, key: ArrowKey): number {
     const at = boxes[from];
 
@@ -20,13 +20,13 @@ export function nextIndex(boxes: Box[], from: number, key: ArrowKey): number {
         return Math.min(boxes.length - 1, from + 1);
     }
 
-    const tops = boxes.map((b) => b.top).filter((t) => (key === 'ArrowDown' ? t > at.top : t < at.top));
+    const tops = boxes.map((b) => b.top).filter((t) => t < at.top);
 
     if (tops.length === 0) {
         return from;
     }
 
-    const row = key === 'ArrowDown' ? Math.min(...tops) : Math.max(...tops);
+    const row = Math.max(...tops);
 
     let best = from;
     let distance = Infinity;

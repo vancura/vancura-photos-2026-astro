@@ -14,7 +14,7 @@ import './grid.css';
  */
 export type GridHandle = { focus(slug: string): void; reveal(slug: string): void };
 
-const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
+const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp'] satisfies ArrowKey[];
 
 const isArrow = (key: string): key is ArrowKey => ARROWS.includes(key);
 
@@ -174,16 +174,31 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
         return middle > 0 && middle < innerHeight;
     }
 
-    /** Arrow keys move focus between tiles. With nothing focused, Left and Right start at one on screen. */
+    /**
+     * Left, Right and Up move focus between tiles; Down and Space open the focused one, as Enter does by itself. With
+     * nothing focused, Left and Right start at one on screen.
+     */
     function onKey(e: KeyboardEvent): void {
-        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isArrow(e.key)) {
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
             return;
         }
 
         const a = tileOf(e.target);
 
+        if (a && (e.key === 'ArrowDown' || e.key === ' ')) {
+            e.preventDefault();
+
+            a.click();
+
+            return;
+        }
+
+        if (!isArrow(e.key)) {
+            return;
+        }
+
         if (!a) {
-            const sideways = e.key === 'ArrowLeft' || e.key === 'ArrowRight'; // up and down scroll the page
+            const sideways = e.key === 'ArrowLeft' || e.key === 'ArrowRight'; // up scrolls the page
 
             if (sideways && e.target === document.body && document.documentElement.dataset['show'] === 'grid') {
                 e.preventDefault();
