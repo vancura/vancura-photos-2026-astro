@@ -1,5 +1,6 @@
 import type { ClientPhoto } from '../../lib/client-photo';
 import { formatDate } from '../../lib/date';
+import { TAP_MAX_PX } from './gestures';
 
 /** The localStorage key that remembers whether the info panels are shown. */
 export const PANELS_KEY = 'panels-visible';
@@ -137,26 +138,71 @@ export function dimPanels(root: HTMLElement, amount: number): void {
     }
 }
 
+/** The two blocks the panels sit in: the title at the top, blurb and camera at the bottom. */
+const blocks = (root: HTMLElement): HTMLElement[] => [
+    ...root.querySelectorAll<HTMLElement>(':scope > [data-panel], :scope > [data-bottom]'),
+];
+
+/** Holds all panels `px` to the side, along with a dragged photo; 0 is at rest. */
+export function shiftPanels(root: HTMLElement, px: number): void {
+    for (const el of blocks(root)) {
+        el.style.translate = px ? `${px}px` : '';
+    }
+}
+
+/** Moves all panels sideways through `keyframes`, in step with the photo. */
+export function slidePanels(root: HTMLElement, keyframes: Keyframe[], ms: number): Animation[] {
+    return blocks(root).map((el) => el.animate(keyframes, ms));
+}
+
 const FADE_MS = 150; // out, and then in: together as long as the slide between two photos
+const LATE_MS = 50; // how long the date and the bottom panels trail the title
+
+/** How far the panels drift when the photo changes, and the nudge at the ends of the list. */
+export const DRIFT_PX = 24;
+
+/** What moves by itself when the photo changes: title, date, grid link, blurb and camera. */
+const parts = (el: Element): HTMLElement[] => [
+    ...el.querySelectorAll<HTMLElement>('[data-panel=title] > *, [data-bottom] > *'),
+];
+
+/** The title leads. The grid link is the same for every photo, so it only fades. */
+const delayOf = (el: Element): number => (el.matches('h1, .grid-button') ? 0 : LATE_MS);
+const driftOf = (el: Element): number => (el.matches('.grid-button') ? 0 : DRIFT_PX);
 
 /**
- * Changes the panels with `render` at once, but shows it as the old ones fading out and then the new ones fading in: a
- * copy of the old ones, for the eyes only, stays on top for the first half. Returns a function that ends it early.
+ * Changes the panels with `render` at once, but shows it as the old ones fading out and then the new ones fading in,
+ * both drifting the way the photo goes (`direction` 1: to the next one, so to the left). A copy of the old ones, for the
+ * eyes only, stays on top meanwhile; if a drag left the panels at `offsetPx`, it goes on from there with the old photo.
+ * Returns a function that ends it early.
  */
-export function crossfadePanels(root: HTMLElement, render: () => void): () => void {
-    const title = root.querySelector('[data-panel=title]');
-    const opacity = title ? getComputedStyle(title).opacity : '0'; // less than 1 if an earlier change is still fading in
-
+export function crossfadePanels(
+    root: HTMLElement,
+    direction: 1 | -1,
+    offsetPx: number,
+    render: () => void,
+): () => void {
     const ghost = document.createElement('div');
 
     ghost.className = 'panel-ghost';
     ghost.inert = true;
     ghost.ariaHidden = 'true';
 
-    for (const el of root.querySelectorAll(':scope > [data-panel], :scope > [data-bottom]')) {
-        ghost.append(el.cloneNode(true));
+    for (const el of blocks(root)) {
+        const copy = el.cloneNode(true) as HTMLElement;
+
+        copy.style.opacity = getComputedStyle(el).opacity; // less than 1 if it is still fading back in after a drag
+        ghost.append(copy);
     }
 
+    // Where the old ones are now: on their way in, if an earlier change is still running.
+    const from = parts(root).map((el) => {
+        const { opacity, translate } = getComputedStyle(el);
+
+        return { opacity, translate };
+    });
+
+    const copies = parts(ghost);
     const blurb = ghost.querySelector('[data-panel=blurb]');
     const scrolled = root.querySelector('[data-panel=blurb]')?.scrollTop ?? 0;
 
@@ -173,12 +219,37 @@ export function crossfadePanels(root: HTMLElement, render: () => void): () => vo
         blurb.scrollTop = scrolled; // a copy starts at the top
     }
 
-    const out = ghost.animate([{ opacity }, { opacity: 0 }], FADE_MS);
+    copies.forEach((el, i) => {
+        el.animate([from[i] ?? {}, { opacity: 0, translate: `${-direction * driftOf(el)}px` }], {
+            duration: FADE_MS,
+            delay: delayOf(el),
+            easing: 'ease-in',
+            fill: 'both',
+        });
+    });
 
-    out.onfinish = () => ghost.remove();
+    if (offsetPx) {
+        // A shaky click leaves an offset too, but is no drag: the panels go back and only drift.
+        const to = Math.abs(offsetPx) < TAP_MAX_PX ? 0 : -direction * root.clientWidth;
 
-    const fadeIns = [...root.querySelectorAll('[data-panel]')].map((el) =>
-        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay: FADE_MS, fill: 'backwards' }),
+        for (const el of ghost.children) {
+            el.animate([{ translate: `${offsetPx}px` }, { translate: `${to}px` }], {
+                duration: 2 * FADE_MS,
+                easing: 'ease-out',
+            });
+        }
+    }
+
+    ghost.animate(null, FADE_MS + LATE_MS).onfinish = () => ghost.remove(); // only a timer
+
+    const fadeIns = parts(root).map((el) =>
+        el.animate(
+            [
+                { opacity: 0, translate: `${direction * driftOf(el)}px` },
+                { opacity: 1, translate: '0px' },
+            ],
+            { duration: FADE_MS, delay: FADE_MS + delayOf(el), easing: 'ease-out', fill: 'backwards' },
+        ),
     );
 
     return () => {

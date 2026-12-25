@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
+import { TAP_MAX_PX } from '../src/client/viewer/gestures';
 
 // Image origin is not reachable in tests: serve the fixture JPEG for the slug in the URL.
 test.beforeEach(async ({ page }) => {
@@ -915,6 +916,187 @@ test('dragging past the first photo resists', async ({ page }) => {
     await settled(page);
 
     expect(await slotX(page)).toBe(0);
+});
+
+const blockX = (page: Page) =>
+    page
+        .locator('main[data-view=photo] > :is([data-panel], [data-bottom])')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+
+test('the panels go along with a sideways drag, faster than the photo, and spring back', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W / 2, H / 2);
+    await page.mouse.down();
+
+    // Past the first photo, then towards the next one.
+    for (const dx of [300, -300]) {
+        await page.mouse.move(W / 2 + dx, H / 2, { steps: 5 });
+
+        const slot = await slotX(page);
+        const photo = (await photoWindows(page))[0]?.inside ?? NaN;
+
+        expect(Math.sign(slot)).toBe(Math.sign(dx));
+        expect(photo * Math.sign(dx)).toBeLessThan(0); // behind its window, and so behind the panels
+
+        for (const left of await blockX(page)) {
+            expect(Math.round(left)).toBe(slot);
+        }
+    }
+
+    await page.mouse.move(W / 2 - 20, H / 2); // let go near where it began, or it would be a swipe
+    await page.mouse.up();
+    await settled(page);
+
+    expect(await blockX(page)).toEqual([0, 0]);
+});
+
+test('the old panels go on from where a drag to another photo left them', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.mouse.move(W * 0.8, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W * 0.4, H / 2, { steps: 4 });
+
+    const dragged = (await blockX(page))[0] ?? NaN;
+
+    expect(dragged).toBeLessThan(-400);
+
+    // The title of the old photo right after the release, and a little later.
+    await page.evaluate(() => {
+        addEventListener(
+            'pointerup',
+            () => {
+                const x = [0, 100].map((ms) => {
+                    for (const a of document.getAnimations()) {
+                        a.pause();
+                        a.currentTime = ms;
+                    }
+
+                    return document.querySelector('.panel-ghost > *')?.getBoundingClientRect().left ?? NaN;
+                });
+
+                document.body.dataset['ghost'] = x.join(' ');
+
+                for (const a of document.getAnimations()) {
+                    a.play();
+                }
+            },
+            { once: true },
+        );
+    });
+    await page.mouse.up();
+
+    const [start, later] = ((await page.locator('body').getAttribute('data-ghost')) ?? '').split(' ').map(Number);
+
+    expect(start).toBeCloseTo(dragged, 0);
+    expect(later).toBeLessThan(dragged - 100);
+
+    await settled(page);
+
+    expect(await blockX(page)).toEqual([0, 0]);
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+});
+
+test('a shaky click on the edge drifts the old panels like a steady one', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+    await page.evaluate(() => {
+        addEventListener(
+            'pointerup',
+            () => {
+                for (const a of document.getAnimations()) {
+                    a.pause();
+                    a.currentTime = 100;
+                }
+
+                const old = document.querySelector('.panel-ghost > *');
+
+                document.body.dataset['ghost'] = String(old?.getBoundingClientRect().left);
+            },
+            { once: true },
+        );
+    });
+    await page.mouse.move(W * 0.95, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W * 0.95 - 8, H / 2); // less than 10 px is still a click
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+
+    expect(Math.abs(Number(await page.locator('body').getAttribute('data-ghost')))).toBeLessThan(TAP_MAX_PX);
+});
+
+for (const [name, slug, sign, act] of [
+    ['ArrowLeft on the first photo', 'harbour-dusk', 1, (page: Page) => page.keyboard.press('ArrowLeft')],
+    ['ArrowRight on the last photo', 'plain-room', -1, (page: Page) => page.keyboard.press('ArrowRight')],
+    ['a click on the left edge of the first photo', 'harbour-dusk', 1, (page: Page) => page.mouse.click(20, H / 2)],
+] as const) {
+    test(`${name} nudges the photo and the panels together`, async ({ page }) => {
+        await open(page, slug);
+
+        // Stops every slide half way, where the nudge is the furthest out.
+        await page.evaluate(() => {
+            const { animate } = Element.prototype;
+
+            Element.prototype.animate = function (...args) {
+                const a = animate.apply(this, args);
+
+                a.pause();
+                a.currentTime = 150;
+
+                return a;
+            };
+        });
+        await act(page);
+
+        expect(await slotX(page)).toBe(24 * sign);
+
+        for (const left of await blockX(page)) {
+            expect(left).toBeCloseTo(24 * sign, 1);
+        }
+
+        await page.evaluate(() => {
+            for (const a of document.getAnimations()) {
+                a.play();
+            }
+        });
+        await settled(page);
+
+        expect(await slotX(page)).toBe(0);
+        expect(new URL(page.url()).pathname).toBe(`/photos/${slug}`);
+    });
+}
+
+test('the other arrow key during a nudge still slides', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    const sliding = await page.evaluate(() => {
+        for (const key of ['ArrowLeft', 'ArrowRight']) {
+            dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+        }
+
+        return document.querySelector('.panel-ghost') !== null;
+    });
+
+    expect(sliding).toBe(true);
+
+    await settled(page);
+
+    expect(await blockX(page)).toEqual([0, 0]);
+});
+
+test('a held arrow key or reduced motion does not nudge', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    const running = (repeat: boolean) =>
+        page.evaluate((r) => {
+            dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true, repeat: r }));
+
+            return document.getAnimations().length;
+        }, repeat);
+
+    expect(await running(true)).toBe(0);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    expect(await running(false)).toBe(0);
 });
 
 /** The loaded photos' windows from left to right, and how far each photo sits from the left edge of its window. */

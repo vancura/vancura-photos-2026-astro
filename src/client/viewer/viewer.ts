@@ -12,10 +12,13 @@ import { AXIS_MIN_PX, classifyGesture, RESIST_FRACTION, resist, TAP_MAX_PX, zone
 import { loadOrder, navMode, neighbours } from './nav';
 import {
     crossfadePanels,
+    DRIFT_PX,
     dimPanels,
     readPanelsVisible,
     renderPanels,
     setPanelsVisible,
+    shiftPanels,
+    slidePanels,
     writePanelsVisible,
 } from './panels';
 import './viewer.css';
@@ -132,7 +135,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     live.setAttribute('aria-live', 'polite');
 
     let anim: Animation | null = null;
-    let lags: Animation[] = []; // the photos' part of a sideways slide, in step with `anim`
+    let lags: Animation[] = []; // what the photos and panels do during a sideways slide, in step with `anim`
+    let nudging = false; // `anim` is only the nudge at an end of the list: a key the other way still slides
     let mode: 'fill' | 'fit' = 'fill';
     let fitting = false;
     let drag: {
@@ -338,6 +342,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
 
         lags = [];
+        nudging = false;
 
         track.classList.remove('animating');
 
@@ -358,33 +363,66 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         return `${-PARALLAX * slotX}px`;
     }
 
-    /** Puts the track at `px` with the photos lagging behind it; 0 is at rest. */
+    /** Puts the track and the panels at `px`, with the photos lagging behind them; 0 is at rest. */
     function moveTrack(px: number): void {
         track.style.transform = px ? `translate3d(${px}px, 0, 0)` : '';
 
         for (const s of slots) {
             s.frame.style.translate = px ? lag(s, px) : '';
         }
+
+        shiftPanels(root, px);
     }
 
-    /** Slides the track from `fromPx` back home; no-op under reduced motion. */
-    function slideHome(fromPx: number): void {
+    /**
+     * Slides the track from the first position in `path` through any others and back home; no-op under reduced motion. The
+     * panels go along, unless `withPanels` is false: the photo changes, and so do they (`crossfadePanels`).
+     */
+    function slideHome(path: number[], withPanels = true): void {
         if (reducedMotion.matches) {
             return;
         }
 
         track.classList.add('animating');
 
-        const timing = { duration: SLIDE_MS, easing: 'ease-out' };
+        // Slows down into each position, and starts gently from one it stopped at.
+        const steps = [...path, 0].map((px, i) => ({ px, easing: i ? 'ease-in-out' : 'ease-out' }));
 
         anim = track.animate(
-            [{ transform: `translate3d(${fromPx}px, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-            timing,
+            steps.map(({ px, easing }) => ({ transform: `translate3d(${px}px, 0, 0)`, easing })),
+            SLIDE_MS,
         );
 
-        lags = slots.map((s) => s.frame.animate([{ translate: lag(s, fromPx) }, { translate: lag(s, 0) }], timing));
+        lags = slots.map((s) =>
+            s.frame.animate(
+                steps.map(({ px, easing }) => ({ translate: lag(s, px), easing })),
+                SLIDE_MS,
+            ),
+        );
+
+        if (withPanels) {
+            lags.push(
+                ...slidePanels(
+                    root,
+                    steps.map(({ px, easing }) => ({ translate: `${px}px`, easing })),
+                    SLIDE_MS,
+                ),
+            );
+        }
 
         anim.onfinish = stop;
+    }
+
+    /**
+     * There is no photo that way (1: after the last, -1: before the first): the photo and panels give a little and come
+     * back. `offsetPx` is where a shaky tap left the track.
+     */
+    function nudge(direction: 1 | -1, offsetPx = 0): void {
+        stop();
+
+        nudging = true;
+
+        slideHome([offsetPx, -direction * DRIFT_PX]);
     }
 
     /**
@@ -450,14 +488,14 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         // Slots already sit at their new places: start the track one photo and bar back and slide it home.
         if (slide) {
-            slideHome(direction * (root.clientWidth + BAR_PX) + offsetPx);
+            slideHome([direction * (root.clientWidth + BAR_PX) + offsetPx], false);
         }
 
         const p = photo(index);
         const endPrevious = endCrossfade;
 
         if (slide && !reducedMotion.matches) {
-            endCrossfade = crossfadePanels(root, () => showInfo(p));
+            endCrossfade = crossfadePanels(root, direction, offsetPx, () => showInfo(p));
         } else {
             endCrossfade = () => {};
 
@@ -579,7 +617,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     /**
      * Carries out a gesture:
      *
-     * - tap at the left or right edge, or a sideways swipe: previous or next photo.
+     * - tap at the left or right edge, or a sideways swipe: previous or next photo; a tap nudges if there is none.
      * - tap in the centre: fill <-> fit.
      * - swipe up: show the panels.
      *
@@ -608,8 +646,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             return goTo(target, 'animate', offsetPx);
         }
 
+        if (intent.kind === 'tap' && intent.zone !== 'centre') {
+            return nudge(intent.zone === 'left' ? -1 : 1, offsetPx);
+        }
+
         if (offsetPx !== 0) {
-            slideHome(offsetPx);
+            slideHome([offsetPx]);
         } // spring back
 
         if (intent.kind === 'tap' && intent.zone === 'centre') {
@@ -786,7 +828,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         if (e.type === 'pointercancel') {
             if (d.offset !== 0) {
-                slideHome(d.offset);
+                slideHome([d.offset]);
             }
 
             if (d.axis === 'y') {
@@ -858,7 +900,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             const offset = cancelDrag();
 
             if (offset !== 0) {
-                slideHome(offset);
+                slideHome([offset]);
             }
 
             if (!e.repeat) {
@@ -884,10 +926,18 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         const to = e.key === 'ArrowRight' ? next : prev;
 
         if (to === null) {
+            if (!e.repeat && !anim && !drag) {
+                nudge(e.key === 'ArrowRight' ? 1 : -1);
+            }
+
             return;
         }
 
-        const how = navMode({ animating: anim !== null, repeat: e.repeat, reducedMotion: reducedMotion.matches });
+        const how = navMode({
+            animating: anim !== null && !nudging,
+            repeat: e.repeat,
+            reducedMotion: reducedMotion.matches,
+        });
 
         goTo(to, how, cancelDrag());
     }
@@ -968,6 +1018,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             stop();
             endCrossfade();
 
+            moveTrack(0); // left mid-drag: the panels stay in the page
             dimPanels(root, 0);
 
             for (const s of slots) {

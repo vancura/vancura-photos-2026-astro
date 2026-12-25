@@ -82,6 +82,10 @@ wrong.
 - A drag past the first or last photo starts at the speed of the pointer and slows to a stop at a fifth of the screen
   (rubber-band; `resist` in `gestures.ts`). (Owner, 2026-12-25.) A key press during a drag cancels it: the track goes
   back to rest and the rest of that pointer gesture does nothing.
+- The panels drift 24 px on a slide instead of crossing the screen with the photo: small enough to read as a detail, and
+  it leaves room for the date to trail the title by 50 ms. (24 px is a first guess, `DRIFT_PX` in `panels.ts`, used for
+  the nudge too.) During a drag they do follow the pointer, slightly faster than the photo, on every photo and not only
+  past the ends. (Owner, 2026-12-25.)
 - The bar between two photos looks like the one in iOS Photos. (Owner, 2026-12-25; 30% parallax was too much, 15% is
   right.) It is not an element over the photos: the slots stand 16 px apart, so the viewer's black background shows, and
   each photo lags inside its slot, which crops it. Nothing covers an HDR image.

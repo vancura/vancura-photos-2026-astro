@@ -264,6 +264,13 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - A drag that leads nowhere (up, or past the first or last photo) fades the info panels as it slows down; they come back
   when it ends. A slide to another photo fades the old panels out, then the new ones in; a jump and reduced motion do
   not.
+- The panels move with the photo's direction. On a slide to another photo the old title drifts 24 px the way the photo
+  goes while it fades out, and the new one drifts in from the side the new photo comes from. The date, the blurb and the
+  camera settings do the same 50 ms later. The grid button only fades: it is the same for every photo.
+- The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
+  it. Let go as a swipe, the old ones go on with the old photo while they fade out.
+- At the first or last photo, an arrow key or a click on the edge nudges the photo and the panels 24 px and back, to
+  show that nothing is there; a held key and reduced motion do not.
 - The mouse cursor shows what the mouse can do, and follows a change made with a key at once: a left/right arrow over an
   edge zone that leads to another photo, the plain cursor over one that does not, a zoom out (fill) or zoom in (fit) in
   the centre. Panels show the plain cursor. During a drag it is a small disc, over the panels too. These five are drawn:

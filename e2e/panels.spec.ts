@@ -471,11 +471,11 @@ const afterArrow = (page: Page) =>
     page.evaluate(() => {
         dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
 
-        const title = document.querySelector('main[data-view=photo] [data-panel=title]');
+        const title = document.querySelector('main[data-view=photo] [data-panel=title] h1');
 
         return {
             old: [...document.querySelectorAll('.panel-ghost h1')].map((h) => h.textContent),
-            title: title?.querySelector('h1')?.textContent,
+            title: title?.textContent,
             opacity: title ? getComputedStyle(title).opacity : null,
         };
     });
@@ -488,6 +488,52 @@ test('changing the photo fades the old panels out, then the new ones in', async 
     await expect(page.locator('.panel-ghost')).toHaveCount(0);
     await expect(page.locator('[data-panel=title]')).toHaveCSS('opacity', '1');
 });
+
+// Only Harbour at dusk has a blurb and camera settings, which trail with the date.
+for (const [key, from, sign, trailing] of [
+    ['ArrowRight', 'harbour-dusk', 1, 1],
+    ['ArrowLeft', 'ridge-pano', -1, 3],
+] as const) {
+    test(`${key}: the panels drift the way the photo goes, the date after the title`, async ({ page }) => {
+        await open(page, from);
+
+        const drift = await page.evaluate(
+            ([k, s]) => {
+                dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true }));
+
+                const animations = document.getAnimations();
+                const root = document.querySelector('main[data-view=photo]');
+
+                /** How far the elements are towards where the new photo comes from, `ms` after the key. */
+                const at = (ms: number, selector: string): number[] => {
+                    for (const a of animations) {
+                        a.pause();
+                        a.currentTime = ms;
+                    }
+
+                    return [...(root?.querySelectorAll(selector) ?? [])].map(
+                        (el) => parseFloat(getComputedStyle(el).translate) * s || 0,
+                    );
+                };
+
+                return {
+                    oldTitle: at(100, '.panel-ghost h1'),
+                    oldDate: at(100, '.panel-ghost time'),
+                    title: at(200, '[data-panel=title] h1'),
+                    late: at(200, '[data-panel=title] time, [data-panel=blurb], [data-panel=camera]'),
+                    grid: at(200, '[data-panel=title] a'),
+                };
+            },
+            [key, sign] as const,
+        );
+
+        expect(drift.oldTitle[0]).toBeLessThan(drift.oldDate[0] ?? NaN);
+        expect(drift.oldDate[0]).toBeLessThan(0);
+        expect(drift.title[0]).toBeGreaterThan(0);
+        expect(drift.title[0]).toBeLessThan(24);
+        expect(drift).toMatchObject({ late: Array(trailing).fill(24), grid: [0] });
+    });
+}
 
 test('reduced motion: changing the photo changes the panels at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
