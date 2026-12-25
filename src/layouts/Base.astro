@@ -18,12 +18,16 @@ const url = `${ORIGIN}${canonicalPath}`;
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
         <meta name="color-scheme" content="dark" />
+
         <title>{title}</title>
+
         <meta name="description" content={description} />
+
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.vancura.dev" crossorigin />
+
         <link
             rel="preload"
             href="https://fonts.vancura.dev/InnovatorGrotesk-Regular.woff2"
@@ -31,6 +35,7 @@ const url = `${ORIGIN}${canonicalPath}`;
             type="font/woff2"
             crossorigin
         />
+
         <link
             rel="preload"
             href="https://fonts.vancura.dev/SwearDeck-Medium.woff2"
@@ -38,18 +43,24 @@ const url = `${ORIGIN}${canonicalPath}`;
             type="font/woff2"
             crossorigin
         />
+
         <link rel="canonical" href={url} />
         <link rel="alternate" type="application/rss+xml" title="vancura.photos" href="/rss.xml" />
+
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="vancura.photos" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={url} />
+
         {ogImage && <meta property="og:image" content={ogImage} />}
+
         <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
+
         {ogImage && <meta name="twitter:image" content={ogImage} />}
+
         <slot name="head" />
     </head>
 
