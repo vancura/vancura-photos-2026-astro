@@ -622,7 +622,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
 
     /**
-     * Shows what the mouse can do where it is: a grabbing hand during a drag, an arrow over an edge that leads to another
+     * Shows what the mouse can do where it is: a small disc during a drag, an arrow over an edge that leads to another
      * photo, nothing special over one that does not, else a zoom for the fill <-> fit click. Called on every change of
      * these, as the browser sends no move when a key makes it. The root is fixed at inset 0, so mouseX is already a
      * position within it.
@@ -633,13 +633,14 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         const dragging = drag?.axis ? 'grabbing' : '';
 
         const idle = {
-            left: prev === null ? 'auto' : 'w-resize',
+            left: prev === null ? '' : 'w-resize',
             centre: mode === 'fill' ? 'zoom-out' : 'zoom-in',
-            right: next === null ? 'auto' : 'e-resize',
+            right: next === null ? '' : 'e-resize',
         };
 
-        root.style.cursor = dragging; // the panels take theirs from here
-        track.style.cursor = dragging || idle[zone];
+        // Drawn in viewer.css.
+        root.dataset['cursor'] = dragging; // the panels take theirs from here
+        track.dataset['cursor'] = dragging || idle[zone];
     }
 
     /** Starts a drag, unless the press is on a link, a button or a panel, or is not the main button or first finger. */
@@ -962,7 +963,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             delete root.dataset['mode'];
             delete root.dataset['panels'];
 
-            root.style.cursor = ''; // left mid-drag
+            delete root.dataset['cursor']; // left mid-drag
 
             stop();
             endCrossfade();

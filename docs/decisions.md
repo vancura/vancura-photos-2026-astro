@@ -104,6 +104,8 @@ wrong.
 - Client navigation updates the canonical link, the title and `<meta name="description">` (`ClientPhoto.description`,
   filled by the same `describe` the static page uses; the grid and the entry page's own text are put back by
   `src/client/app.ts`). The `og:` and `twitter:` tags stay as the entry page rendered them.
+- **Mouse cursors are images the browser draws** (CSS `cursor`), not an element that follows the mouse, which would lag
+  and need code on every move. (Owner, 2026-12-25.)
 
 ## Styling (2026-12-20)
 

@@ -31,11 +31,13 @@ const box = (page: Page) =>
     });
 const settled = (page: Page) => page.waitForFunction(() => document.getAnimations().length === 0);
 const mode = (page: Page) => page.locator('main[data-view=photo]').getAttribute('data-mode');
+
+/** The browser's own cursor behind the drawn one, which names it: the last in the list. */
 const cursorAt = (page: Page, x: number, y: number) =>
     page.evaluate(
         ([px, py]) => {
             const el = document.elementFromPoint(px ?? 0, py ?? 0);
-            return el ? getComputedStyle(el).cursor : null;
+            return el ? getComputedStyle(el).cursor.split(', ').at(-1) : null;
         },
         [x, y],
     );
@@ -130,7 +132,7 @@ for (const [name, dx, dy] of [
         const x = W * 0.6;
         const y = H * 0.4;
         const title = page.getByRole('heading', { name: 'Harbour at dusk' });
-        const titleCursor = () => title.evaluate((el) => getComputedStyle(el).cursor);
+        const titleCursor = () => title.evaluate((el) => getComputedStyle(el).cursor.split(', ').at(-1));
 
         await page.mouse.move(x, y);
         await page.mouse.down();
@@ -151,6 +153,30 @@ for (const [name, dx, dy] of [
     });
 }
 
+test('each cursor is drawn, sharp on a 2x display too, and there before its first use', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    for (const name of ['zoom-in', 'zoom-out', 'w-resize', 'e-resize', 'grabbing']) {
+        const drawn = await page.locator('main[data-view=photo]').evaluate(async (el, cursor) => {
+            el.dataset['cursor'] = cursor;
+
+            const value = getComputedStyle(el).cursor;
+            const widths = [];
+
+            for (const [, src] of value.matchAll(/url\("([^"]+)"\)/g)) {
+                const img = new Image();
+                img.src = src ?? '';
+                await img.decode();
+                widths.push(src?.startsWith('data:') ? img.naturalWidth : 'fetched');
+            }
+
+            return { widths, end: value.slice(value.lastIndexOf(')') + 1) };
+        }, name);
+
+        expect(drawn).toEqual({ widths: [32, 64], end: ` 16 16, ${name}` });
+    }
+});
+
 test('Back during a drag does not leave the grabbing hand on the next photo', async ({ page }) => {
     await page.goto('/photos');
     await page.locator('a[data-slug=harbour-dusk]').click();
@@ -162,7 +188,9 @@ test('Back during a drag does not leave the grabbing hand on the next photo', as
     await page.goBack();
     await expect(page.locator('main[data-mode]')).toHaveCount(0);
 
-    expect(await page.locator('main[data-view=photo]').evaluate((el) => el.style.cursor)).toBe('');
+    expect(await page.locator('main[data-view=photo]').evaluate((el) => getComputedStyle(el).cursor)).toMatch(
+        /, auto$/,
+    );
 });
 
 test('clicks on panels and links are not viewer taps', async ({ page }) => {

@@ -23,8 +23,14 @@
     color-scheme: dark;
     background: #000;
     color: #fff;
+
     /* No pinch-zoom anywhere (owner decision), but pages still scroll by touch; the viewer narrows it to none. */
     touch-action: pan-x pan-y;
+
+    /* The drawn arrow, wherever nothing sets another cursor; over text too, instead of the browser's text cursor. */
+    cursor:
+        image-set(url("../client/cursors/default.png?inline") 1x, url("../client/cursors/default@2x.png?inline") 2x) 8 5,
+        auto;
 }
 
 /* app.ts: which view is showing. The grid stays laid out under the viewer so its scroll position survives. */
@@ -72,6 +78,12 @@ html[data-opening]::view-transition-group(*) {
 
 a {
     color: inherit;
+
+    /* The drawn hand; a browser that rejects the image keeps its own. */
+    cursor:
+        image-set(url("../client/cursors/pointer.png?inline") 1x, url("../client/cursors/pointer@2x.png?inline") 2x) 11
+        5,
+        pointer;
 }
 
 [data-view="photo"] {

@@ -168,3 +168,29 @@ for (const [path, type] of [
         expect(res.headers()['content-type']).toMatch(type);
     });
 }
+
+test('the plain cursor is a drawn arrow on every kind of page', async ({ page }) => {
+    for (const path of ['/', '/photos', '/contact', '/photos/harbour-dusk']) {
+        await page.goto(path);
+
+        const arrow = await page.locator('main').evaluate((el) => getComputedStyle(el).cursor);
+
+        expect(arrow.match(/url\("data:image\/png/g)).toHaveLength(2); // 1x and 2x, in the CSS so nothing is fetched
+        expect(arrow).toMatch(/ 8 5, auto$/); // clicks with the tip
+    }
+});
+
+test('every link shows the drawn hand', async ({ page }) => {
+    for (const path of ['/', '/photos', '/contact', '/photos/harbour-dusk', '/no-such-page']) {
+        await page.goto(path);
+
+        const hands = await page.locator('a').evaluateAll((links) => links.map((a) => getComputedStyle(a).cursor));
+
+        expect(hands.length).toBeGreaterThan(0);
+
+        for (const hand of hands) {
+            expect(hand.match(/url\("data:image\/png/g)).toHaveLength(2);
+            expect(hand).toMatch(/ 11 5, pointer$/); // clicks with the fingertip
+        }
+    }
+});

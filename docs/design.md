@@ -266,7 +266,10 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   not.
 - The mouse cursor shows what the mouse can do, and follows a change made with a key at once: a left/right arrow over an
   edge zone that leads to another photo, the plain cursor over one that does not, a zoom out (fill) or zoom in (fit) in
-  the centre. Panels and links keep the browser's own. During a drag it is a grabbing hand, over the panels too.
+  the centre. Panels show the plain cursor. During a drag it is a small disc, over the panels too. These five are drawn:
+  a black sign on a white disc. The plain cursor is a drawn white arrow with a thin soft edge, on every page and over
+  text too; every link shows a matching hand, the photos in the grid included. An iPad with a trackpad or mouse keeps
+  its own round pointer.
 
 ### Loading and memory
 

@@ -1,3 +1,5 @@
+/* biome-ignore-all lint/suspicious/noDuplicateProperties: each cursor has a fallback for browsers that reject its image */
+
 .viewer-frame > img {
     display: block;
     width: 100%;
@@ -13,4 +15,43 @@
 [data-view="photo"][data-mode] {
     touch-action: none;
     overscroll-behavior: none;
+}
+
+/*
+ * The mouse cursors `updateCursor` picks. The first line is for a browser that does not take the drawn one. `?inline`
+ * keeps the images in the CSS: one fetched on first use shows the browser's own cursor until it arrives.
+ */
+[data-cursor="zoom-in"] {
+    cursor: zoom-in;
+    cursor:
+        image-set(url("../cursors/zoom-in.png?inline") 1x, url("../cursors/zoom-in@2x.png?inline") 2x) 16 16,
+        zoom-in;
+}
+
+[data-cursor="zoom-out"] {
+    cursor: zoom-out;
+    cursor:
+        image-set(url("../cursors/zoom-out.png?inline") 1x, url("../cursors/zoom-out@2x.png?inline") 2x) 16 16,
+        zoom-out;
+}
+
+[data-cursor="w-resize"] {
+    cursor: w-resize;
+    cursor:
+        image-set(url("../cursors/w-resize.png?inline") 1x, url("../cursors/w-resize@2x.png?inline") 2x) 16 16,
+        w-resize;
+}
+
+[data-cursor="e-resize"] {
+    cursor: e-resize;
+    cursor:
+        image-set(url("../cursors/e-resize.png?inline") 1x, url("../cursors/e-resize@2x.png?inline") 2x) 16 16,
+        e-resize;
+}
+
+[data-cursor="grabbing"] {
+    cursor: grabbing;
+    cursor:
+        image-set(url("../cursors/grabbing.png?inline") 1x, url("../cursors/grabbing@2x.png?inline") 2x) 16 16,
+        grabbing;
 }
