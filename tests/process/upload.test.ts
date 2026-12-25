@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Manifest } from '../../src/content/schema';
 import { run } from '../../scripts/process';
 import type { renderPhoto } from '../../scripts/process/render';
 import type { ListableStore } from '../../scripts/process/upload';
+import type { Manifest } from '../../src/content/schema';
 
 vi.mock('../../scripts/process/ultrahdr', () => ({ assertUltrahdrHealthy: async () => {} }));
 

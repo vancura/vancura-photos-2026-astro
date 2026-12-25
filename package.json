@@ -20,7 +20,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check && tsc --noEmit",
-    "lint": "biome check . && prettier --check \"**/*.{md,yml,yaml}\"",
+    "lint": "biome check . && prettier --check \"**/*.{md,yml,yaml}\" && tsx scripts/lint-yaml.ts",
     "format": "biome check --write . && prettier --write \"**/*.{md,yml,yaml}\"",
     "spell": "git ls-files \"*.ts\" \"*.js\" \"*.mjs\" \"*.astro\" \"*.md\" \"*.css\" \"*.json\" \"*.jsonc\" \"*.yml\" \"*.yaml\" \"*.sh\" | cspell --no-progress --file-list stdin",
     "knip": "knip",

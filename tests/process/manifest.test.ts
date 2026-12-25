@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import type { Manifest, PhotoMeta } from '../../src/content/schema';
 import {
     DEFAULT_IMAGE_ORIGIN,
     inputHash,
@@ -14,6 +13,7 @@ import {
 } from '../../scripts/process/manifest';
 import type { PhotoSource } from '../../scripts/process/scan';
 import { r2Store } from '../../scripts/process/upload';
+import type { Manifest, PhotoMeta } from '../../src/content/schema';
 
 const entry = (slug: string, names: string[]) => ({
     slug,

@@ -10,7 +10,14 @@ const sizes = (r: number) =>
 ---
 
 <Base title="Photos - vancura.photos" description="All photos on vancura.photos." canonicalPath="/photos">
-    <noscript slot="head"><style>.grid{visibility:visible!important;animation:none!important}</style></noscript>
+    <noscript slot="head">
+        <style>
+            .grid {
+                visibility: visible !important;
+                animation: none !important;
+            }
+        </style>
+    </noscript>
 
     <header class="grid-header flex justify-between p-4">
         <a class="font-serif font-medium" href="/">vancura.photos</a>
@@ -18,25 +25,23 @@ const sizes = (r: number) =>
     </header>
 
     <main class="grid" data-view="grid">
-        {
-            photos.map((p, i) => (
-                <a
-                    href={`/photos/${p.slug}`}
-                    data-slug={p.slug}
-                    style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
-                >
-                    <img
-                        src={pickSource(p.sources, 0)?.url}
-                        srcset={srcset(p.sources)}
-                        sizes={sizes(p.width / p.height)}
-                        alt={p.alt}
-                        width={p.width}
-                        height={p.height}
-                        loading={i < 6 ? 'eager' : 'lazy'}
-                        fetchpriority={i === 0 ? 'high' : undefined}
-                    />
-                </a>
-            ))
-        }
+        {photos.map((p, i) => (
+            <a
+                href={`/photos/${p.slug}`}
+                data-slug={p.slug}
+                style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
+            >
+                <img
+                    src={pickSource(p.sources, 0)?.url}
+                    srcset={srcset(p.sources)}
+                    sizes={sizes(p.width / p.height)}
+                    alt={p.alt}
+                    width={p.width}
+                    height={p.height}
+                    loading={i < 6 ? 'eager' : 'lazy'}
+                    fetchpriority={i === 0 ? 'high' : undefined}
+                />
+            </a>
+        ))}
     </main>
 </Base>

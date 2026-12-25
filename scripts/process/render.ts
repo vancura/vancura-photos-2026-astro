@@ -1,17 +1,17 @@
-import sharp from 'sharp';
-import type { PhotoMeta } from '../../src/content/schema';
-import { ContentError } from '../../src/content/load';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
+import { ContentError } from '../../src/content/load';
+import type { PhotoMeta } from '../../src/content/schema';
 import { JPEG_QUALITY, OG_SIZE } from './config';
+import { quantize16To8 } from './dither';
 import { attachIcc, readIccCicp, readIccColorants } from './icc';
 import { ladderFor } from './ladder';
 import { outputName } from './names';
 import { renderOg } from './og';
 import { packHdrRaw } from './pack';
-import { quantize16To8 } from './dither';
+import { type GainMapScaling, measurePeakNits, minBoost, peakFromXmp, ratioQuantile, resolvePeak } from './scaling';
 import type { PhotoSource } from './scan';
 import { thumbhashOf } from './thumbhash';
-import { measurePeakNits, minBoost, peakFromXmp, ratioQuantile, resolvePeak, type GainMapScaling } from './scaling';
 import { encodeGainMap } from './ultrahdr';
 
 /** One finished JPEG, ready to upload; `width` is in pixels, or `og` for the link preview image. */

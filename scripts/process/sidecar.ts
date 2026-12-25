@@ -2,7 +2,7 @@ import { access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { ContentError } from '../../src/content/load';
-import { ExifParseError, readExifDefaults, type ExifDefaults } from './exif';
+import { type ExifDefaults, ExifParseError, readExifDefaults } from './exif';
 import type { PhotoSource } from './scan';
 
 /**

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // Image origin is not reachable in tests: serve the fixture JPEG for the slug in the URL.
 test.beforeEach(async ({ page }) => {

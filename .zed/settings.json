@@ -12,7 +12,8 @@
         }
       },
       "code_actions_on_format": {
-        "source.fixAll.biome": true
+        "source.fixAll.biome": true,
+        "source.organizeImports.biome": true
       },
       "format_on_save": "on"
     },
@@ -23,7 +24,8 @@
         }
       },
       "code_actions_on_format": {
-        "source.fixAll.biome": true
+        "source.fixAll.biome": true,
+        "source.organizeImports.biome": true
       },
       "format_on_save": "on"
     },
@@ -33,6 +35,10 @@
           "name": "biome"
         }
       },
+      "code_actions_on_format": {
+        "source.fixAll.biome": true,
+        "source.organizeImports.biome": true
+      },
       "format_on_save": "on"
     },
     "JSON": {
@@ -40,6 +46,9 @@
         "language_server": {
           "name": "biome"
         }
+      },
+      "code_actions_on_format": {
+        "source.fixAll.biome": true
       },
       "format_on_save": "on"
     },
@@ -49,6 +58,9 @@
           "name": "biome"
         }
       },
+      "code_actions_on_format": {
+        "source.fixAll.biome": true
+      },
       "format_on_save": "on"
     },
     "CSS": {
@@ -56,6 +68,9 @@
         "language_server": {
           "name": "biome"
         }
+      },
+      "code_actions_on_format": {
+        "source.fixAll.biome": true
       },
       "format_on_save": "on"
     },

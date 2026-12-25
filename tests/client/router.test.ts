@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { historyStep, initialState, urlFor, viewFromPath } from '../../src/client/router';
 import type { HistoryState, View } from '../../src/client/router';
+import { historyStep, initialState, urlFor, viewFromPath } from '../../src/client/router';
 
 const st = (kind: 'photo' | 'grid', openedFromGrid = false): HistoryState => ({
     view: kind === 'photo' ? { kind: 'photo', slug: 'a' } : { kind: 'grid' },

@@ -5,19 +5,19 @@ import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 import { ContentError, sitePaths } from '../../src/content/load';
 import {
-    ManifestSchema,
-    PhotoMetaSchema,
     type Manifest,
     type ManifestEntry,
+    ManifestSchema,
     type PhotoMeta,
+    PhotoMetaSchema,
 } from '../../src/content/schema';
 import { writeFileAtomic } from './atomic';
-import { DEFAULT_IMAGE_ORIGIN, IMAGE_ORIGIN, entryNames, inputHash, renderKey, toEntry } from './manifest';
+import { DEFAULT_IMAGE_ORIGIN, entryNames, IMAGE_ORIGIN, inputHash, renderKey, toEntry } from './manifest';
 import { renderPhoto } from './render';
-import { scanPhotos, type PhotoSource } from './scan';
+import { type PhotoSource, scanPhotos } from './scan';
 import { ensureSidecar } from './sidecar';
 import { assertUltrahdrHealthy } from './ultrahdr';
-import { r2Store, type ListableStore } from './upload';
+import { type ListableStore, r2Store } from './upload';
 
 /** What one run works on. Tests pass their own folders, store and renderer. */
 export type RunOptions = {

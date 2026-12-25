@@ -17,7 +17,7 @@ Read before changing things:
 pnpm run test        # vitest
 pnpm run test:e2e    # playwright (builds fixture sites on ports 4399 and 4398)
 pnpm run check       # astro check + tsc --noEmit (site, tests, scripts/)
-pnpm run lint        # biome + prettier --check; `pnpm run format` fixes
+pnpm run lint        # biome, prettier --check, lint-yaml; `pnpm run format` fixes
 pnpm run preflight   # lint, spell, knip, check, test, test:hooks (pre-push runs it)
 pnpm run build
 pnpm run process --no-upload   # safe: renders into .out/, touches nothing remote
@@ -63,9 +63,10 @@ exact content: run both after the last edit, fix what they find, then commit. Se
   the same change, not later.
 - Search with ripgrep, never `grep`: `rtk rg <pattern> <path>`, or plain `rg` where RTK is missing. Not `rtk grep`,
   which can run the system `grep`. `rg` skips the gitignored `.env`; a recursive `grep` can read it.
-- A Claude edit is formatted by `.claude/hooks/format-file.sh`; a real word cspell rejects goes into `cspell.json`.
-- Indent with 4 spaces; JSON, YAML and Markdown use 2. `pnpm run format` does not format `.astro` markup or shell
-  scripts, so indent those by hand.
+- A Claude edit is formatted and linted by `.claude/hooks/format-file.sh` (unused code only by `pnpm run lint`); a real
+  word cspell rejects goes into `cspell.json`.
+- Indent with 4 spaces; JSON, YAML and Markdown use 2. `pnpm run format` does not format shell scripts, so indent those
+  by hand.
 - Owner rules: pnpm only; TypeScript strict, no `any`, no `!`, `import type`; never swallow errors; no emoji; plain
   hyphen-minus only, never en or em dashes; existing tests are read-only except lines a change forces.
 

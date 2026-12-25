@@ -26,13 +26,6 @@
     "lineWidth": 120,
     "lineEnding": "lf"
   },
-  "assist": {
-    "actions": {
-      "source": {
-        "organizeImports": "off"
-      }
-    }
-  },
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
@@ -50,6 +43,15 @@
   "css": {
     "parser": {
       "tailwindDirectives": true
+    }
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true,
+      "selfCloseVoidElements": "always",
+      "indentScriptAndStyle": true,
+      "whitespaceSensitivity": "css"
     }
   },
   "linter": {
@@ -83,13 +85,11 @@
       "includes": ["**/*.astro"],
       "linter": {
         "rules": {
-          "correctness": {
-            "noUnusedVariables": "off",
-            "noUnusedImports": "off"
+          "a11y": {
+            "useAnchorContent": "off"
           },
-          "style": {
-            "useConst": "off",
-            "useImportType": "off"
+          "complexity": {
+            "noImportantStyles": "off"
           }
         }
       }

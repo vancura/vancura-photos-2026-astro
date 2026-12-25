@@ -5,9 +5,9 @@ import exifr from 'exifr';
 import sharp from 'sharp';
 import { afterEach, expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
-import { PhotoMetaSchema } from '../../src/content/schema';
 import { readExifDefaults } from '../../scripts/process/exif';
 import { ensureSidecar, sidecarYaml } from '../../scripts/process/sidecar';
+import { PhotoMetaSchema } from '../../src/content/schema';
 
 const made: string[] = [];
 

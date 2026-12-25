@@ -2,12 +2,12 @@ import { readFile, writeFile } from 'node:fs/promises';
 import exifr from 'exifr';
 import sharp from 'sharp';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { ContentError } from '../../src/content/load';
-import type { PhotoMeta } from '../../src/content/schema';
 import { readIccCicp } from '../../scripts/process/icc';
 import { renderOg } from '../../scripts/process/og';
 import { displayP3, renderPhoto } from '../../scripts/process/render';
 import { assertUltrahdrHealthy, encodeGainMap } from '../../scripts/process/ultrahdr';
+import { ContentError } from '../../src/content/load';
+import type { PhotoMeta } from '../../src/content/schema';
 import { fixtureHdrPair, fixtureSdrJpgWithGps, iccText, p3PqIcc, removeFixtures } from './fixtures';
 
 const meta = { focus: [0.5, 0.5] } as PhotoMeta;

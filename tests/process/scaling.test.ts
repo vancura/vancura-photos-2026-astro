@@ -1,9 +1,9 @@
 import { crc32 } from 'node:zlib';
 import { expect, test, vi } from 'vitest';
 import {
-    KMIN_CEILING,
     clampPeak,
     encoderFlags,
+    KMIN_CEILING,
     measurePeakNits,
     minBoost,
     peakFromXmp,

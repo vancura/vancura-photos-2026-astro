@@ -1,7 +1,7 @@
-import { crc32, deflateSync } from 'node:zlib';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import sharp from 'sharp';
 import { attachIcc } from '../../scripts/process/icc';
 import { displayP3 } from '../../scripts/process/render';

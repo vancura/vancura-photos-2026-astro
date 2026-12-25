@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ContentError, sitePaths } from '../../src/content/load';
-import { ManifestSchema, type Manifest } from '../../src/content/schema';
+import { type Manifest, ManifestSchema } from '../../src/content/schema';
 import { entryNames } from './manifest';
-import { r2Store, type ListableStore } from './upload';
+import { type ListableStore, r2Store } from './upload';
 
 /** Deletes every R2 object the manifest.json in the working tree does not reference. Refuses an empty or unreadable manifest. */
 export async function prune(store: ListableStore, manifestPath: string): Promise<string[]> {

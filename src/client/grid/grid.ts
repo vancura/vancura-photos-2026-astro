@@ -2,10 +2,10 @@ import type { ClientPhoto } from '../../lib/client-photo';
 import { navigate } from '../app';
 import { urlFor } from '../router';
 import { placeholder } from '../viewer/viewer';
-import { nextIndex } from './keys';
 import type { ArrowKey } from './keys';
-import { layoutGrid } from './layout';
+import { nextIndex } from './keys';
 import type { Box } from './layout';
+import { layoutGrid } from './layout';
 import './grid.css';
 
 /** Control over a mounted grid. `focus` moves keyboard focus to a photo's tile, scrolling it into view if needed. */

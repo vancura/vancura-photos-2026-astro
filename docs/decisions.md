@@ -114,6 +114,17 @@ wrong.
 - `grid.css` uses native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it unflattened. Cost if
   wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.
 
+## Linting and formatting (2026-12-25)
+
+- **Biome handles whole `.astro` files** through its experimental full support, so the unused-code, `useConst` and
+  `useImportType` rules work there and markup is formatted. A Biome update may change that output.
+- **`whitespaceSensitivity` stays `css`.** `ignore` gives tidier markup but deletes spaces between words and links.
+  After a large re-indent, `pnpm run format` can need a second run to settle.
+- **Two rules are off in `.astro`**: `useAnchorContent` (it misses `aria-label`; axe covers it) and `noImportantStyles`
+  (the grid's `<noscript>` style needs `!important`).
+- **YAML mistakes are caught by `scripts/lint-yaml.ts`**, using the `yaml` package the site already has: duplicate keys,
+  undefined aliases and unknown tags, which Prettier lets through.
+
 ## Pages, URLs and hosting
 
 - The contact email is not in the HTML as a literal `mailto:`; it is joined from data attributes at runtime.

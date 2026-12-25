@@ -1,5 +1,5 @@
 /**
- * Prettier formats Markdown and YAML only. TypeScript, JavaScript, JSON, CSS and Astro frontmatter belong to Biome.
+ * Prettier formats Markdown and YAML only. TypeScript, JavaScript, JSON, CSS and Astro belong to Biome.
  * The JS-looking options still apply to fenced code blocks inside Markdown, and singleQuote to YAML.
  *
  * @type {import('prettier').Config}

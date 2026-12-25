@@ -1,5 +1,5 @@
-import { loadSite, sitePaths, type Photo } from '../content/load';
 import { thumbHashToDataURL } from 'thumbhash';
+import { loadSite, type Photo, sitePaths } from '../content/load';
 
 /** The live site, without a trailing slash. */
 export const ORIGIN = 'https://vancura.photos';

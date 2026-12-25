@@ -10,11 +10,19 @@ import { CONTACT } from '../lib/contact';
         <h1>Contact</h1>
 
         <p>
-            <a data-mail data-scheme="mail" data-user={CONTACT.user} data-domain={CONTACT.domain} href="/contact">Email (enable JavaScript)</a>
+            <a data-mail data-scheme="mail" data-user={CONTACT.user} data-domain={CONTACT.domain} href="/contact"
+                >Email (enable JavaScript)</a
+            >
         </p>
 
         <ul>
-            {CONTACT.profiles.map((p) => <li><a href={p.url} rel="me">{p.name}</a></li>)}
+            {CONTACT.profiles.map((p) => (
+                <li>
+                    <a href={p.url} rel="me">
+                        {p.name}
+                    </a>
+                </li>
+            ))}
         </ul>
     </main>
 

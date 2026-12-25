@@ -2,5 +2,5 @@
   "*.{ts,js,mjs,astro}": ["biome check --write --no-errors-on-unmatched", "cspell --no-progress --no-must-find-files"],
   "*.{json,jsonc,css}": ["biome check --write --no-errors-on-unmatched"],
   "*.md": ["prettier --write", "cspell --no-progress --no-must-find-files"],
-  "*.{yml,yaml}": ["prettier --write"]
+  "*.{yml,yaml}": ["prettier --write", "tsx scripts/lint-yaml.ts"]
 }

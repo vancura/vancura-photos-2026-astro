@@ -1,7 +1,7 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { blurbToHtml, describe, escapeHtml } from '../lib/text';
 import { loadPhotos, ORIGIN, pickSource } from '../lib/site';
+import { blurbToHtml, describe, escapeHtml } from '../lib/text';
 
 /** Builds the RSS feed at /rss.xml: every photo, newest first, as an image about 1600 px wide with its blurb. */
 export async function GET(context: APIContext) {
