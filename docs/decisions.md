@@ -176,6 +176,10 @@ wrong.
   person, and the author of these pages. `<meta name="author">` gives the name.
 - URLs never end in a slash: Astro `trailingSlash: 'never'`, Workers `html_handling: drop-trailing-slash`, RSS links and
   GUIDs without a slash (fixed before anyone subscribed, since changing GUIDs later re-announces every item).
+- `astro dev` gets a small Vite plugin (`devServer` in `astro.config.mjs`) so that it matches the built site: it
+  redirects a trailing slash (Astro alone answers 404), and it clears Astro's cached photo list when a `photo.yaml` or
+  `manifest.json` changes, so a photo added while the server runs has its own page at once. The cache clear sends
+  `astro:content-changed`, an internal Astro event; `e2e/dev-server.spec.ts` fails if an update drops it.
 - Old Framer pages `/berlin` and `/shining-people` redirect (301) to `/photos`. Cost if wrong: they could land on
   specific photos instead.
 - The production route (`vancura.photos` custom domain) is attached in the Cloudflare dashboard, not in

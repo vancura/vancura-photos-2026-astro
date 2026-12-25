@@ -63,7 +63,7 @@ source photo or an uncommitted `manifest.json` they destroy exists nowhere else.
 ## 6. Before reporting
 
 - `pnpm run preflight`. When the change touches `src/`, `public/`, `e2e/` or the Astro or Playwright config, also
-  `pnpm run test:e2e` (it builds fixture sites on ports 4399 and 4398; run it in the background and read the result).
+  `pnpm run test:e2e` (it runs fixture sites on ports 4397 to 4399; run it in the background and read the result).
 - For a visible change, look at it: `pnpm run build`, then `pnpm run preview --port <spare port>` (not `-- --port`: the
   `--` reaches Astro and the port is ignored) in the background, and the built-in browser pane
   (`mcp__Claude_Browser__*`). Check desktop and phone width (`resize_window`, then reset to `desktop`). Real photos load

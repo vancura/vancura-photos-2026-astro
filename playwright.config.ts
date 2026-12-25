@@ -29,5 +29,15 @@ export default defineConfig({
             stdout: 'pipe',
             stderr: 'pipe',
         },
+        {
+            // The dev server, for e2e/dev-server.spec.ts, which adds a photo: a copy of the fixtures.
+            command:
+                'mkdir -p .out && rm -rf .out/e2e-dev && cp -R tests/fixtures/e2e .out/e2e-dev && pnpm exec astro dev --port 4397 --ignore-lock',
+            url: 'http://localhost:4397',
+            env: { SITE_CONTENT_DIR: '.out/e2e-dev', SITE_OUT_DIR: '.out/dist-dev' },
+            reuseExistingServer: false,
+            stdout: 'pipe',
+            stderr: 'pipe',
+        },
     ],
 });

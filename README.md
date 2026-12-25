@@ -56,7 +56,7 @@ only. `pnpm run process` refuses to upload when it is set.
 ```
 pnpm run dev        # local site
 pnpm run test       # unit tests
-pnpm run test:e2e   # browser tests (builds fixture sites on ports 4399 and 4398)
+pnpm run test:e2e   # browser tests (runs fixture sites on ports 4397 to 4399)
 pnpm run check      # astro check and tsc (site, tests and scripts/)
 pnpm run build      # static site into dist/
 pnpm run favicons   # regenerate favicon.ico and apple-touch-icon.png from public/favicon.svg
