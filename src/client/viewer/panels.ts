@@ -5,6 +5,15 @@ import { TAP_MAX_PX } from './gestures';
 /** The localStorage key that remembers whether the info panels are shown. */
 export const PANELS_KEY = 'panels-visible';
 
+/** The small type of the header, the date and the camera panel; each adds its own line height. */
+const SMALL_TEXT = 'text-[13px] font-medium tracking-wide antialiased';
+
+/** Tailwind classes of the site header, on the grid page (index.astro, app.ts) and over a photo (`PANEL_CLASS.site`). */
+export const HEADER_CLASS = `flex justify-between uppercase select-none *:m-1 *:p-3 *:no-underline ${SMALL_TEXT} leading-4`;
+
+/** What the blurb and camera panels share. */
+const BOTTOM_PANEL = 'pointer-events-auto p-4 text-shadow-panel in-data-[panels=hidden]:invisible';
+
 /**
  * Tailwind classes of the info panels: no background, white text with a shadow; positions never overlap down to 320 px
  * wide. Shared by PhotoView.astro, app.ts and `renderPanels`, which all build this markup.
@@ -12,25 +21,25 @@ export const PANELS_KEY = 'panels-visible';
 export const PANEL_CLASS = {
     // The grid page's header, over the photo. Only its links take input. Hidden: the links stay in the accessibility
     // tree, visually clipped; the header shows itself when a keyboard user focuses one.
-    site: 'pointer-events-none absolute inset-x-0 top-0 flex justify-between text-[13px]/4 font-medium antialiased tracking-wide uppercase select-none text-shadow-panel *:pointer-events-auto *:m-1 *:p-3 *:no-underline in-data-[panels=hidden]:not-has-[a:focus-visible]:sr-only',
+    site: `${HEADER_CLASS} pointer-events-none absolute inset-x-0 top-0 text-shadow-panel *:pointer-events-auto in-data-[panels=hidden]:not-has-[a:focus-visible]:sr-only`,
 
     // Starts where the header's links end. Hidden: the title (h1) stays in the accessibility tree, visually clipped.
     title: 'absolute top-11 left-0 box-border max-w-160 px-4 pt-3 pb-4 select-none text-shadow-panel in-data-[panels=hidden]:sr-only',
 
-    heading: 'm-0 font-serif text-[1.25rem] font-medium',
+    heading: 'm-0 mb-1 font-serif text-[1.8rem] font-medium',
 
     // Not inline: it drifts when the photo changes, and `translate` skips inline elements.
-    date: 'block',
+    date: `${SMALL_TEXT} block leading-5`,
 
     // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 40rem, which max-sm: leaves
     // out. Only the panels take input, the photo stays tappable around them.
-    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between select-none max-[40.01rem]:flex-col-reverse max-[40.01rem]:items-stretch',
+    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex items-end justify-between leading-6 select-none max-[40.01rem]:flex-col-reverse max-[40.01rem]:items-stretch',
 
     // The viewer root is touch-action: none; a long blurb must still scroll.
-    blurb: 'pointer-events-auto max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain p-4 text-shadow-panel in-data-[panels=hidden]:invisible',
+    blurb: `${BOTTOM_PANEL} max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain text-balance`,
 
     // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
-    camera: 'pointer-events-auto ml-auto shrink-0 p-4 text-right whitespace-pre-wrap text-shadow-panel in-data-[panels=hidden]:invisible',
+    camera: `${BOTTOM_PANEL} ${SMALL_TEXT} ml-auto shrink-0 text-right leading-5 whitespace-pre-wrap`,
 };
 
 /** The links of the `site` panel, the same for every photo: the grid page's own, but the name leads up to the grid. */

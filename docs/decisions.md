@@ -144,11 +144,12 @@ wrong.
 - Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`): all nine InnovatorGrotesk weights, Regular being the
   default text font, and SwearDeck Medium and Bold (`font-serif`), Medium being used for photo titles. (Owner,
   2026-12-23.) The grid header, site name included, is InnovatorGrotesk Medium in white 13 px capitals without
-  underlines. (Owner, 2026-12-25.) Its class string is in both `photos/index.astro` and `app.ts`. A browser downloads
-  only the weights a page uses or preloads. `Base.astro` preloads InnovatorGrotesk Regular and SwearDeck Medium, the two
-  on every photo page (the grid and 404 pages preload SwearDeck without using it); a preload must use the same URL as
-  its `@font-face`, or the file downloads twice. Local stand-in fonts are scaled to the same width and line height, so
-  text does not jump when the web font arrives. Cost if wrong: the preloads compete with the first photo.
+  underlines. (Owner, 2026-12-25.) Its class string is `HEADER_CLASS` in `panels.ts`; the date and camera panel share
+  its small type (`SMALL_TEXT`) in normal case. A browser downloads only the weights a page uses or preloads.
+  `Base.astro` preloads InnovatorGrotesk Regular and SwearDeck Medium, the two on every photo page (the grid and 404
+  pages preload SwearDeck without using it); a preload must use the same URL as its `@font-face`, or the file downloads
+  twice. Local stand-in fonts are scaled to the same width and line height, so text does not jump when the web font
+  arrives. Cost if wrong: the preloads compete with the first photo.
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
 - `grid.css` uses native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it unflattened. Cost if
   wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.

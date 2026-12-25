@@ -371,7 +371,7 @@ test('the camera panel stays bottom right on a photo without a blurb', async ({ 
 
     const camera = await page.locator('[data-panel=camera]').boundingBox();
 
-    expect(camera && [camera.x + camera.width, camera.y + camera.height]).toEqual([1280, 800]);
+    expect(camera && [camera.x + camera.width, camera.y + camera.height]).toEqual([1280, 798]); // 2 px up: mb-0.5 on `bottom`
 });
 
 test('a photo opens out of its tile in 300 ms, and the panels wait until it has', async ({ page }) => {

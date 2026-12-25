@@ -1,4 +1,5 @@
 ---
+import { HEADER_CLASS } from '../../client/viewer/panels';
 import Base from '../../layouts/Base.astro';
 import { loadPhotos, pickSource, placeholderUrl, srcset } from '../../lib/site';
 
@@ -19,9 +20,7 @@ const sizes = (r: number) =>
         </style>
     </noscript>
 
-    <header
-        class="grid-header flex justify-between text-[13px]/4 font-medium antialiased tracking-wide text-white uppercase select-none *:p-3 *:m-1 *:no-underline"
-    >
+    <header class={`grid-header ${HEADER_CLASS}`}>
         <a href="/"
             ><span class="max-sm:hidden">Václav Vančura Photography</span
             ><span class="sm:hidden">Vančura Photos</span></a

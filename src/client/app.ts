@@ -7,7 +7,7 @@ import type { GridHandle } from './grid/grid';
 import { mountGrid } from './grid/grid';
 import type { HistoryState, View } from './router';
 import { historyStep, initialState, isHistoryState, urlFor, viewFromPath } from './router';
-import { PANEL_CLASS, SITE_LINKS } from './viewer/panels';
+import { HEADER_CLASS, PANEL_CLASS, SITE_LINKS } from './viewer/panels';
 import { hidePhoto, showPhoto } from './viewer/viewer';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,8 +36,7 @@ function viewRoot(kind: View['kind']): HTMLElement {
 
         const header = document.createElement('header');
 
-        header.className =
-            'grid-header flex justify-between text-[13px]/4 font-medium antialiased tracking-wide text-white uppercase select-none *:p-3 *:m-1 *:no-underline'; // as on the grid page
+        header.className = `grid-header ${HEADER_CLASS}`;
         header.innerHTML =
             `<a href="/"><span class="max-sm:hidden">Václav Vančura Photography</span><span class="sm:hidden">Vančura Photos</span></a>` +
             `<a href="https://vancura.dev" rel="me author">&rarr; <span class="max-sm:hidden">vancura.dev</span><span class="sm:hidden">Dev</span></a>`;
