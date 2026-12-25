@@ -74,8 +74,8 @@ wrong.
   come back, since the I key is dead then; if its script never loads, they stay hidden.
 - The grid icon sits below the date. It is 24 px with a 44 px hit area that grows right, down and into the gap above but
   not over the date, so the title and date stay selectable.
-- A drag that selects text in a panel does not hide the panels; a plain click does. Hiding them while a blurb link has
-  focus moves the focus to the photo view.
+- A drag that selects text in a panel does not hide the panels; a plain click does. Hiding them, or changing the photo,
+  while a blurb link has focus moves the focus to the photo view.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.

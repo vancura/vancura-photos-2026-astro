@@ -340,6 +340,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     function showInfo(index: number): ClientPhoto {
         const p = photo(index);
 
+        rescueFocus();
+
         renderPanels(root, p);
 
         document.title = `${p.title} - vancura.photos`;
@@ -349,12 +351,21 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         return p;
     }
 
-    /** Shows or hides the info panels, remembers the choice and tells screen readers. */
-    function showPanels(visible: boolean): void {
-        // Focus on a blurb link would be lost with it. The grid link needs no help: it stays focusable (panels.ts).
-        if (!visible && root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
+    /**
+     * Moves focus from a blurb link to the photo view, before the link is hidden or replaced and the focus lost. The grid
+     * link needs no help: it stays in the page and focusable (panels.ts).
+     */
+    function rescueFocus(): void {
+        if (root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
             root.tabIndex = -1;
             root.focus({ preventScroll: true });
+        }
+    }
+
+    /** Shows or hides the info panels, remembers the choice and tells screen readers. */
+    function showPanels(visible: boolean): void {
+        if (!visible) {
+            rescueFocus();
         }
 
         setPanelsVisible(root, visible);

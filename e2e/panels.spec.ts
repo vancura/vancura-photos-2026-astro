@@ -298,6 +298,59 @@ test('hiding the panels moves focus off a blurb link, and leaves it on the grid 
     await expect(grid).toBeFocused();
 });
 
+test('an arrow key moves focus off a blurb link to the photo view', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    await page.locator('[data-panel=blurb]').evaluate((el) => {
+        el.innerHTML = '<a href="/contact">Contact</a>';
+        el.querySelector('a')?.focus();
+    });
+
+    await expect(page.getByRole('link', { name: 'Contact' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect(page.locator('main[data-view=photo]')).toBeFocused();
+});
+
+test('a viewer that starts late moves focus off a blurb link to the photo view', async ({ page }) => {
+    let release = () => {};
+
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+
+    await page.route('**/photos.json', async (route) => {
+        await held;
+        await route.continue();
+    });
+
+    await page.goto('/photos/harbour-dusk');
+
+    await page.locator('[data-panel=blurb]').evaluate((el) => {
+        el.innerHTML = '<a href="/contact">Contact</a>';
+        el.querySelector('a')?.focus();
+    });
+
+    await expect(page.getByRole('link', { name: 'Contact' })).toBeFocused();
+    await expect(page.locator('[aria-live=polite]')).not.toBeAttached();
+
+    release();
+
+    await expect(page.locator('[aria-live=polite]')).toBeAttached();
+    await expect(page.locator('main[data-view=photo]')).toBeFocused();
+});
+
+test('an arrow key leaves focus on the grid link', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    const grid = page.getByRole('link', { name: 'All photos' });
+
+    await grid.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect(grid).toBeFocused();
+});
+
 for (const width of [1280, 375]) {
     test(`the grid icon sits below the date, in line with it, at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
