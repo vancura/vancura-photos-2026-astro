@@ -133,12 +133,13 @@ wrong.
   names the code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`, `pending`, `animating`) stay;
   `grid` is excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
 - Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`): all nine InnovatorGrotesk weights, Regular being the
-  default text font, and SwearDeck Medium and Bold (`font-serif`), Medium being used for the site name in the grid
-  header and for photo titles. (Owner, 2026-12-23.) A browser downloads only the weights a page uses or preloads.
-  `Base.astro` preloads InnovatorGrotesk Regular and SwearDeck Medium, the two on every photo page (the 404 page
-  preloads SwearDeck without using it); a preload must use the same URL as its `@font-face`, or the file downloads
-  twice. Local stand-in fonts are scaled to the same width and line height, so text does not jump when the web font
-  arrives. Cost if wrong: the preloads compete with the first photo.
+  default text font, and SwearDeck Medium and Bold (`font-serif`), Medium being used for photo titles. (Owner,
+  2026-12-23.) The grid header, site name included, is InnovatorGrotesk Medium in white 13 px capitals without
+  underlines. (Owner, 2026-12-25.) Its class string is in both `photos/index.astro` and `app.ts`. A browser downloads
+  only the weights a page uses or preloads. `Base.astro` preloads InnovatorGrotesk Regular and SwearDeck Medium, the two
+  on every photo page (the grid and 404 pages preload SwearDeck without using it); a preload must use the same URL as
+  its `@font-face`, or the file downloads twice. Local stand-in fonts are scaled to the same width and line height, so
+  text does not jump when the web font arrives. Cost if wrong: the preloads compete with the first photo.
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.
 - `grid.css` uses native CSS nesting (no Sass or PostCSS). (Owner, 2026-12-21.) The build ships it unflattened. Cost if
   wrong: browsers without nesting (before Chrome 112, Safari 16.5, Firefox 117) drop those rules.
@@ -157,7 +158,8 @@ wrong.
 ## Pages, URLs and hosting
 
 - No contact page: the grid header links to the owner's site, `https://vancura.dev`, and `/contact` redirects there
-  (301). (Owner, 2026-12-25.)
+  (301). (Owner, 2026-12-25.) That link, and a `<link>` in the head of every page, carry `rel="me author"`: the same
+  person, and the author of these pages. `<meta name="author">` gives the name.
 - URLs never end in a slash: Astro `trailingSlash: 'never'`, Workers `html_handling: drop-trailing-slash`, RSS links and
   GUIDs without a slash (fixed before anyone subscribed, since changing GUIDs later re-announces every item).
 - Old Framer pages `/berlin` and `/shining-people` redirect (301) to `/photos`. Cost if wrong: they could land on

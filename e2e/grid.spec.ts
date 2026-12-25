@@ -51,7 +51,7 @@ test('tiles have placeholders with the right ratio before images load', async ({
 
 test('arrow keys move a visible focus and Enter opens the photo', async ({ page }) => {
     await openGrid(page);
-    await page.keyboard.press('Tab'); // vancura.photos
+    await page.keyboard.press('Tab'); // the site name
     await page.keyboard.press('Tab'); // vancura.dev
     await page.keyboard.press('Tab'); // the one tile in the tab order
 
@@ -291,6 +291,35 @@ test('Esc on a photo entered directly mounts the grid in place, and Back returns
     await expect(page.getByRole('img', { name: 'A long mountain ridge under a flat sky' })).toBeVisible();
 
     expect(await sameDocument(page)).toBe(true);
+});
+
+test('the header the client builds is the same as the one on the grid page', async ({ page }) => {
+    const header = () =>
+        page.locator('.grid-header').evaluate((el) => [el.className, ...[...el.children].map((a) => a.outerHTML)]);
+
+    await page.goto('/photos');
+
+    const onGridPage = await header();
+
+    await page.goto('/photos/ridge-pano');
+    await expect(page.locator('[aria-live=polite]')).toBeAttached();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/photos$/);
+
+    expect(await header()).toEqual(onGridPage);
+});
+
+test('the header has short labels below 640 px', async ({ page }) => {
+    const labels = () => page.locator('.grid-header a').allInnerTexts();
+
+    await page.setViewportSize({ width: 639, height: 800 });
+    await page.goto('/photos');
+
+    expect(await labels()).toEqual(['VANČURA PHOTOS', '\u2192 DEV']);
+
+    await page.setViewportSize({ width: 640, height: 800 });
+
+    expect(await labels()).toEqual(['VÁCLAV VANČURA PHOTOGRAPHY', '\u2192 VANCURA.DEV']);
 });
 
 test('opening and closing a photo animate the shared photo, except under reduced motion', async ({ page }) => {

@@ -92,7 +92,8 @@
 /* Stand-ins shown until the web fonts arrive, scaled to their width and line height so the text does not jump.
    size-adjust = the web font's text width / the local font's; ascent and descent = the web font's own (InnovatorGrotesk
    0.953 / 0.247 em, SwearDeck 1.023 / 0.304 em) / size-adjust. Recompute when a font file changes.
-   shortcut: InnovatorGrotesk has only 400 and 700 here, other weights borrow the nearest; add one when a page uses it. */
+   shortcut: InnovatorGrotesk has only 400 and 700 here, other weights borrow the nearest; add one when text would
+   jump. The grid header's Medium borrows 400. */
 
 @font-face {
     font-family: "InnovatorGrotesk Fallback Arial";
