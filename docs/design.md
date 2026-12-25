@@ -261,7 +261,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - A drag that leads nowhere (up, or past the first or last photo) fades the info panels as it slows down; they come back
   when it ends. A slide to another photo fades the old panels out, then the new ones in; a jump and reduced motion do
   not.
-- Mouse cursor shows the edge zones (e.g. a left/right arrow cursor) so they are discoverable.
+- The mouse cursor shows what the mouse can do, and follows a change made with a key at once: a left/right arrow over an
+  edge zone that leads to another photo, the plain cursor over one that does not, a zoom out (fill) or zoom in (fit) in
+  the centre. Panels and links keep the browser's own. During a drag it is a grabbing hand, over the panels too.
 
 ### Loading and memory
 

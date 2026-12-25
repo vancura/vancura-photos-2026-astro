@@ -85,11 +85,84 @@ test('left edge of the first photo does nothing and shows no edge cursor', async
 
     await page.mouse.move(W / 2, H / 2);
 
-    expect(await cursorAt(page, W / 2, H / 2)).toBe('auto');
+    expect(await cursorAt(page, W / 2, H / 2)).toBe('zoom-out');
 
     await page.mouse.click(W * 0.1, H / 2);
     await expect(page.locator('.animating')).toHaveCount(0);
     await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+});
+
+test('the centre cursor shows what a click does, also after a key toggled the mode', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    expect(await cursorAt(page, W / 2, H / 2)).toBe('zoom-out'); // before the mouse has moved
+
+    await page.mouse.click(W / 2, H / 2);
+
+    expect(await cursorAt(page, W / 2, H / 2)).toBe('zoom-in');
+
+    await settled(page); // a toggle still running ignores the next one
+    await page.keyboard.press('f');
+
+    expect(await cursorAt(page, W / 2, H / 2)).toBe('zoom-out');
+});
+
+test('the edge cursor goes away when a key reaches the last photo', async ({ page }) => {
+    await open(page, 'ridge-pano');
+    await page.mouse.move(W * 0.9, H / 2);
+
+    expect(await cursorAt(page, W * 0.9, H / 2)).toBe('e-resize');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/plain-room$/);
+    await settled(page);
+
+    expect(await cursorAt(page, W * 0.9, H / 2)).toBe('auto');
+});
+
+for (const [name, dx, dy] of [
+    ['sideways', -100, 0],
+    ['down', 0, 100],
+] as const) {
+    test(`a drag ${name} shows a grabbing hand, over the panels too, until it ends`, async ({ page }) => {
+        await open(page, 'harbour-dusk');
+
+        const x = W * 0.6;
+        const y = H * 0.4;
+        const title = page.getByRole('heading', { name: 'Harbour at dusk' });
+        const titleCursor = () => title.evaluate((el) => getComputedStyle(el).cursor);
+
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+
+        expect(await cursorAt(page, x, y)).toBe('zoom-out');
+
+        await page.mouse.move(x + dx, y + dy, { steps: 5 });
+
+        expect(await cursorAt(page, x + dx, y + dy)).toBe('grabbing');
+        expect(await titleCursor()).toBe('grabbing');
+
+        await page.mouse.move(x, y); // let go where it began, or it would be a swipe
+        await page.mouse.up();
+        await settled(page);
+
+        expect(await cursorAt(page, x, y)).toBe('zoom-out');
+        expect(await titleCursor()).toBe('auto');
+    });
+}
+
+test('Back during a drag does not leave the grabbing hand on the next photo', async ({ page }) => {
+    await page.goto('/photos');
+    await page.locator('a[data-slug=harbour-dusk]').click();
+    await expect(page.locator('main[data-mode=fill]')).toBeAttached();
+    await settled(page);
+    await page.mouse.move(W / 2, H / 2);
+    await page.mouse.down();
+    await page.mouse.move(W / 2 - 100, H / 2, { steps: 5 });
+    await page.goBack();
+    await expect(page.locator('main[data-mode]')).toHaveCount(0);
+
+    expect(await page.locator('main[data-view=photo]').evaluate((el) => el.style.cursor)).toBe('');
 });
 
 test('clicks on panels and links are not viewer taps', async ({ page }) => {

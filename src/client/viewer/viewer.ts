@@ -147,6 +147,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     let leaving = false; // the photo is sliding away to the grid
     let endCrossfade = (): void => {};
     let pressed = { x: 0, y: 0 }; // where the last press began, on the panels too
+    let mouseX: number | null = null; // where the mouse was last seen; null until it moves
 
     /** Where a photo sits on screen in the given mode, for the current window size. */
     const rectFor = (index: number, m: 'fill' | 'fit'): Rect => {
@@ -400,6 +401,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         current = index;
 
+        updateCursor();
+
         // Ask again for a photo that failed earlier; if it fails once more, fail() shows and announces the message anew.
         const failed = slots.find((s) => s.index === index && s.el.querySelector('.viewer-error'));
 
@@ -520,6 +523,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         root.dataset['mode'] = mode;
 
+        updateCursor();
+
         live.textContent = mode === 'fit' ? 'Fit' : 'Fill';
 
         for (const s of slots) {
@@ -581,15 +586,24 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
 
     /**
-     * Shows a left or right arrow cursor over an edge that leads to another photo. The root is fixed at inset 0, so
-     * clientX is already a position within it.
+     * Shows what the mouse can do where it is: a grabbing hand during a drag, an arrow over an edge that leads to another
+     * photo, nothing special over one that does not, else a zoom for the fill <-> fit click. Called on every change of
+     * these, as the browser sends no move when a key makes it. The root is fixed at inset 0, so mouseX is already a
+     * position within it.
      */
-    function updateCursor(x: number): void {
+    function updateCursor(): void {
         const { prev, next } = neighbours(current, photos.length);
-        const zone = zoneAt(x / root.clientWidth);
+        const zone = mouseX === null ? 'centre' : zoneAt(mouseX / root.clientWidth);
+        const dragging = drag?.axis ? 'grabbing' : '';
 
-        track.style.cursor =
-            zone === 'left' && prev !== null ? 'w-resize' : zone === 'right' && next !== null ? 'e-resize' : '';
+        const idle = {
+            left: prev === null ? 'auto' : 'w-resize',
+            centre: mode === 'fill' ? 'zoom-out' : 'zoom-in',
+            right: next === null ? 'auto' : 'e-resize',
+        };
+
+        root.style.cursor = dragging; // the panels take theirs from here
+        track.style.cursor = dragging || idle[zone];
     }
 
     /** Starts a drag, unless the press is on a link, a button or a panel, or is not the main button or first finger. */
@@ -633,10 +647,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
      * in stays until it ends. Without a drag, only updates the mouse cursor.
      */
     function onPointerMove(e: PointerEvent): void {
+        if (e.pointerType === 'mouse') {
+            mouseX = e.clientX;
+        }
+
         if (!drag) {
-            if (e.pointerType === 'mouse') {
-                updateCursor(e.clientX);
-            }
+            updateCursor();
 
             return;
         }
@@ -656,6 +672,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         if (!drag.axis && far >= AXIS_MIN_PX) {
             drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
             drag.start = AXIS_MIN_PX * Math.sign(drag.axis === 'x' ? dx : dy);
+
+            updateCursor();
         }
 
         if (!drag.axis) {
@@ -698,6 +716,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         drag = null;
 
+        updateCursor();
+
         track.style.transform = '';
 
         putBack();
@@ -716,6 +736,12 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         const d = drag;
 
         drag = null;
+
+        if (d.type === 'mouse') {
+            mouseX = e.clientX;
+        }
+
+        updateCursor();
 
         track.style.transform = '';
 
@@ -751,10 +777,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             }
 
             act(intent, d.offset);
-        }
-
-        if (d.type === 'mouse') {
-            updateCursor(e.clientX);
         }
     }
 
@@ -864,6 +886,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     root.dataset['mode'] = mode;
 
+    updateCursor();
+
     setPanelsVisible(root, readPanelsVisible(storage));
 
     setTimeout(() => {
@@ -901,6 +925,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
             delete root.dataset['mode'];
             delete root.dataset['panels'];
+
+            root.style.cursor = ''; // left mid-drag
 
             stop();
             endCrossfade();
