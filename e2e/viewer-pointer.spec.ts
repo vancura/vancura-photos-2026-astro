@@ -779,7 +779,12 @@ test('Space toggles fit but not when a link has focus', async ({ page }) => {
     expect(await mode(page)).toBe('fit');
 
     await settled(page);
-    await page.getByRole('link', { name: 'Photos' }).focus();
+
+    await page.locator('[data-panel=blurb]').evaluate((el) => {
+        el.innerHTML = '<a href="/contact">Contact</a>';
+        el.querySelector('a')?.focus();
+    });
+
     await page.keyboard.press('f');
 
     expect(await mode(page)).toBe('fit');

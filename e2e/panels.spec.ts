@@ -45,15 +45,6 @@ test('photo without blurb or camera data shows only the title panel', async ({ p
     await expect(page.locator('[data-panel=title]')).toBeVisible();
 });
 
-test('grid button opens the grid without a page load', async ({ page }) => {
-    await open(page, 'harbour-dusk');
-    await page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
-    await page.getByRole('link', { name: 'All photos' }).click();
-    await expect(page).toHaveURL(/\/photos$/);
-
-    expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
-});
-
 test('the title is read once and follows the photo', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await expect(page.getByRole('heading', { name: 'Harbour at dusk', exact: true })).toHaveCount(1);
@@ -126,25 +117,13 @@ for (const [w, h] of [
     });
 }
 
-test('hidden panels keep the title heading and a focusable grid link', async ({ page }) => {
+test('hidden panels keep the title heading', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await page.keyboard.press('i');
     await expect(page.locator('[aria-live=polite]')).toHaveText('Info hidden. Press I to show.');
     await expect(page.getByRole('heading', { level: 1, name: 'Harbour at dusk', exact: true })).toHaveCount(1);
 
-    const link = page.getByRole('link', { name: 'All photos' });
-
-    await expect(link).toHaveCount(1);
-
     expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
-
-    for (let i = 0; i < 4 && !(await link.evaluate((el) => el === document.activeElement)); i++) {
-        await page.keyboard.press('Tab');
-    }
-
-    await expect(link).toBeFocused();
-
-    expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeGreaterThan(10);
 
     await page.keyboard.press('i');
     await expect(page.locator('[aria-live=polite]')).toHaveText('');
@@ -201,60 +180,6 @@ test('the hint at load does not replace the failure message', async ({ page }) =
     await expect(page.locator('[aria-live=polite]')).toHaveText('This photo could not be loaded.');
 });
 
-for (const width of [1280, 390]) {
-    test(`the grid icon has a 44 px hit area clear of the title and date at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 800 });
-        await open(page, 'harbour-dusk');
-
-        const hit = await page.evaluate(() => {
-            const icon = document.querySelector('.grid-button svg')?.getBoundingClientRect();
-            const texts = [...document.querySelectorAll('[data-panel=title] h1, [data-panel=title] time')];
-
-            if (!icon || texts.length !== 2) {
-                return null;
-            }
-
-            const on = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('.grid-button') != null;
-            const x = icon.left + 12;
-            const y = icon.top + 12;
-
-            const run = (dx: number, dy: number) => {
-                let n = 0;
-                while (n < 100 && on(x + dx * n, y + dy * n)) {
-                    n++;
-                }
-                return n;
-            };
-
-            const covered = texts.some((el) => {
-                const r = el.getBoundingClientRect();
-
-                // One pixel short of the right edge: the icon itself starts mid-pixel, right at the date's end.
-                for (let tx = r.left + 1; tx < r.right - 1; tx += 2) {
-                    for (let ty = r.top + 1; ty < r.bottom; ty += 2) {
-                        if (on(tx, ty)) {
-                            return true;
-                        }
-                    }
-                }
-                return false;
-            });
-
-            return {
-                icon: [icon.width, icon.height],
-                w: run(1, 0) + run(-1, 0) - 1,
-                h: run(0, 1) + run(0, -1) - 1,
-                covered,
-            };
-        });
-
-        expect(hit?.icon).toEqual([24, 24]);
-        expect(hit?.w).toBeGreaterThanOrEqual(43); // whole-pixel steps from the centre can miss one
-        expect(hit?.h).toBeGreaterThanOrEqual(43);
-        expect(hit?.covered).toBe(false);
-    });
-}
-
 test('a drag across a panel selects no text, and hides the panels like a click', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
@@ -277,7 +202,7 @@ test('a drag across a panel selects no text, and hides the panels like a click',
     await expect(blurb).toBeHidden();
 });
 
-test('hiding the panels moves focus off a blurb link, and leaves it on the grid link', async ({ page }) => {
+test('hiding the panels moves focus off a blurb link', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
     await page.locator('[data-panel=blurb]').evaluate((el) => {
@@ -288,12 +213,6 @@ test('hiding the panels moves focus off a blurb link, and leaves it on the grid 
     await page.keyboard.press('i');
     await expect(page.locator('[data-panel=blurb]')).toBeHidden();
     await expect(page.locator('main[data-view=photo]')).toBeFocused();
-    await page.keyboard.press('Tab');
-    const grid = page.getByRole('link', { name: 'All photos' });
-    await expect(grid).toBeFocused();
-    await page.keyboard.press('i');
-    await page.keyboard.press('i');
-    await expect(grid).toBeFocused();
 });
 
 test('an arrow key moves focus off a blurb link to the photo view', async ({ page }) => {
@@ -337,34 +256,6 @@ test('a viewer that starts late moves focus off a blurb link to the photo view',
     await expect(page.locator('[aria-live=polite]')).toBeAttached();
     await expect(page.locator('main[data-view=photo]')).toBeFocused();
 });
-
-test('an arrow key leaves focus on the grid link', async ({ page }) => {
-    await open(page, 'harbour-dusk');
-
-    const grid = page.getByRole('link', { name: 'All photos' });
-
-    await grid.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
-    await expect(grid).toBeFocused();
-});
-
-for (const width of [1280, 375]) {
-    test(`the grid icon sits below the date, in line with it, at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto('/photos/harbour-dusk');
-
-        const date = await page.locator('[data-panel=title] time').boundingBox();
-        const icon = await page.locator('.grid-button svg path').boundingBox(); // the squares, not their empty edge
-
-        if (!date || !icon) {
-            throw new Error('the date or the grid icon is not rendered');
-        }
-
-        expect(icon.y).toBeGreaterThanOrEqual(date.y + date.height);
-        expect(icon.x).toBe(date.x);
-    });
-}
 
 test('a long blurb does not squeeze the camera panel on a landscape phone', async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 375 });
@@ -519,7 +410,6 @@ for (const [key, from, sign, trailing] of [
                     oldDate: at(100, '.panel-ghost time'),
                     title: at(200, '[data-panel=title] h1'),
                     late: at(200, '[data-panel=title] time, [data-panel=blurb], [data-panel=camera]'),
-                    grid: at(200, '[data-panel=title] a'),
                 };
             },
             [key, sign] as const,
@@ -529,7 +419,7 @@ for (const [key, from, sign, trailing] of [
         expect(drift.oldDate[0]).toBeLessThan(0);
         expect(drift.title[0]).toBeGreaterThan(0);
         expect(drift.title[0]).toBeLessThan(24);
-        expect(drift).toMatchObject({ late: Array(trailing).fill(24), grid: [0] });
+        expect(drift).toMatchObject({ late: Array(trailing).fill(24) });
     });
 }
 

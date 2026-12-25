@@ -68,16 +68,18 @@ wrong.
 - `/photos` scores 97 on mobile Lighthouse with a simulated LCP of 2.6 s, 0.1 s over the 2.5 s target; accepted. The
   remaining lever is a smaller tile size (a 320 px ladder step: pipeline change, re-render, re-upload). Revisit if
   Search Console's real-visitor data shows a slow grid.
-- With the info panels hidden, the title and grid link stay available to screen readers (visually clipped; the link
-  shows on keyboard focus), and hiding announces "Info hidden. Press I to show."
+- With the info panels hidden, the title stays available to screen readers (visually clipped), and hiding announces
+  "Info hidden. Press I to show."
 - The focus outline is switched by the site (`src/client/focus-outline.ts`), not left to `:focus-visible` alone, which
   also showed it when Esc closed a photo opened with the mouse. (Owner, 2026-12-25.) An arrow key pressed in the viewer
   counts as keyboard use, so the outline shows back at the grid. Without scripts the browser decides.
 - A small inline script in `PhotoView.astro` hides the panels before the first paint when the stored choice is hidden;
   the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
   come back, since the I key is dead then; if its script never loads, they stay hidden.
-- The grid icon sits below the date. It is 24 px with a 44 px hit area that grows right, down and into the gap above but
-  not over the date.
+- The grid icon below the date is gone; the owner did not like it. (Owner, 2026-12-25.) Until something replaces it, a
+  photo page, the home page included, has no link and no visible way to the grid: only Esc, a drag or swipe down, and
+  Back. Without scripts, or with a screen reader on a touch device, a visitor who lands on a photo has only the address
+  bar.
 - Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click on a panel hides them all, also when the
   mouse moved during the press. Hiding them, or changing the photo, while a blurb link has focus moves the focus to the
   photo view.
@@ -131,8 +133,8 @@ wrong.
   underlined links, content-box sizing) stay as they were. Pixel-identical screenshots of every page before and after
   the switch. Cost if wrong: turning Preflight on later means restyling headings, lists and links by hand.
 - The plain CSS is unlayered and utilities sit in a layer, so a plain rule beats a utility on the same property. Class
-  names the code and tests use as hooks (`grid`, `grid-header`, `grid-button`, `viewer-*`, `pending`, `animating`) stay;
-  `grid` is excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
+  names the code and tests use as hooks (`grid`, `grid-header`, `viewer-*`, `pending`, `animating`) stay; `grid` is
+  excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
 - Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`): all nine InnovatorGrotesk weights, Regular being the
   default text font, and SwearDeck Medium and Bold (`font-serif`), Medium being used for photo titles. (Owner,
   2026-12-23.) The grid header, site name included, is InnovatorGrotesk Medium in white 13 px capitals without

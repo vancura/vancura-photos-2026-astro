@@ -542,24 +542,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         live.textContent = visible ? '' : HIDDEN_TEXT;
     }
 
-    /**
-     * Clicks on the panels: the grid button returns to the grid, a click elsewhere on a panel hides them all. The grid
-     * button is a real link for no-JS; with JS it takes the same path as Esc and swipe down.
-     */
+    /** A click on a panel hides them all, except on a link in the blurb. */
     function onClick(e: MouseEvent): void {
         const t = e.target instanceof Element ? e.target : null;
 
-        if (!t) {
-            return;
-        }
-
-        const link = t.closest('a.grid-button');
-
-        if (link && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
-            e.preventDefault();
-
-            toGrid();
-        } else if (!link && !t.closest('a, button') && t.closest('[data-panel]')) {
+        if (t && !t.closest('a, button') && t.closest('[data-panel]')) {
             showPanels(false);
         }
     }

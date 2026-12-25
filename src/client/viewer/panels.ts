@@ -10,18 +10,13 @@ export const PANELS_KEY = 'panels-visible';
  * wide. Shared by PhotoView.astro, app.ts and `renderPanels`, which all build this markup.
  */
 export const PANEL_CLASS = {
-    // Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped; the panel shows itself when
-    // a keyboard user focuses the link.
-    title: 'absolute top-0 left-0 box-border max-w-160 p-4 select-none text-shadow-panel in-data-[panels=hidden]:not-has-[a:focus-visible]:sr-only',
+    // Hidden: the title (h1) stays in the accessibility tree, visually clipped.
+    title: 'absolute top-0 left-0 box-border max-w-160 p-4 select-none text-shadow-panel in-data-[panels=hidden]:sr-only',
 
     heading: 'm-0 font-serif text-[1.25rem] font-medium',
 
-    // The grid icon goes below the date.
+    // Not inline: it drifts when the photo changes, and `translate` skips inline elements.
     date: 'block',
-
-    // Moved left by the icon's empty edge: its squares line up with the title and date. ::after is a 44 px touch target
-    // for the 24 px icon: right, down and into the gap above, which ends at the date.
-    toGrid: 'grid-button relative -left-[3px] mt-2 inline-block leading-0 after:absolute after:inset-[-8px_-20px_-12px_0]',
 
     // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 40rem, which max-sm: leaves
     // out. Only the panels take input, the photo stays tappable around them.
@@ -161,14 +156,13 @@ const LATE_MS = 50; // how long the date and the bottom panels trail the title
 /** How far the panels drift when the photo changes, and the nudge at the ends of the list. */
 export const DRIFT_PX = 24;
 
-/** What moves by itself when the photo changes: title, date, grid link, blurb and camera. */
+/** What moves by itself when the photo changes: title, date, blurb and camera. */
 const parts = (el: Element): HTMLElement[] => [
     ...el.querySelectorAll<HTMLElement>('[data-panel=title] > *, [data-bottom] > *'),
 ];
 
-/** The title leads. The grid link is the same for every photo, so it only fades. */
-const delayOf = (el: Element): number => (el.matches('h1, .grid-button') ? 0 : LATE_MS);
-const driftOf = (el: Element): number => (el.matches('.grid-button') ? 0 : DRIFT_PX);
+/** The title leads. */
+const delayOf = (el: Element): number => (el.matches('h1') ? 0 : LATE_MS);
 
 /**
  * Changes the panels with `render` at once, but shows it as the old ones fading out and then the new ones fading in,
@@ -220,7 +214,7 @@ export function crossfadePanels(
     }
 
     copies.forEach((el, i) => {
-        el.animate([from[i] ?? {}, { opacity: 0, translate: `${-direction * driftOf(el)}px` }], {
+        el.animate([from[i] ?? {}, { opacity: 0, translate: `${-direction * DRIFT_PX}px` }], {
             duration: FADE_MS,
             delay: delayOf(el),
             easing: 'ease-in',
@@ -245,7 +239,7 @@ export function crossfadePanels(
     const fadeIns = parts(root).map((el) =>
         el.animate(
             [
-                { opacity: 0, translate: `${direction * driftOf(el)}px` },
+                { opacity: 0, translate: `${direction * DRIFT_PX}px` },
                 { opacity: 1, translate: '0px' },
             ],
             { duration: FADE_MS, delay: FADE_MS + delayOf(el), easing: 'ease-out', fill: 'backwards' },
