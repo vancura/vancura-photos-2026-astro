@@ -24,3 +24,7 @@ test('rejects impossible calendar dates', () => {
 
     expect(PhotoMetaSchema.parse({ title: 't', date: '2024-02-29', alt: 'a' }).date).toBe('2024-02-29');
 });
+
+test('an empty blurb line means no blurb', () => {
+    expect(PhotoMetaSchema.parse({ title: 't', date: '2023-01-01', alt: 'a', blurb: null }).blurb).toBeUndefined();
+});

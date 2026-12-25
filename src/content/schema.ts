@@ -23,8 +23,8 @@ export const PhotoMetaSchema = z
         /** Description for screen readers. May be empty in a draft only; loadSite checks that. */
         alt: z.string(),
 
-        /** Optional text shown with the photo; inline Markdown. */
-        blurb: z.string().optional(),
+        /** Optional text shown with the photo; inline Markdown. An empty `blurb:` line reads as null and means none. */
+        blurb: z.preprocess((v) => v ?? undefined, z.string().optional()),
 
         /** The point to keep when the photo is cropped, as [x, y] fractions; `[0.5, 0.5]` is the centre. */
         focus: z.tuple([unit, unit]).default([0.5, 0.5]),
