@@ -240,7 +240,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 | Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
 | Toggle fill / fit     | Click the centre                                                             | Tap the centre                                                                                 | Space or F         |
 | Open grid             | Click the name in the header; drag down                                      | Swipe down                                                                                     | Up arrow or Esc    |
-| Toggle info panels    | Drag up (show) / click the panel area (hide)                                 | Swipe up (show) / tap the panel area (hide)                                                    | I                  |
+| Toggle info panels    | Drag up (show only)                                                          | Swipe up (show only)                                                                           | I                  |
 
 - Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`, jumps
   instantly (no animation), and cancels the in-flight load of photos being skipped.

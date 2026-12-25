@@ -586,10 +586,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         live.textContent = visible ? '' : HIDDEN_TEXT;
     }
 
-    /**
-     * A click on a panel hides them all, except on a link. A link to the grid is a real one for no-JS and new tabs; a
-     * plain click takes the same path as Esc and swipe down.
-     */
+    /** A link to the grid is a real one for no-JS and new tabs; a plain click takes the same path as Esc and swipe down. */
     function onClick(e: MouseEvent): void {
         const t = e.target instanceof Element ? e.target : null;
 
@@ -599,8 +596,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             e.preventDefault();
 
             toGrid();
-        } else if (t && !t.closest('a, button') && t.closest('[data-panel]')) {
-            showPanels(false);
         }
     }
 

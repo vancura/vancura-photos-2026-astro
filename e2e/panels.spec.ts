@@ -32,10 +32,10 @@ test('I toggles panels and the choice persists across reload', async ({ page }) 
     await expect(page.locator('[data-panel=camera]')).toBeVisible();
 });
 
-test('a tap on a panel hides the panels', async ({ page }) => {
+test('a tap on a panel leaves the panels shown', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await page.locator('[data-panel=blurb]').click();
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden();
+    await expect(page.locator('[data-panel=blurb]')).toBeVisible();
     await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
 });
 
@@ -272,7 +272,7 @@ test('the hint at load does not replace the failure message', async ({ page }) =
     await expect(page.locator('[aria-live=polite]')).toHaveText('This photo could not be loaded.');
 });
 
-test('a drag across a panel selects no text, and hides the panels like a click', async ({ page }) => {
+test('a drag across a panel selects no text, and leaves the panels shown', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
     const blurb = page.locator('[data-panel=blurb]');
@@ -291,7 +291,7 @@ test('a drag across a panel selects no text, and hides the panels like a click',
     expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
 
     await page.mouse.up();
-    await expect(blurb).toBeHidden();
+    await expect(blurb).toBeVisible();
 });
 
 test('hiding the panels moves focus off a blurb link', async ({ page }) => {

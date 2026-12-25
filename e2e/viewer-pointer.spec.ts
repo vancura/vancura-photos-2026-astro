@@ -536,7 +536,7 @@ test('dragging up with a mouse brings hidden panels back', async ({ page }) => {
     const viewer = page.locator('main[data-view=photo]');
 
     await open(page, 'harbour-dusk');
-    await page.locator('[data-panel=camera]').click();
+    await page.keyboard.press('i');
     await expect(viewer).toHaveAttribute('data-panels', 'hidden');
 
     await page.mouse.move(W / 2, H * 0.8);
