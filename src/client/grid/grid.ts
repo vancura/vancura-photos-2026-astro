@@ -82,18 +82,35 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     let windowWidth = -1;
     let frame = 0;
 
-    /** Positions every tile for the current width; does nothing if the width is unchanged or a photo covers the grid. */
+    /** Lays the grid out if it shows, or if a dragged photo uncovers it for the first time or after a window resize. */
     function layout(): void {
         frame = 0;
+
         // Under the viewer the page scrollbar goes away and the hidden grid widens; keep its layout (and the scroll
         // position) until it shows again. focus() lays it out for a resize that happened meanwhile, reveal() too: only
         // the window's own width counts there, not the missing scrollbar.
-        const { show, peek } = document.documentElement.dataset;
+        const { dataset, style } = document.documentElement;
 
-        if (show === 'photo' && (peek === undefined || innerWidth === windowWidth)) {
+        if (dataset['show'] !== 'photo') {
+            return place();
+        }
+
+        if (dataset['peek'] === undefined || innerWidth === windowWidth) {
             return;
         }
 
+        // For the width it will have once the photo is gone, or it would shift then: with the page's scrollbar, which
+        // may only appear once the tiles are placed.
+        style.overflow = 'visible';
+
+        place();
+        place();
+
+        style.overflow = '';
+    }
+
+    /** Positions every tile for the current width; does nothing if the width is unchanged. */
+    function place(): void {
         if (root.clientWidth === width) {
             return;
         } // our own height change also lands here

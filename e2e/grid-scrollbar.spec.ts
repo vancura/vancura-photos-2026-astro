@@ -50,3 +50,35 @@ test('opening a photo does not re-lay out the hidden grid when the page scrollba
 
     expect(await grid()).toEqual(before);
 });
+
+for (const [name, url, scrollbar] of [
+    ['a grid that scrolls', 'http://localhost:4398/photos/many-04', true],
+    ['a grid too short to scroll', 'http://localhost:4399/photos/harbour-dusk', false],
+] as const) {
+    test(`${name} does not shift after a dragged photo has uncovered it`, async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 1400 });
+        await page.route('https://img.vancura.photos/**', (route) => route.abort());
+        await page.goto(url);
+        await expect(page.locator('main[data-view=photo][data-mode]')).toBeVisible();
+
+        const tiles = page.locator('main[data-view=grid] a');
+        const boxes = () =>
+            tiles.evaluateAll((els: HTMLElement[]) =>
+                els.map(({ style: s }) => [s.top, s.left, s.width, s.height].join(' ')),
+            );
+
+        await page.mouse.move(640, 200);
+        await page.mouse.down();
+        await page.mouse.move(640, 800, { steps: 5 });
+        await expect(tiles.first()).toBeVisible();
+
+        const behind = await boxes();
+
+        await page.mouse.up();
+        await expect(page.locator('html[data-show="grid"]')).toBeAttached();
+        await page.waitForTimeout(300); // a ResizeObserver frame
+
+        expect(await page.evaluate(() => innerWidth > document.documentElement.clientWidth)).toBe(scrollbar);
+        expect(await boxes()).toEqual(behind);
+    });
+}

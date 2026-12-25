@@ -299,7 +299,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - Returning to the grid restores the scroll position and focuses the tile of the photo just viewed.
 - While a photo is open the hidden grid keeps its layout: a resize or a scrollbar change meanwhile does not re-lay it
   out, so it matches what the visitor left. It is laid out again when focus returns to it, or when a drag down uncovers
-  it after a window resize.
+  it after a window resize. Behind a dragged photo it leaves room for the page's scrollbar, so it does not shift when
+  the scrollbar comes back.
 
 ## RSS and sitemap
 
