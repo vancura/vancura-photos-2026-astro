@@ -146,3 +146,7 @@ describe('remote-guard: grep -d recurse and bracket globs (VV-586 second follow-
     ]);
     cases('allow', ['jq .[] x.json', "jq '.[0]' x.json", "jq '.[].name, .[12]' a.json", 'grep -d skip R2_ src']);
 });
+
+describe('remote-guard: chained jq filters (VV-595)', () => {
+    cases('allow', ["jq '.[].[0]' x.json", "jq '.[].[].[]' x.json"]);
+});
