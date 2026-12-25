@@ -4,10 +4,10 @@ import { navigate } from '../app';
 import { loadPhotos } from '../data';
 import { setDescription } from '../description';
 import { FIT_TOGGLE_MS, setRect, toggleFit } from './fit-toggle';
-import { classifyGesture, zoneAt } from './gestures';
-import type { Intent } from './gestures';
-import { fitRect, pickSource } from './geometry';
 import type { Rect } from './geometry';
+import { fitRect, pickSource } from './geometry';
+import type { Intent, PointerKind } from './gestures';
+import { classifyGesture, zoneAt } from './gestures';
 import { loadOrder, navMode, neighbours } from './nav';
 import { readPanelsVisible, renderPanels, setPanelsVisible, writePanelsVisible } from './panels';
 import './viewer.css';
@@ -44,7 +44,7 @@ const storage: Pick<Storage, 'getItem' | 'setItem'> = {
 const editable = (t: Element | null): boolean =>
     t !== null && (t.closest('input, textarea, select') !== null || (t instanceof HTMLElement && t.isContentEditable));
 
-const pointerKind = (t: string): 'mouse' | 'touch' | 'pen' => (t === 'touch' || t === 'pen' ? t : 'mouse');
+const pointerKind = (t: string): PointerKind => (t === 'touch' || t === 'pen' ? t : 'mouse');
 
 /** CSS background-image value for a thumbhash (base64), or `none`. */
 export const placeholder = (b64: string): string =>
@@ -117,8 +117,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     let anim: Animation | null = null;
     let mode: 'fill' | 'fit' = 'fill';
     let fitting = false;
-    let drag: { id: number; x: number; y: number; t: number; type: 'mouse' | 'touch' | 'pen'; offset: number } | null =
-        null;
+    let drag: { id: number; x: number; y: number; t: number; type: PointerKind; offset: number } | null = null;
     let pressed = { x: 0, y: 0 }; // where the last press began, on the panels too
 
     /** Where a photo sits on screen in the given mode, for the current window size. */

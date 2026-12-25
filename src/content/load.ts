@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import type { ZodType } from 'zod';
 import {
+    type Album,
     AlbumsSchema,
+    type ManifestEntry,
     ManifestSchema,
+    type PhotoMeta,
     PhotoMetaSchema,
     SLUG_RE,
-    type Album,
-    type ManifestEntry,
-    type PhotoMeta,
 } from './schema';
 
 /** A published photo: what the owner wrote (photo.yaml) merged with what the pipeline produced (manifest.json). */
@@ -92,9 +92,7 @@ export async function loadSite(paths: SitePaths): Promise<{ photos: Photo[]; alb
             throw new ContentError(`photos/${slug}: folder name must match ${SLUG_RE}`);
         }
 
-        const { draft, ...meta } = await readParsed(join(paths.photosDir, slug, 'photo.yaml'), PhotoMetaSchema, (t) =>
-            parse(t),
-        );
+        const { draft, ...meta } = await readParsed(join(paths.photosDir, slug, 'photo.yaml'), PhotoMetaSchema, parse);
 
         if (draft) {
             draftSlugs.add(slug);

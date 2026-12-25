@@ -13,9 +13,12 @@ export const EDGE_FRACTION = 0.2;
 
 export type Zone = 'left' | 'centre' | 'right';
 
+type SwipeDir = 'left' | 'right' | 'up' | 'down';
+
+export type PointerKind = 'mouse' | 'touch' | 'pen';
+
 /** What the visitor meant by a gesture; `none` when it was too unclear to act on. */
-export type Intent =
-    { kind: 'tap'; zone: Zone } | { kind: 'swipe'; dir: 'left' | 'right' | 'up' | 'down' } | { kind: 'none' };
+export type Intent = { kind: 'tap'; zone: Zone } | { kind: 'swipe'; dir: SwipeDir } | { kind: 'none' };
 
 /** Which tap zone a horizontal position (0 = left edge, 1 = right edge) falls in. */
 export const zoneAt = (fraction: number): Zone =>
@@ -32,7 +35,7 @@ export function classifyGesture(g: {
     dtMs: number;
     width: number;
     height: number;
-    pointerType: 'mouse' | 'touch' | 'pen';
+    pointerType: PointerKind;
 }): Intent {
     if (Math.abs(g.dx) < TAP_MAX_PX && Math.abs(g.dy) < TAP_MAX_PX && g.dtMs < TAP_MAX_MS) {
         return { kind: 'tap', zone: zoneAt(g.startX / g.width) };

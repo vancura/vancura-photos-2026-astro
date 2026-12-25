@@ -12,17 +12,23 @@ export const PANEL_CLASS = {
     // Hidden: the title (h1) and grid link stay in the accessibility tree, visually clipped; the panel shows itself when
     // a keyboard user focuses the link.
     title: 'absolute top-0 left-0 box-border max-w-160 p-4 text-shadow-panel in-data-[panels=hidden]:not-has-[a:focus-visible]:sr-only',
+
     heading: 'm-0 font-serif text-[1.25rem] font-medium',
-    date: 'block', // the grid icon goes below the date
+
+    // The grid icon goes below the date.
+    date: 'block',
+
     // Moved left by the icon's empty edge: its squares line up with the title and date. ::after is a 44 px touch target
     // for the 24 px icon: right, down and into the gap above, which ends at the date.
-    gridButton:
-        'grid-button relative -left-[3px] mt-2 inline-block leading-0 after:absolute after:inset-[-8px_-20px_-12px_0]',
+    toGrid: 'grid-button relative -left-[3px] mt-2 inline-block leading-0 after:absolute after:inset-[-8px_-20px_-12px_0]',
+
     // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 40rem, which max-sm: leaves
     // out. Only the panels take input, the photo stays tappable around them.
     bottom: 'pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between max-[40.01rem]:flex-col-reverse max-[40.01rem]:items-stretch',
+
     // The viewer root is touch-action: none; a long blurb must still scroll.
     blurb: 'pointer-events-auto max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain p-4 text-shadow-panel in-data-[panels=hidden]:invisible',
+
     // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
     camera: 'pointer-events-auto ml-auto shrink-0 p-4 text-right whitespace-pre-wrap text-shadow-panel in-data-[panels=hidden]:invisible',
 };

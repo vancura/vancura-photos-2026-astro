@@ -8,9 +8,10 @@ export function packHdrRaw(rgb16: Uint16Array, width: number, height: number): B
     const to10 = (v: number | undefined): number => Math.round(((v ?? 0) * 1023) / 65535);
 
     for (let i = 0; i < width * height; i++) {
-        const word =
-            (to10(rgb16[i * 3]) | (to10(rgb16[i * 3 + 1]) << 10) | (to10(rgb16[i * 3 + 2]) << 20) | (3 * 2 ** 30)) >>>
-            0;
+        const r = to10(rgb16[i * 3]);
+        const g = to10(rgb16[i * 3 + 1]);
+        const b = to10(rgb16[i * 3 + 2]);
+        const word = (r | (g << 10) | (b << 20) | (3 * 2 ** 30)) >>> 0;
 
         buf.writeUInt32LE(word, i * 4);
     }
