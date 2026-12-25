@@ -1,8 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { CONTACT } from '../src/lib/contact';
-
-const email = `${CONTACT.user}@${CONTACT.domain}`;
 
 // Image origin is not reachable in tests: serve the fixture JPEG for the slug in the URL.
 test.beforeEach(async ({ page }) => {
@@ -27,7 +24,7 @@ test('home shows the newest photo with preload and canonical', async ({ page }) 
 });
 
 test('text uses InnovatorGrotesk, and each preloaded font matches a font-face URL', async ({ page }) => {
-    await page.goto('/contact');
+    await page.goto('/photos');
     await expect(page.locator('body')).toHaveCSS('font-family', /^"?InnovatorGrotesk"?,/);
 
     const preloads = await page
@@ -69,7 +66,7 @@ test('photo without blurb or camera data has no empty panels', async ({ page }) 
 test('panorama keeps its ratio data and grid links to every photo', async ({ page }) => {
     await page.goto('/photos');
     await expect(page.locator('a[href^="/photos/"]')).toHaveCount(3);
-    await expect(page.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
+    await expect(page.getByRole('link', { name: 'vancura.dev' })).toHaveAttribute('href', 'https://vancura.dev');
 
     const json = await (await page.request.get('/photos.json')).json();
 
@@ -95,19 +92,9 @@ test('rss and sitemap exist and list every photo', async ({ request }) => {
 
     const sitemap = await (await request.get('/sitemap-0.xml')).text();
 
-    for (const path of ['/photos/harbour-dusk', '/photos/ridge-pano', '/photos/plain-room', '/photos', '/contact']) {
+    for (const path of ['/photos/harbour-dusk', '/photos/ridge-pano', '/photos/plain-room', '/photos']) {
         expect(sitemap).toContain(`https://vancura.photos${path}<`);
     }
-});
-
-test('contact mailto is not in the HTML source', async ({ request, page }) => {
-    const html = await (await request.get('/contact')).text();
-
-    expect(html).not.toContain(email);
-    expect(html).not.toContain('mailto:');
-
-    await page.goto('/contact');
-    await expect(page.locator('a[data-mail]')).toHaveAttribute('href', `mailto:${email}`);
 });
 
 test('entry photo sizes cover the viewport, and the home preload matches', async ({ page }) => {
@@ -136,14 +123,7 @@ test('rss item links and guids have no trailing slash', async ({ request }) => {
 test('every page has its own title and description', async ({ page }) => {
     const seen = new Map<string, string>();
 
-    for (const path of [
-        '/',
-        '/photos',
-        '/contact',
-        '/photos/harbour-dusk',
-        '/photos/ridge-pano',
-        '/photos/plain-room',
-    ]) {
+    for (const path of ['/', '/photos', '/photos/harbour-dusk', '/photos/ridge-pano', '/photos/plain-room']) {
         await page.goto(path);
 
         const title = await page.title();
@@ -170,7 +150,7 @@ for (const [path, type] of [
 }
 
 test('the plain cursor is a drawn arrow on every kind of page', async ({ page }) => {
-    for (const path of ['/', '/photos', '/contact', '/photos/harbour-dusk']) {
+    for (const path of ['/', '/photos', '/photos/harbour-dusk']) {
         await page.goto(path);
 
         const arrow = await page.locator('main').evaluate((el) => getComputedStyle(el).cursor);
@@ -181,7 +161,7 @@ test('the plain cursor is a drawn arrow on every kind of page', async ({ page })
 });
 
 test('every link shows the drawn hand', async ({ page }) => {
-    for (const path of ['/', '/photos', '/contact', '/photos/harbour-dusk', '/no-such-page']) {
+    for (const path of ['/', '/photos', '/photos/harbour-dusk', '/no-such-page']) {
         await page.goto(path);
 
         const hands = await page.locator('a').evaluateAll((links) => links.map((a) => getComputedStyle(a).cursor));

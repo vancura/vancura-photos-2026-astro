@@ -38,7 +38,7 @@ export function historyStep(from: HistoryState | null, to: View): 'push' | 'repl
 export const urlFor = (view: View): string => (view.kind === 'photo' ? `/photos/${view.slug}` : '/photos');
 
 /**
- * The reverse of `urlFor`: the view at a path, or null if there is none (home, /contact). Does not check that the photo
+ * The reverse of `urlFor`: the view at a path, or null if there is none (home, say). Does not check that the photo
  * exists.
  */
 export function viewFromPath(path: string): View | null {

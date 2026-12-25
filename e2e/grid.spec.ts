@@ -52,7 +52,7 @@ test('tiles have placeholders with the right ratio before images load', async ({
 test('arrow keys move a visible focus and Enter opens the photo', async ({ page }) => {
     await openGrid(page);
     await page.keyboard.press('Tab'); // vancura.photos
-    await page.keyboard.press('Tab'); // Contact
+    await page.keyboard.press('Tab'); // vancura.dev
     await page.keyboard.press('Tab'); // the one tile in the tab order
 
     expect(await focusedSlug(page)).toBe('harbour-dusk');
@@ -283,7 +283,7 @@ test('Esc on a photo entered directly mounts the grid in place, and Back returns
     await expect(page).toHaveURL(/\/photos$/);
     await expect(tiles(page)).toHaveCount(3);
     await expect.poll(() => focusedSlug(page)).toBe('ridge-pano');
-    await expect(page.getByRole('link', { name: 'Contact' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'vancura.dev' })).toBeVisible();
     await expect(page.locator('main[data-view=photo]')).toBeHidden();
     await page.goBack();
     await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
@@ -455,7 +455,7 @@ test('tiles show at full brightness and HDR, hovered or not', async ({ page }) =
 });
 
 test('pinch-zoom is off on every page, and the page still pans', async ({ page }) => {
-    for (const path of ['/', '/photos', '/contact']) {
+    for (const path of ['/', '/photos']) {
         await page.goto(path);
 
         await expect(page.locator('meta[name=viewport]')).toHaveAttribute(

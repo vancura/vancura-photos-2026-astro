@@ -25,7 +25,7 @@ async function seriousViolations(page: Page) {
         .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 
-for (const path of ['/', '/photos', '/photos/harbour-dusk', '/contact']) {
+for (const path of ['/', '/photos', '/photos/harbour-dusk']) {
     test(`no serious axe violations on ${path}`, async ({ page }) => {
         await page.goto(path);
         await page.waitForLoadState('networkidle');

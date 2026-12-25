@@ -27,3 +27,10 @@ test('old Framer pages redirect to the grid, with and without a trailing slash',
         expect(redirects).toContain(`${from} /photos 301`);
     }
 });
+
+test('the removed contact page redirects to vancura.dev, with and without a trailing slash', () => {
+    const redirects = readFileSync(fileURLToPath(new URL('../../public/_redirects', import.meta.url)), 'utf8');
+
+    expect(redirects).toMatch(/^\/contact https:\/\/vancura\.dev 301$/m);
+    expect(redirects).toMatch(/^\/contact\/ https:\/\/vancura\.dev 301$/m);
+});

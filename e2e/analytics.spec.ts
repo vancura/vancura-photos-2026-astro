@@ -22,10 +22,3 @@ test('the 404 page sends the 404 goal', async ({ page }) => {
 
     expect(await events(page)).toEqual(['404']);
 });
-
-test('the email link sends the Email click goal', async ({ page }) => {
-    await page.goto('/contact');
-    await page.locator('a[data-mail]').click();
-
-    expect(await events(page)).toEqual(['Email click']);
-});

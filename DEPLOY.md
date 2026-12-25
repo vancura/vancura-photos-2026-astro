@@ -87,7 +87,7 @@ Worker settings that matter (`wrangler.jsonc`):
 - `public/robots.txt` - points crawlers at the sitemap. Cloudflare's managed robots.txt (AI-crawler blocks and content
   signals) is served in front of it.
 - `public/_redirects` - the old Framer pages `/berlin` and `/shining-people` (with or without a trailing slash) go to
-  `/photos` with a 301.
+  `/photos` with a 301, and the removed `/contact` page goes to `https://vancura.dev`.
 
 `wrangler deploy` keeps the custom domain that was attached in the dashboard. To make the config the source of truth
 instead, add `"routes": [{ "pattern": "vancura.photos", "custom_domain": true }]` to `wrangler.jsonc`.
@@ -97,12 +97,11 @@ instead, add `"routes": [{ "pattern": "vancura.photos", "custom_domain": true }]
 The script counts every page and every photo seen, including photos reached with the arrow keys or a swipe. Goals show
 up only after they are added once in Plausible, under Site settings, Goals. Custom event names must match exactly:
 
-| Goal                    | Type         | Sent by                                                   |
-| ----------------------- | ------------ | --------------------------------------------------------- |
-| `Email click`           | Custom event | The email link on `/contact`                              |
-| `404`                   | Custom event | The 404 page; Top Pages, filtered by it, shows dead links |
-| `Outbound Link: Click`  | Custom event | Plausible's script: profile links and links in blurbs     |
-| `/contact`, `/photos/*` | Pageview     | No code; the second is any single photo                   |
+| Goal                   | Type         | Sent by                                                   |
+| ---------------------- | ------------ | --------------------------------------------------------- |
+| `404`                  | Custom event | The 404 page; Top Pages, filtered by it, shows dead links |
+| `Outbound Link: Click` | Custom event | Plausible's script: vancura.dev and links in blurbs       |
+| `/photos/*`            | Pageview     | No code; any single photo                                 |
 
 Localhost is ignored. The preview address is not: its visits count too, unless Plausible's Shields allow only the
 hostname `vancura.photos`. To leave out your own visits, run `localStorage.plausible_ignore = 'true'` in the browser

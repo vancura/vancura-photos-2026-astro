@@ -38,7 +38,7 @@ displays get a clean SDR rendition that the owner tuned in Lightroom.
 - Light theme.
 - Pinch-to-zoom into a photo beyond "fit".
 - CMS or browser-based admin. Content is files on disk.
-- Contact form. Contact is a mailto link plus profile links.
+- Contact form. Contact is a link to `https://vancura.dev` in the grid header.
 - Server-side or on-request image resizing.
 - Download protection. Noise overlays were considered and rejected (see Approaches).
 
@@ -209,7 +209,7 @@ Metadata from `photo.yaml` is not copied into the manifest; the site build reads
 | `/`                                           | Viewer, starting at the newest photo (by `date`, drafts excluded) |
 | `/photos`                                     | Grid of all photos (album strip on top in phase 2)                |
 | `/photos/<slug>`                              | Viewer at that photo                                              |
-| `/contact`                                    | Contact page                                                      |
+| `/contact`                                    | Nothing: redirects (301) to `https://vancura.dev`                 |
 | `/rss.xml`                                    | RSS feed                                                          |
 | `/sitemap-index.xml`                          | Sitemap (`@astrojs/sitemap`)                                      |
 | `/albums/<slug>` and `/albums/<slug>/<photo>` | Phase 2                                                           |
@@ -322,7 +322,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - RSS 2.0 feed at `/rss.xml` via `@astrojs/rss`, linked from every page with `<link rel="alternate">`.
 - One item per published photo, newest first: title, `date` as `pubDate`, link to `/photos/<slug>`, and a description
   containing the 1600 px JPEG (`<img>` with `alt`) followed by the blurb. Readers without HDR support show the SDR base.
-- Sitemap lists `/`, `/photos`, every photo page and `/contact`.
+- Sitemap lists `/`, `/photos` and every photo page.
 - Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
   description (photo title, then the blurb's first sentence).
 - The owner verifies the site in Google Search Console with a DNS TXT record on Cloudflare (no code) and submits the
@@ -330,8 +330,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 ## Contact
 
-Minimal black page: a mailto link (assembled by script to keep it away from scrapers) and links to the owner's profiles.
-Reachable from the grid header.
+No page of its own: the grid header links to the owner's site, `https://vancura.dev`.
 
 ## Accessibility
 
@@ -374,4 +373,4 @@ libultrahdr's PQ defaults.
 - How the client app is structured inside Astro (one island vs. plain script), and routing implementation.
 - Exact JPEG quality and dithering method, within the banding goal.
 - Thumbhash library choice, R2 upload tool, virtualisation threshold.
-- Visual design of the grid header, grid button and contact page (owner reviews).
+- Visual design of the grid header and grid button (owner reviews).

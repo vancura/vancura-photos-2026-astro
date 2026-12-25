@@ -38,7 +38,7 @@ function viewRoot(kind: View['kind']): HTMLElement {
 
         header.className = 'grid-header flex justify-between p-4'; // as on the grid page
         header.innerHTML =
-            '<a class="font-serif font-medium" href="/">vancura.photos</a><a href="/contact">Contact</a>';
+            '<a class="font-serif font-medium" href="/">vancura.photos</a><a href="https://vancura.dev">&rarr; vancura.dev</a>';
 
         document.body.prepend(header, root);
     }
@@ -336,7 +336,7 @@ window.addEventListener('popstate', (e) => {
     }
 });
 
-/** The view this HTML page was built for, read from its markup; null on pages with neither, such as /contact. */
+/** The view this HTML page was built for, read from its markup; null on pages with neither, such as the 404 page. */
 const pageView = (): View | null => {
     const el = document.querySelector<HTMLElement>('main[data-view]');
 
