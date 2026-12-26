@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Photo } from '../../src/content/load';
-import { blurbToHtml, cameraLines, describe, formatDate } from '../../src/lib/text';
+import { formatDate } from '../../src/lib/date';
+import { blurbToHtml, cameraLines, describe } from '../../src/lib/text';
 
 const p = (o: Partial<Photo>): Photo => ({
     title: 't',
@@ -28,7 +29,7 @@ test('exposure line', () => {
     expect(cameraLines(p({}))).toEqual([]);
 });
 
-test('formatDate', () => expect(formatDate('2024-03-02')).toBe('2 March 2024'));
+test('formatDate', () => expect(formatDate('2024-03-02')).toBe('March 2, 2024'));
 
 test('describe uses the first blurb sentence, else alt', () => {
     expect(describe(p({ blurb: 'Shot at *dawn*. Cold.', alt: 'x' }))).toBe('Shot at dawn.');

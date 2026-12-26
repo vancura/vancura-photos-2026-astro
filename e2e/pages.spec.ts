@@ -47,7 +47,7 @@ test('text uses InnovatorGrotesk, and each preloaded font matches a font-face UR
 test('direct photo URL renders title, date, camera line', async ({ page }) => {
     await page.goto('/photos/harbour-dusk');
     await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
-    await expect(page.getByText('10 May 2024')).toBeVisible();
+    await expect(page.getByText('May 10, 2024')).toBeVisible();
     await expect(page.getByText('45mm   1/250s   ƒ/5.6   ISO 100   -0.7 EV')).toBeVisible();
     await expect(page.locator('em', { hasText: 'east pier' })).toBeVisible();
     await expect(page.locator('main script')).toHaveCount(0);
@@ -55,6 +55,35 @@ test('direct photo URL renders title, date, camera line', async ({ page }) => {
         'href',
         'https://vancura.photos/photos/harbour-dusk',
     );
+});
+
+// The page's own markup is the first photo; the viewer fills in the other two.
+test('the line under the title shows the location, the date or both', async ({ page }) => {
+    await page.route('**/photos.json', async (route) => {
+        const response = await route.fetch();
+        const [first, { date: _, ...undated }, last] = await response.json();
+
+        return route.fulfill({
+            response,
+            json: [first, { ...undated, location: 'Berlin' }, { ...last, location: 'Berlin' }],
+        });
+    });
+
+    await page.goto('/photos/harbour-dusk');
+    await expect(page.locator('[aria-live=polite]')).toBeAttached();
+
+    const line = page.locator('main > [data-panel=title] > :not(h1)');
+
+    await expect(line).toHaveText('May 10, 2024');
+    await expect(line).toHaveAttribute('datetime', '2024-05-10');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(line).toHaveText('Berlin');
+    await expect(page.locator('main > [data-panel=title] time')).toHaveCount(0);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(line).toHaveText('Berlin, December 1, 2023');
+    await expect(line).toHaveAttribute('datetime', '2023-12-01');
 });
 
 test('photo without blurb or camera data has no empty panels', async ({ page }) => {

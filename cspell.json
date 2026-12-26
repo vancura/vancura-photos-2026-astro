@@ -5,6 +5,7 @@
   "useGitignore": true,
   "dictionaries": ["typescript", "node", "html", "css", "npm", "softwareTerms", "fonts", "bash"],
   "words": [
+    "Beskydy",
     "bitdepth",
     "Brücke",
     "cicp",

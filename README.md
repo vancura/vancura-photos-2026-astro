@@ -13,8 +13,8 @@ R2 bucket served from `img.vancura.photos`.
      `docs/spikes/pipeline.md`.
 3. Run `pnpm run process --no-upload`. This needs no R2 settings. It writes `photos/<slug>/photo.yaml` with defaults
    read from the EXIF data (and renders into `.out/`, with its own `.out/manifest.json`, not the committed one).
-4. Edit `photo.yaml`: `title`, `alt` (required, describes the photo for screen readers), and optionally `blurb`, `date`,
-   `focus`. Set `draft: true` to keep a photo off the site.
+4. Edit `photo.yaml`: `title`, `alt` (required, describes the photo for screen readers), and optionally `blurb`,
+   `location` (`Berlin`), `date` (`YYYY-MM-DD`), `focus`. Set `draft: true` to keep a photo off the site.
 5. Run `pnpm run process` (needs the `.env` variables below). It renders, uploads to R2 and updates the committed
    `manifest.json`. It never deletes anything from R2. Commit `photos/<slug>/photo.yaml` and `manifest.json` first, then
    run `pnpm run deploy` (it uses the working-tree `manifest.json`, committed or not). The source images (`.png`,

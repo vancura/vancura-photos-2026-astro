@@ -59,3 +59,20 @@ test.each([
         Object.assign(photo, { sources, og });
     }
 });
+
+test('a photo without a date has no pubDate', async () => {
+    const { GET } = await import('../../src/pages/rss.xml');
+    const feed = async () => (await GET({ site: new URL('https://vancura.photos') } as never)).text();
+
+    expect(await feed()).toContain('<pubDate>Mon, 01 Jan 2024');
+
+    const { date } = photo;
+
+    delete photo.date;
+
+    try {
+        expect(await feed()).not.toContain('<pubDate>');
+    } finally {
+        Object.assign(photo, { date });
+    }
+});

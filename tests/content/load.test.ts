@@ -37,3 +37,9 @@ test('missing photos dir names the path', async () => {
 
     await expect(loadSite(paths)).rejects.toThrow(/photos-missing/);
 });
+
+test('photos without a date come last, by slug', async () => {
+    const { photos } = await loadSite(fixturePaths('undated'));
+
+    expect(photos.map((p) => p.slug)).toEqual(['dated', 'a-undated', 'b-undated']);
+});

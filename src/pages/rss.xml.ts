@@ -22,7 +22,7 @@ export async function GET(context: APIContext) {
         trailingSlash: false, // item links and GUIDs match the canonicals and the sitemap
         items: photos.map((p) => ({
             title: p.title,
-            pubDate: new Date(`${p.date}T00:00:00Z`),
+            ...(p.date && { pubDate: new Date(`${p.date}T00:00:00Z`) }),
             link: `/photos/${p.slug}`,
             description: describe(p),
             content: `<img src="${feedImage(p)}" alt="${escapeHtml(p.alt)}">${p.blurb ? `<p>${blurbToHtml(p.blurb)}</p>` : ''}`,

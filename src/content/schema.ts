@@ -11,14 +11,21 @@ export const PhotoMetaSchema = z
     .object({
         title: z.string().min(1),
 
-        /** Day the photo was taken, `YYYY-MM-DD`; also the sort order of the site. */
-        date: z
-            .string()
-            .regex(/^\d{4}-\d{2}-\d{2}$/)
-            .refine((v) => {
-                const d = new Date(`${v}T00:00:00Z`);
-                return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
-            }, 'not a real calendar date'),
+        /** Where the photo was taken, as shown before the date. An empty line means none. */
+        location: z.preprocess((v) => v ?? undefined, z.string().optional()),
+
+        /** Day the photo was taken, `YYYY-MM-DD`; also the sort order of the site. An empty line means none. */
+        date: z.preprocess(
+            (v) => v ?? undefined,
+            z
+                .string()
+                .regex(/^\d{4}-\d{2}-\d{2}$/)
+                .refine((v) => {
+                    const d = new Date(`${v}T00:00:00Z`);
+                    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+                }, 'not a real calendar date')
+                .optional(),
+        ),
 
         /** Description for screen readers. May be empty in a draft only; loadSite checks that. */
         alt: z.string(),

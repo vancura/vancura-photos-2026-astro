@@ -64,9 +64,9 @@ async function readParsed<T>(file: string, schema: ZodType<T>, parseText: (text:
 /**
  * Loads and cross-checks all content, so a mistake stops the build instead of reaching the site.
  *
- * Drafts are left out. The rest come back newest first (same day: by slug). Throws a ContentError for an invalid folder
- * name or file, a published photo without alt text or without a manifest entry, and an album that names a draft or a
- * missing photo.
+ * Drafts are left out. The rest come back newest first (same day: by slug), those without a date last. Throws a
+ * ContentError for an invalid folder name or file, a published photo without alt text or without a manifest entry, and
+ * an album that names a draft or a missing photo.
  */
 export async function loadSite(paths: SitePaths): Promise<{ photos: Photo[]; albums: Album[] }> {
     const manifest = await readParsed(paths.manifestPath, ManifestSchema, (t) => JSON.parse(t));
@@ -125,7 +125,7 @@ export async function loadSite(paths: SitePaths): Promise<{ photos: Photo[]; alb
         }
     }
 
-    photos.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+    photos.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.slug.localeCompare(b.slug));
 
     return { photos, albums };
 }

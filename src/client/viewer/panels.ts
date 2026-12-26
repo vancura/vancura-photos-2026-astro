@@ -1,5 +1,5 @@
 import type { ClientPhoto } from '../../lib/client-photo';
-import { formatDate } from '../../lib/date';
+import { placeAndDate } from '../../lib/date';
 import { TAP_MAX_PX } from './gestures';
 
 /** The localStorage key that remembers whether the info panels are shown. */
@@ -108,7 +108,7 @@ function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, tit
     return el;
 }
 
-/** Puts the photo's title, date, blurb and camera lines into the panels rendered by PhotoView.astro. */
+/** Puts the photo's title, location and date, blurb and camera lines into the panels rendered by PhotoView.astro. */
 export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
     const title = root.querySelector('[data-panel=title]');
 
@@ -122,12 +122,17 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
         heading.textContent = p.title;
     }
 
-    const time = title.querySelector('time');
+    // Always there, also when empty: `candidates` counts on it.
+    const dateLine = document.createElement(p.date ? 'time' : 'span');
 
-    if (time) {
-        time.dateTime = p.date;
-        time.textContent = formatDate(p.date);
+    dateLine.className = PANEL_CLASS.date;
+    dateLine.textContent = placeAndDate(p);
+
+    if (p.date) {
+        dateLine.setAttribute('datetime', p.date);
     }
+
+    heading?.nextElementSibling?.replaceWith(dateLine);
 
     const blurb = panel(root, 'blurb', p.blurbHtml !== undefined, title);
 
@@ -175,12 +180,18 @@ const LINES = '[data-panel=camera] > *';
 /** What a block falls apart into when some of it stays put. */
 const PIECES = `[data-panel=title] > *, [data-panel=blurb], ${LINES}`;
 
-/** What can stay put when the photo changes: the date, then the camera lines from the bottom up, where they are anchored. */
-const candidates = (el: Element): HTMLElement[] => [...all(el, '[data-panel=title] time'), ...all(el, LINES).reverse()];
+/**
+ * What can stay put when the photo changes: the location and date, then the camera lines from the bottom up, where they
+ * are anchored.
+ */
+const candidates = (el: Element): HTMLElement[] => [
+    ...all(el, '[data-panel=title] > :not(h1)'),
+    ...all(el, LINES).reverse(),
+];
 
 /** What stays put on the way to `next`: it shows the same there. Nothing past the ends, where there is no `next`. */
 function sameParts(el: Element, next: ClientPhoto | undefined): HTMLElement[] {
-    const texts = next ? [formatDate(next.date), ...[...next.camera].reverse()] : [];
+    const texts = next ? [placeAndDate(next), ...[...next.camera].reverse()] : [];
 
     return candidates(el).filter((part, i) => part.textContent === texts[i]);
 }

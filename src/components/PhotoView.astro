@@ -1,8 +1,9 @@
 ---
 import { PANEL_CLASS, PANELS_KEY, SITE_LINKS } from '../client/viewer/panels';
 import type { Photo } from '../content/load';
+import { placeAndDate } from '../lib/date';
 import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
-import { blurbToHtml, cameraLines, formatDate } from '../lib/text';
+import { blurbToHtml, cameraLines } from '../lib/text';
 
 interface Props {
     photo: Photo;
@@ -10,6 +11,7 @@ interface Props {
 
 const { photo } = Astro.props;
 const camera = cameraLines(photo);
+const DateLine = photo.date ? 'time' : 'span'; // a time element needs a date; the same in renderPanels
 const [fx, fy] = photo.focus;
 const fallback = pickSource(photo.sources, Infinity)?.url;
 const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbhash)});` : '';
@@ -53,7 +55,7 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
     <header data-panel="title" class={PANEL_CLASS.title}>
         <h1 class={PANEL_CLASS.heading}>{photo.title}</h1>
 
-        <time class={PANEL_CLASS.date} datetime={photo.date}>{formatDate(photo.date)}</time>
+        <DateLine class={PANEL_CLASS.date} datetime={photo.date}>{placeAndDate(photo)}</DateLine>
     </header>
 
     {(photo.blurb || camera.length > 0) && (

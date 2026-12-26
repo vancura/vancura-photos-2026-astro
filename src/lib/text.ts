@@ -1,9 +1,6 @@
 import { Lexer, Marked, type Token } from 'marked';
 import type { Photo } from '../content/load';
 
-// In its own module so the client can format dates without bundling marked.
-export { formatDate } from './date';
-
 /**
  * Up to three lines for the camera panel: camera, lens, exposure (`45mm   1/250s   ƒ/8   ISO 100   +1 EV`). Unknown
  * values are left out. `f/` becomes `ƒ/` here, also in lens names: the font has the glyph, but no OpenType feature for it.

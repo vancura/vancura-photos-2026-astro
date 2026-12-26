@@ -117,7 +117,8 @@ SDR-only source.)
 
 ```yaml
 title: Dawn over Reine
-date: 2024-03-02 # photo date, shown top left; also the default sort key
+location: Reine # optional, shown top left, before the date
+date: 2024-03-02 # optional, YYYY-MM-DD; shown top left as "March 2, 2024"; also the default sort key
 alt: Snow-covered peaks reflected in a still fjord at dawn
 blurb: | # optional, shown bottom left; Markdown links allowed (no bold or italic font)
   Shot from the bridge at 6 am ...
@@ -149,7 +150,8 @@ draft: false # true = skipped by the pipeline and the build: no page, no images,
   photos: [2024-lofoten-dawn, 2024-lofoten-hamnoy] # order inside the album
 ```
 
-A photo can appear in any number of albums. The "all photos" order is by `date`, newest first.
+A photo can appear in any number of albums. The "all photos" order is by `date`, newest first; photos without a date
+come last, by slug.
 
 ## Image pipeline (local, `pnpm run process`)
 
@@ -273,9 +275,10 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   camera settings do the same 50 ms later. The site header stays in place: it is the same for every photo. Only past the
   first or last photo it goes along, with a drag and with the nudge below, and an arrow key to another photo then slides
   it home.
-- A date and camera lines that both photos share (say the same day, camera and lens) stay in place on a slide and during
-  a drag; only what differs moves and fades. Past the first or last photo all of it goes along. A shared line that ends
-  up at another height, as on a phone when the blurb below it changes, fades like the others.
+- A location and date line and camera lines that both photos share (say the same place, day, camera and lens) stay in
+  place on a slide and during a drag; only what differs moves and fades. Past the first or last photo all of it goes
+  along. A shared line that ends up at another height, as on a phone when the blurb below it changes, fades like the
+  others.
 - The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
   it. Let go as a swipe, the old ones go on with the old photo while they fade out.
 - At the first or last photo, an arrow key or a click on the edge nudges the photo, the panels and the site header 24 px
@@ -300,8 +303,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 ### Info panels
 
-- Top left: title and date. Bottom left: blurb (if any). Bottom right: camera settings present in the YAML, with `f/2.8`
-  shown as `ƒ/2.8` (the YAML keeps the plain `f/`).
+- Top left: title, then location and date on one line (`Reine, March 2, 2024`), or only the one the YAML has. Bottom
+  left: blurb (if any). Bottom right: camera settings present in the YAML, with `f/2.8` shown as `ƒ/2.8` (the YAML keeps
+  the plain `f/`).
 - No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
 - Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
 
@@ -332,9 +336,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ## RSS and sitemap
 
 - RSS 2.0 feed at `/rss.xml` via `@astrojs/rss`, linked from every page with `<link rel="alternate">`.
-- One item per published photo, newest first: title, `date` as `pubDate`, link to `/photos/<slug>`, and a description
-  containing the JPEG nearest 1600 px (`<img>` with `alt`) followed by the blurb. Readers without HDR support show the
-  SDR base.
+- One item per published photo, newest first: title, `date` as `pubDate` (none without a date), link to
+  `/photos/<slug>`, and a description containing the JPEG nearest 1600 px (`<img>` with `alt`) followed by the blurb.
+  Readers without HDR support show the SDR base.
 - Sitemap lists `/`, `/photos` and every photo page.
 - Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
   description (photo title, then the blurb's first sentence).
