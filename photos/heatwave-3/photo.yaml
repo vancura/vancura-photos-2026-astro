@@ -11,5 +11,6 @@ shutter: 1/250
 aperture: 2.8
 iso: 400
 exposure_comp: 0
+top_panel_black: true
 draft: false
 glass: https://glass.photo/vancura/1hSAf7u24cOed3LFU501PG

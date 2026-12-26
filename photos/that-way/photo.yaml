@@ -9,5 +9,7 @@ shutter: 1/4000
 aperture: 5
 iso: 100
 exposure_comp: -1
+top_panel_black: true
+bottom_panel_black: true
 draft: false
 glass: https://glass.photo/vancura/4ciEmOj749MPCNQTSkHmgi
