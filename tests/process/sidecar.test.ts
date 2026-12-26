@@ -45,10 +45,11 @@ test('sidecar never contains GPS and parses', () => {
     expect(PhotoMetaSchema.parse(parse(y)).alt).toBe('');
 });
 
-test('sidecar without exif uses today and parses', () => {
+test('sidecar without exif has no date taken and parses', () => {
     const m = PhotoMetaSchema.parse(parse(sidecarYaml('a-b', {})));
 
     expect(m.title).toBe('a-b');
+    expect(m.date).toBeUndefined();
     expect(m.draft).toBe(false);
 });
 
@@ -76,6 +77,7 @@ test('readExifDefaults replaces a product code with the camera name', async () =
 
 test.each([
     ['FE 16-35mm F2.8 GM', 'Sony FE 16-35mm f/2.8 GM'],
+    ['FE 70-300mm F4.5-5.6 G OSS', 'Sony FE 70-300mm F4.5-5.6 G OSS'],
     ['GF45mmF2.8 R WR', 'GF45mmF2.8 R WR'],
 ])('readExifDefaults reads lens %s as %s', async (model, name) => {
     const f = join(await tmp(), 'a.jpg');

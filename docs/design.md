@@ -131,15 +131,17 @@ shutter: 1/250
 aperture: 5.6
 iso: 100
 exposure_comp: -0.7
+top_panel_black: false # true = black text without a shadow at the top (header, title, date), for a bright sky
+bottom_panel_black: false # the same at the bottom (blurb, camera)
 draft: false # true = skipped by the pipeline and the build: no page, no images, no URL
 ```
 
 - On first run for a folder with no `photo.yaml`, the pipeline creates one, pre-filled from the source file's EXIF
-  (camera fields and date only) with `title` set to the slug, `published` to the current day and `alt` empty. After that
-  the YAML is the owner's and is never overwritten. The YAML always wins over EXIF. `CAMERA_NAMES` in
-  `scripts/process/exif.ts` turns product codes (`SONY ILCE-7M3`) into names (`Sony α7 III`); a camera not listed there
-  keeps its EXIF make and model. `LENS_NAMES` does the same for lenses. Focal length, aperture and exposure compensation
-  are rounded to one decimal.
+  (camera fields and date only; no `date` if the EXIF has none) with `title` set to the slug, `published` to the current
+  day and `alt` empty. After that the YAML is the owner's and is never overwritten. The YAML always wins over EXIF.
+  `CAMERA_NAMES` in `scripts/process/exif.ts` turns product codes (`SONY ILCE-7M3`) into names (`Sony α7 III`); a camera
+  not listed there keeps its EXIF make and model. `LENS_NAMES` does the same for lenses. Focal length, aperture and
+  exposure compensation are rounded to one decimal.
 - Schema-validated (zod) at pipeline time and at site build. `alt` must be non-empty for a photo to be published; an
   empty `alt` fails the build with the folder name.
 

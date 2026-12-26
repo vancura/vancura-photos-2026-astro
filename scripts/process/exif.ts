@@ -31,6 +31,7 @@ const CAMERA_NAMES = new Map([['SONY ILCE-7M3', 'Sony α7 III']]);
 const LENS_NAMES = new Map([
     ['FE 16-35mm F2.8 GM', 'Sony FE 16-35mm f/2.8 GM'],
     ['Sony FE 16-35mm f2.8 GM (SEL1635GM)', 'Sony FE 16-35mm f/2.8 GM'],
+    ['FE 70-300mm F4.5-5.6 G OSS', 'Sony FE 70-300mm F4.5-5.6 G OSS'],
 ]);
 
 const pad = (n: number) => String(n).padStart(2, '0');

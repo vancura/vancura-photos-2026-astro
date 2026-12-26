@@ -7,18 +7,17 @@ import type { PhotoSource } from './scan';
 
 /**
  * The text of a new photo.yaml: the slug as the title, today as `published`, an empty alt to fill in, and whatever EXIF
- * gave. Without an EXIF date it uses today for that too.
+ * gave. Without an EXIF date there is no `date`: a made-up one would show on the site as the day taken.
  */
 export function sidecarYaml(slug: string, exif: ExifDefaults): string {
     const { date, ...rest } = exif;
-    const today = localDay(new Date());
 
     // Single quotes match Prettier, so a new file passes `pnpm run lint` as written.
     return stringify(
         {
             title: slug,
-            date: date ?? today,
-            published: today,
+            ...(date && { date }),
+            published: localDay(new Date()),
             alt: '',
             ...rest,
             draft: false,
