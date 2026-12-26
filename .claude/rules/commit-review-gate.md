@@ -24,7 +24,7 @@ until it is fixed:
 
 ## How the gate works
 
-- **The script** is `scripts/hooks/review-gate.mjs` (tests: `scripts/hooks/review-gate.test.mjs`, run by
+- **The script** is `scripts/hooks/review-gate.mjs` (tests: `scripts/hooks/review-gate*.test.mjs`, run by
   `pnpm run test:hooks`), wired in `.claude/settings.json` for three events. When either review runs (a Skill tool call,
   or the slash command typed as a prompt), it snapshots the working tree (tracked and untracked, `.gitignore` honoured)
   as a git tree object and stores its SHA in `.git/review-gate/<review>` - never committed. The latest run of each

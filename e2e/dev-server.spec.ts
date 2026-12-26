@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 const CONTENT = '.out/e2e-dev';
 
 test.use({ baseURL: 'http://localhost:4397' });
+test.describe.configure({ mode: 'default' }); // one after another: the first test changes the site under the second
 
 test('a photo added while the dev server runs gets its own page', async ({ request }) => {
     expect((await request.get('/photos/harbour-dusk')).status()).toBe(200); // Astro caches the photo list here

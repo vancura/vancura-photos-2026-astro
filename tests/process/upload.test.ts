@@ -277,3 +277,53 @@ test('a failing bucket listing stops the run before any upload', async () => {
 
     expect(log).toEqual([]);
 });
+
+test('photos render at the same time and are uploaded one by one, in order', async () => {
+    const o = await setup(['a', 'b']);
+    const log: string[] = [];
+    const calls: string[] = [];
+
+    let bStarted = () => {};
+
+    const waitForB = new Promise<void>((resolve) => {
+        bStarted = resolve;
+    });
+
+    // a finishes only once b has started, so rendering one by one would never end
+    const render: typeof renderPhoto = async (source, meta) => {
+        if (source.slug === 'a') {
+            await waitForB;
+        } else {
+            bStarted();
+        }
+
+        return fakeRender(calls)(source, meta);
+    };
+
+    await run({ ...o, store: fakeStore(log), render });
+
+    expect(log).toEqual([
+        'put a-480-aaaaaaaa.jpg',
+        'put a-og-bbbbbbbb.jpg',
+        'put b-480-aaaaaaaa.jpg',
+        'put b-og-bbbbbbbb.jpg',
+    ]);
+});
+
+test('failed photos among several are all reported, before any upload and without a manifest', async () => {
+    const o = await setup(['a', 'b', 'c', 'd']);
+    const log: string[] = [];
+
+    const render: typeof renderPhoto = async (source, meta) => {
+        if (source.slug === 'b' || source.slug === 'd') {
+            throw new Error('encoder died');
+        }
+
+        return fakeRender([])(source, meta);
+    };
+
+    await expect(run({ ...o, store: fakeStore(log), render })).rejects.toThrow(/^b: encoder died\nd: encoder died$/);
+    await expect(readFile(o.manifestPath)).rejects.toThrow();
+
+    expect(log).toEqual([]);
+});

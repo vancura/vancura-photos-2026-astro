@@ -41,7 +41,13 @@ wrong.
 - The re-render key (`inputHash`) covers the source files, `focus`, `PIPELINE_VERSION`, every tuning constant,
   `sharp.versions` and a fingerprint of the encoder: the sha256 of the self-test's probe JPEG. A hash of the binary was
   rejected because Homebrew's libjpeg-turbo is linked dynamically and can change without it. sharp is pinned exactly in
-  `package.json`. Cost if wrong: a needless re-render, about 15 s per photo; names are content hashes, so it is safe.
+  `package.json`. Cost if wrong: a needless re-render, 2 to 11 s per photo; names are content hashes, so it is safe.
+- Photos render in worker processes (`pool.ts`), half as many as the machine has cores: 15 photos took 74 s one by one
+  and about 15 s in 8 processes (M4 Max). Several photos at once in one process gained much less, because the per-pixel
+  loops block Node's only JavaScript thread. Uploads start once every photo has rendered, one by one: a bad photo then
+  fails the run before anything is uploaded, and all bad photos are listed at once. Cost: rendered photos wait in memory
+  for their upload.
+- Never set `sharp.concurrency`: the number of threads changes the AVIF bytes, and so the file names.
 - Dither PRNG is mulberry32 (deterministic output). Cost if wrong: none, outputs regenerate.
 - `--no-upload` writes its manifest to `.out/manifest.json` only and never touches the committed `manifest.json`, which
   must never point at files that are not in R2.

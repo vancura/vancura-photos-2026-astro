@@ -41,6 +41,9 @@ pnpm run process               # render new or changed photos, upload them to R2
 pnpm run process --no-upload   # render only (files in .out/), nothing is sent to R2
 ```
 
+Several photos render at the same time, in as many processes as half the machine's cores; uploads go one by one, once
+every photo has rendered. If any photo fails, all failures are listed and nothing is uploaded.
+
 Uploading needs these variables in `.env` (copy `.env.example`; never commit it):
 
 - `R2_ACCOUNT_ID`
@@ -65,7 +68,7 @@ pnpm run format     # fix what lint reports, where it can
 pnpm run spell      # cspell over tracked files; add real words to cspell.json
 pnpm run knip       # unused files, exports and dependencies
 pnpm run test:hooks # node tests for the review gate and remote-guard (scripts/hooks/)
-pnpm run preflight  # lint, spell, knip, check, test and test:hooks - the pre-push hook runs it
+pnpm run preflight  # lint, spell, knip, check, test and test:hooks, all at once - the pre-push hook runs it
 ```
 
 Git hooks (husky, set up by `pnpm install`): pre-commit refuses a placeholder author identity, then formats and

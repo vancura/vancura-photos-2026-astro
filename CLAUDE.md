@@ -18,7 +18,7 @@ pnpm run test        # vitest
 pnpm run test:e2e    # playwright (runs fixture sites on ports 4397 to 4399)
 pnpm run check       # astro check + tsc --noEmit (site, tests, scripts/)
 pnpm run lint        # biome, prettier --check, lint-yaml; `pnpm run format` fixes
-pnpm run preflight   # lint, spell, knip, check, test, test:hooks (pre-push runs it)
+pnpm run preflight   # lint, spell, knip, check, test, test:hooks, all at once (pre-push runs it)
 pnpm run build
 pnpm run process --no-upload   # safe: renders into .out/, touches nothing remote
 ```

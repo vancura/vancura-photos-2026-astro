@@ -154,7 +154,8 @@ A photo can appear in any number of albums. The "all photos" order is by `date`,
 ## Image pipeline (local, `pnpm run process`)
 
 Runs on the owner's Mac. Incremental: a photo is reprocessed only when a source file or its processing-relevant YAML
-fields (`focus`) change (content hash).
+fields (`focus`) change (content hash). Photos render in parallel in a few worker processes; a failed photo stops the
+run before any upload.
 
 For each photo:
 

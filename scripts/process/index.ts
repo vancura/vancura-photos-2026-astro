@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -13,7 +14,8 @@ import {
 } from '../../src/content/schema';
 import { writeFileAtomic } from './atomic';
 import { DEFAULT_IMAGE_ORIGIN, entryNames, IMAGE_ORIGIN, inputHash, renderKey, toEntry } from './manifest';
-import { renderPhoto } from './render';
+import { renderPool } from './pool';
+import type { renderPhoto } from './render';
 import { type PhotoSource, scanPhotos } from './scan';
 import { ensureSidecar } from './sidecar';
 import { assertUltrahdrHealthy } from './ultrahdr';
@@ -64,15 +66,14 @@ async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
  *
  * 1. Find the photos and create any missing photo.yaml. A mistake in any of them stops the run before rendering.
  * 2. Keep every photo whose inputs have not changed (and whose files are still in the store); drafts are left out.
- * 3. Render the rest into `outDir` and, with a store, upload them.
+ * 3. Render the rest, several at once. If all succeed, write them into `outDir` and, with a store, upload them one by
+ *    one.
  * 4. Write the new manifest last, so a run that fails halfway leaves the old one in place.
  */
 export async function run(opts: RunOptions): Promise<void> {
     if (opts.store && IMAGE_ORIGIN !== DEFAULT_IMAGE_ORIGIN) {
         throw new Error(`IMAGE_ORIGIN is set to ${IMAGE_ORIGIN}: a non-default origin needs --no-upload`);
     }
-
-    const render = opts.render ?? renderPhoto;
 
     const { sources, errors } = await scanPhotos(opts.photosDir);
 
@@ -135,24 +136,54 @@ export async function run(opts: RunOptions): Promise<void> {
 
     const fresh: ManifestEntry[] = [];
 
-    for (const { source, meta, hash } of todo) {
-        console.log(`${source.slug}: rendering`);
+    // half the cores: 8 on the owner's 16-core Mac, where 4 were slower; no process starts before the first render
+    const pool = renderPool(Math.ceil(availableParallelism() / 2));
+    const render = opts.render ?? pool.render;
 
-        try {
-            const rendered = await render(source, meta);
-            const dir = join(opts.outDir, source.slug);
+    if (todo.length) {
+        console.log(`rendering ${todo.map(({ source }) => source.slug).join(', ')}`);
+    }
 
-            await mkdir(dir, { recursive: true });
+    try {
+        // shortcut: every rendered photo stays in memory until its upload (about 20 MB each), write them to disk first
+        // if a full render of hundreds of photos runs out of it
+        const failed: string[] = [];
+        const renders = await Promise.all(
+            todo.map(async ({ source, meta, hash }) => {
+                try {
+                    return [{ source, hash, rendered: await render(source, meta) }];
+                } catch (e) {
+                    failed.push(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`);
 
-            for (const f of rendered.files) {
-                await writeFile(join(dir, f.name), f.bytes);
-                await opts.store?.put(f.name, f.bytes);
-            }
+                    return [];
+                }
+            }),
+        );
 
-            fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
-        } catch (e) {
-            throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+        // before the first upload, and all at once, so one run shows every photo that needs fixing
+        if (failed.length) {
+            throw new Error(failed.sort().join('\n'));
         }
+
+        for (const { source, hash, rendered } of renders.flat()) {
+            try {
+                const dir = join(opts.outDir, source.slug);
+
+                await mkdir(dir, { recursive: true });
+
+                for (const f of rendered.files) {
+                    await writeFile(join(dir, f.name), f.bytes);
+                    await opts.store?.put(f.name, f.bytes);
+                }
+
+                fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
+                console.log(`${source.slug}: done`);
+            } catch (e) {
+                throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+            }
+        }
+    } finally {
+        pool.close();
     }
 
     const next: Manifest = { version: 1, photos: [...kept, ...fresh].sort((a, b) => a.slug.localeCompare(b.slug)) };

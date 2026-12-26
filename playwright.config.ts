@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
     testDir: 'e2e',
+    fullyParallel: true,
     use: {
         baseURL: 'http://localhost:4399',
         // The font and analytics hosts fail at once: tests need no network, and a slow font cannot hold back a page's
