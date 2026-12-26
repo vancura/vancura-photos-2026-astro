@@ -521,3 +521,39 @@ test('reduced motion: changing the photo changes the panels at once', async ({ p
 
     expect(await afterArrow(page)).toEqual({ old: [], title: 'Ridge panorama', opacity: '1' });
 });
+
+test('black panels are set per photo, top and bottom apart, and turn white on a fitted photo', async ({ page }) => {
+    const look = (name: string) =>
+        page.locator(`main[data-view=photo] [data-panel=${name}]`).evaluate((el) => {
+            const { color, textShadow } = getComputedStyle(el);
+
+            return `${color} ${textShadow === 'none' ? 'plain' : 'shadow'}`;
+        });
+    const black = 'rgb(0, 0, 0) plain';
+    const white = 'rgb(255, 255, 255) shadow';
+
+    // The static page has them as published; the client gets them from /photos.json.
+    await page.route('**/photos.json', async (route) => {
+        const photos = (await (await route.fetch()).json()) as { slug: string }[];
+
+        return route.fulfill({
+            json: photos.map((p) => (p.slug === 'harbour-dusk' ? { ...p, top_panel_black: true } : p)),
+        });
+    });
+
+    await open(page, 'harbour-dusk');
+    await expect.poll(() => look('site')).toBe(black);
+    await expect.poll(() => look('title')).toBe(black);
+    expect(await look('blurb')).toBe(white);
+    expect(await look('camera')).toBe(white);
+
+    await page.mouse.click(640, 360); // fit
+    await expect.poll(() => look('title')).toBe(white);
+    await page.mouse.click(640, 360);
+    await expect.poll(() => look('title')).toBe(black);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect.poll(() => look('site')).toBe(white);
+    await expect.poll(() => look('title')).toBe(white);
+});

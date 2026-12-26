@@ -44,9 +44,18 @@ html[data-show="photo"]:not([data-peek]) [data-view="grid"] {
     visibility: hidden;
 }
 
+/* photo.yaml's top_panel_black and bottom_panel_black. Not on a fitted photo: the bars around it are black too. */
+[data-view="photo"]:not([data-mode="fit"]) .panel-black {
+    color: #000;
+    text-shadow: none;
+}
+
 /* data-dimmed: a drag that leads nowhere fades the panels with the pointer; they fade back in when it ends. */
 [data-view="photo"] [data-panel] {
-    transition: opacity 200ms;
+    transition:
+        opacity 200ms,
+        color 200ms,
+        text-shadow 200ms;
     will-change: opacity; /* own layers: redrawing the text shadows for every step of a drag was slow on an iPad */
 }
 

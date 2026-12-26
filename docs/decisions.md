@@ -87,6 +87,9 @@ wrong.
   (`--text-shadow-panel` in `src/styles/global.css`), and still no background. They replaced dark halos centred on the
   text; the values are set by eye (owner, 2026-12-26). The `overlay` blend mode was tried and dropped: it cannot darken
   white, so the text vanished over the bright windows of `berliner-dom`.
+- A photo that is bright behind the panels can have black panel text without a shadow (`top_panel_black`, which includes
+  the site header, and `bottom_panel_black` in `photo.yaml`; owner, 2026-12-26). Only while the photo fills the window:
+  a fitted photo has black bars, where black text would vanish, so its panels are white again.
 - Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1, user-scalable=no` in
   the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule is disabled in
   `e2e/a11y.spec.ts` for this reason only.

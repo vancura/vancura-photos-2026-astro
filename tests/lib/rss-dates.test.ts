@@ -7,6 +7,8 @@ const photo = (slug: string, dates: Pick<Photo, 'date' | 'published'>): Photo =>
     title: slug,
     alt: 'a',
     focus: [0.5, 0.5],
+    top_panel_black: false,
+    bottom_panel_black: false,
     slug,
     width: 1,
     height: 1,

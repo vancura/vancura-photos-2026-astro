@@ -58,6 +58,12 @@ export const PhotoMetaSchema = z
         /** Exposure compensation in EV, such as `-0.7`. */
         exposure_comp: z.number().optional(),
 
+        /** Black text without a shadow in the panels at the top (site header, title), for a photo that is bright there. */
+        top_panel_black: z.boolean().default(false),
+
+        /** The same for the panels at the bottom (blurb, camera). */
+        bottom_panel_black: z.boolean().default(false),
+
         /** A draft is neither rendered nor published. */
         draft: z.boolean().default(false),
 

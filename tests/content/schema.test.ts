@@ -50,3 +50,11 @@ test('published is optional, also as an empty line, and must be a real calendar 
         'not a real calendar date',
     );
 });
+
+test('black panels are off by default and set one by one', () => {
+    const none = PhotoMetaSchema.parse({ title: 't', alt: 'a' });
+    const top = PhotoMetaSchema.parse({ title: 't', alt: 'a', top_panel_black: true });
+
+    expect([none.top_panel_black, none.bottom_panel_black]).toEqual([false, false]);
+    expect([top.top_panel_black, top.bottom_panel_black]).toEqual([true, false]);
+});

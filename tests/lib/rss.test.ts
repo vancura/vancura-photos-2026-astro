@@ -7,6 +7,8 @@ const photo: Photo = {
     date: '2024-01-01',
     alt,
     focus: [0.5, 0.5],
+    top_panel_black: false,
+    bottom_panel_black: false,
     slug: 's',
     width: 1,
     height: 1,

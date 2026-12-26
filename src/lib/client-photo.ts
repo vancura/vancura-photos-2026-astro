@@ -13,6 +13,8 @@ export type ClientPhoto = Pick<
     | 'height'
     | 'hdr'
     | 'focus'
+    | 'top_panel_black'
+    | 'bottom_panel_black'
     | 'thumbhash'
     | 'sources'
     | 'thumbs'
@@ -33,6 +35,8 @@ export function toClientPhoto(p: Photo): ClientPhoto {
         height: p.height,
         hdr: p.hdr,
         focus: p.focus,
+        top_panel_black: p.top_panel_black,
+        bottom_panel_black: p.bottom_panel_black,
         thumbhash: p.thumbhash,
         sources: p.sources,
         thumbs: p.thumbs,

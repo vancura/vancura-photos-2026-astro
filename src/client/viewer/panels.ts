@@ -15,7 +15,8 @@ export const HEADER_CLASS = `flex justify-between uppercase select-none *:m-1 *:
 const BOTTOM_PANEL = 'pointer-events-auto p-4 text-shadow-panel in-data-[panels=hidden]:invisible';
 
 /**
- * Tailwind classes of the info panels: no background, white text with a shadow; positions never overlap down to 320 px
+ * Tailwind classes of the info panels: no background, white text with a shadow (`panel-black` in global.css: black,
+ * without one); positions never overlap down to 320 px
  * wide. Shared by PhotoView.astro, app.ts and `renderPanels`, which all build this markup.
  */
 export const PANEL_CLASS = {
@@ -153,6 +154,12 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
                 return line;
             }),
         );
+    }
+
+    for (const el of root.querySelectorAll('[data-panel]')) {
+        const isTop = el.matches('[data-panel=site], [data-panel=title]');
+
+        el.classList.toggle('panel-black', isTop ? p.top_panel_black : p.bottom_panel_black);
     }
 }
 

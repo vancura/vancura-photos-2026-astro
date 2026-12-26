@@ -12,6 +12,8 @@ interface Props {
 const { photo } = Astro.props;
 const camera = cameraLines(photo);
 const DateLine = photo.date ? 'time' : 'span'; // a time element needs a date; the same in renderPanels
+const top = { 'panel-black': photo.top_panel_black }; // as in renderPanels
+const bottom = { 'panel-black': photo.bottom_panel_black };
 const [fx, fy] = photo.focus;
 const fallback = pickSource(photo.sources, Infinity)?.url;
 const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbhash)});` : '';
@@ -50,9 +52,9 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
         style={`${bg}object-fit:cover;object-position:${fx * 100}% ${fy * 100}%`}
     />
 
-    <header data-panel="site" class={PANEL_CLASS.site} set:html={SITE_LINKS} />
+    <header data-panel="site" class:list={[PANEL_CLASS.site, top]} set:html={SITE_LINKS} />
 
-    <header data-panel="title" class={PANEL_CLASS.title}>
+    <header data-panel="title" class:list={[PANEL_CLASS.title, top]}>
         <h1 class={PANEL_CLASS.heading}>{photo.title}</h1>
 
         <DateLine class={PANEL_CLASS.date} datetime={photo.date}>{placeAndDate(photo)}</DateLine>
@@ -60,10 +62,12 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
 
     {(photo.blurb || camera.length > 0) && (
         <div data-bottom class={PANEL_CLASS.bottom}>
-            {photo.blurb && <div data-panel="blurb" class={PANEL_CLASS.blurb} set:html={blurbToHtml(photo.blurb)} />}
+            {photo.blurb && (
+                <div data-panel="blurb" class:list={[PANEL_CLASS.blurb, bottom]} set:html={blurbToHtml(photo.blurb)} />
+            )}
 
             {camera.length > 0 && (
-                <div data-panel="camera" class={PANEL_CLASS.camera}>
+                <div data-panel="camera" class:list={[PANEL_CLASS.camera, bottom]}>
                     {camera.map((line) => (
                         <div class={PANEL_CLASS.line}>{line}</div>
                     ))}
