@@ -28,7 +28,7 @@ export const PANEL_CLASS = {
 
     // The heading, the date and the camera lines have layers of their own: each can move without the rest of its panel,
     // and redrawing their shadows at every step is slow.
-    heading: 'm-0 mb-1 font-serif text-[1.8rem] font-medium will-change-[translate]',
+    heading: 'm-0 mb-2 font-serif text-[1.8rem] font-medium will-change-[translate] leading-7 text-balance',
 
     // Not inline: it drifts when the photo changes, and `translate` skips inline elements.
     date: `${SMALL_TEXT} block leading-5 will-change-[translate]`,
