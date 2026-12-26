@@ -790,6 +790,22 @@ test('Space toggles fit but not when a link has focus', async ({ page }) => {
     expect(await mode(page)).toBe('fit');
 });
 
+test('Z toggles fit and back, but Ctrl+Z does not', async ({ page }) => {
+    await open(page, 'harbour-dusk');
+
+    for (const [key, expected] of [
+        ['z', 'fit'],
+        ['Control+z', 'fit'],
+        ['Shift+Z', 'fill'],
+    ] as const) {
+        await page.keyboard.press(key);
+
+        expect(await mode(page)).toBe(expected);
+
+        await settled(page);
+    }
+});
+
 test('reduced motion toggles instantly', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, 'harbour-dusk');

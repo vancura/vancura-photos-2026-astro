@@ -960,8 +960,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     }
 
     /**
-     * Keyboard: Left and Right change the photo, Up slides it away to the grid, Down only nudges it, Space or F toggles
-     * fill and fit, I toggles the panels, Esc returns to the grid.
+     * Keyboard: Left and Right change the photo, Up slides it away to the grid, Down only nudges it, Space, F or Z
+     * toggles fill and fit, I toggles the panels, Esc returns to the grid.
      */
     function onKey(e: KeyboardEvent): void {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
@@ -991,7 +991,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             return;
         }
 
-        if (e.key === ' ' || e.key === 'f' || e.key === 'F') {
+        if ([' ', 'f', 'F', 'z', 'Z'].includes(e.key)) {
             if (target?.closest('a, button')) {
                 return;
             } // Space activates them
