@@ -143,6 +143,10 @@ test('renderKey carries the settings of the small files', () => {
     );
 });
 
+test('renderKey carries the quality of the feed image', () => {
+    expect(JSON.parse(renderKey('x'))).toHaveProperty('FEED_JPEG_QUALITY');
+});
+
 test('the content type follows the file extension', () => {
     expect(contentTypeOf('a-480-1.avif')).toBe('image/avif');
     expect(contentTypeOf('a-2560-1.jpg')).toBe('image/jpeg');

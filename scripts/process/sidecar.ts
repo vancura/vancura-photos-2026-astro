@@ -2,21 +2,23 @@ import { access, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { ContentError } from '../../src/content/load';
-import { type ExifDefaults, ExifParseError, readExifDefaults } from './exif';
+import { type ExifDefaults, ExifParseError, localDay, readExifDefaults } from './exif';
 import type { PhotoSource } from './scan';
 
 /**
- * The text of a new photo.yaml: the slug as the title, an empty alt to fill in, and whatever EXIF gave. Without an EXIF
- * date it uses today.
+ * The text of a new photo.yaml: the slug as the title, today as `published`, an empty alt to fill in, and whatever EXIF
+ * gave. Without an EXIF date it uses today for that too.
  */
 export function sidecarYaml(slug: string, exif: ExifDefaults): string {
     const { date, ...rest } = exif;
+    const today = localDay(new Date());
 
     // Single quotes match Prettier, so a new file passes `pnpm run lint` as written.
     return stringify(
         {
             title: slug,
-            date: date ?? new Date().toISOString().slice(0, 10),
+            date: date ?? today,
+            published: today,
             alt: '',
             ...rest,
             draft: false,

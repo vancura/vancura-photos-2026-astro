@@ -26,14 +26,18 @@ wrong.
   clamped to 203-10000 nits), `-K` = peak / 203, `-k` = min(0.25, the 0.01% quantile of the HDR/SDR ratio). A fixed
   `-L 10000` capped highlights visibly on a Pro Display XDR compared with Lightroom's own export. (Owner signed off
   visually.)
-- JPEG and gain-map quality 90 (owner: "90 works well"), since 2026-12-26 only for files wider than 1600 px.
+- JPEG and gain-map quality 90 (owner: "90 works well"), since 2026-12-26 only for HDR files wider than 1600 px and,
+  without a gain map, the link preview images.
 - Files up to 1600 px are lighter (owner, 2026-12-26; since `PIPELINE_VERSION` 3). SDR photos: 10-bit 4:4:4 AVIF at
   quality 70, about half the size of the quality 90 JPEG at nearly the same SSIM (0.979 against 0.981 at 960 px). HDR
   photos: still gain-map JPEGs, at quality 80 with a half-size gain map, about 45% of the size at 960 px. AVIF is made
   from the 16-bit samples without dithering and smooths the faint grain in skies; no coarse banding showed in three
   skies at 6x contrast. Cost if wrong: change the constants in `config.ts` and render again.
-- SDR files above 1600 px stay JPEG: AVIF decoded 6 to 7 times slower at 3840 px on the owner's Mac, which could slow
-  photo-to-photo browsing. Not measured on a phone.
+- SDR files above 1600 px are AVIF too, with the same settings (owner, 2026-12-26, after comparing `horizon-22-2` side
+  by side; `PIPELINE_VERSION` 5). They were JPEG because AVIF had decoded 6 to 7 times slower at 3840 px on the owner's
+  Mac. In Chromium on the same day it was 2.6 times: 52 ms against 20 ms, for 953 KB instead of 2.0 MB and a slightly
+  smaller error against the TIFF. Not measured on a phone. Cost if wrong: slower photo-to-photo browsing; make them JPEG
+  in `render.ts` and render again.
 - The grid shows SDR only (owner, 2026-12-26; `PIPELINE_VERSION` 4). An HDR photo gets extra SDR AVIFs up to 1600 px for
   it, with the same settings as an SDR photo's small files, listed as `thumbs` in the manifest; an SDR photo has none,
   because its small `sources` already are such files. At 960 px, eight HDR photos took 579 KB instead of 1219 KB as
@@ -41,8 +45,14 @@ wrong.
   `tiger-like`). The viewer still gets the HDR files. Cost: three more files per HDR photo in R2.
 - No AVIF with a gain map, so none for HDR in the viewer: a Safari bug with AVIF gain maps (WebKit 295354) has no public
   fix, and it needs another encoder.
-- The RSS feed links the JPEG nearest 1600 px, because some feed readers cannot show AVIF. For an SDR photo that is the
-  2560 px file, or the link preview image if the photo has no JPEG that large. Cost: a heavier feed image.
+- The RSS feed shows a 1600 px JPEG, because some feed readers cannot show AVIF: sharp in a reader's column on a 2x
+  screen. An HDR photo has one among its `sources`. An SDR photo gets one just for the feed, at quality 80, listed as
+  `feed` in the manifest: 16 photos took 8 MB, against 32 MB for the 2560 px files linked before. Cost: one more file
+  per SDR photo in R2.
+- The RSS feed dates and orders photos by the optional `published` in `photo.yaml`, else by `date`, the day taken
+  (owner, 2026-12-26): a reader files a new item dated 2018 under 2018, where nobody sees it. The pipeline writes the
+  day it creates `photo.yaml` as `published`; the site itself does not use it. Cost if wrong: a photo that goes online
+  much later shows up in the feed under the earlier day, until `published` is edited by hand.
 - The re-render key (`inputHash`) covers the source files, `focus`, `PIPELINE_VERSION`, every tuning constant,
   `sharp.versions` and a fingerprint of the encoder: the sha256 of the self-test's probe JPEG. A hash of the binary was
   rejected because Homebrew's libjpeg-turbo is linked dynamically and can change without it. sharp is pinned exactly in

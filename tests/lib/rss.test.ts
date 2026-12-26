@@ -76,3 +76,50 @@ test('a photo without a date has no pubDate', async () => {
         Object.assign(photo, { date });
     }
 });
+
+/** The HTML of the only item in a feed whose photo has these fields on top. */
+async function itemHtml(extra: Partial<Photo>): Promise<string> {
+    const before = { ...photo };
+
+    Object.assign(photo, extra);
+
+    try {
+        const { GET } = await import('../../src/pages/rss.xml');
+        const xml = await (await GET({ site: new URL('https://vancura.photos') } as never)).text();
+
+        return (/<content:encoded>([\s\S]*?)<\/content:encoded>/.exec(xml)?.[1] ?? '')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&amp;/g, '&');
+    } finally {
+        for (const key of Object.keys(extra)) {
+            Reflect.deleteProperty(photo, key);
+        }
+
+        Object.assign(photo, before);
+    }
+}
+
+test('the feed prefers the JPEG made for it', async () => {
+    const html = await itemHtml({ feed: 'https://img.vancura.photos/s-1600-feed.jpg' });
+
+    expect(html).toContain('<img src="https://img.vancura.photos/s-1600-feed.jpg"');
+});
+
+test('the feed shows place and date, then the blurb', async () => {
+    const html = await itemHtml({ location: 'Berlin & Prague', blurb: 'A *fine* day.' });
+
+    expect(html).toMatch(/><p>Berlin &amp; Prague, January 1, 2024<\/p><p>A <em>fine<\/em> day\.<\/p>$/);
+});
+
+test('a photo without place, date and blurb is only an image in the feed', async () => {
+    expect(await itemHtml({ date: undefined } as unknown as Partial<Photo>)).toMatch(/^<img [^>]*>$/);
+});
+
+test('links in a blurb lead to the live site from a feed reader', async () => {
+    const html = await itemHtml({ blurb: 'See [the other one](/photos/x) and [this](https://example.com/a).' });
+
+    expect(html).toContain('<a href="https://vancura.photos/photos/x">');
+    expect(html).toContain('<a href="https://example.com/a">');
+});

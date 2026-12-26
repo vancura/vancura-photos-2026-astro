@@ -14,8 +14,8 @@ below and the end of this file.
 
 ## Summary for Tasks 3 and 5
 
-**Since 2026-12-26 the quality and gain map size below are only for files wider than 1600 px.** Smaller HDR files add
-`-s 2 -q 80 -Q 80`, and smaller SDR files are AVIF: see `docs/decisions.md`, "HDR pipeline".
+**Since 2026-12-26 the quality and gain map size below are only for HDR files wider than 1600 px.** Smaller HDR files
+add `-s 2 -q 80 -Q 80`, and SDR files are AVIF at every width: see `docs/decisions.md`, "HDR pipeline".
 
 | What         | Value                                                                                                                                                                                                                                 |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

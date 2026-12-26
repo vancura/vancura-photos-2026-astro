@@ -220,3 +220,27 @@ test('unreadable source throws naming slug and file and writes nothing', async (
 
     await expect(readFile(join(dir, 'photo.yaml'))).rejects.toThrow();
 });
+
+test('published is the day the photo.yaml was created, not the day taken', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
+
+    try {
+        const m = PhotoMetaSchema.parse(parse(sidecarYaml('x', { date: '2018-08-03' })));
+
+        expect([m.date, m.published]).toEqual(['2018-08-03', '2026-12-26']);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+test('published is the local day, also just after midnight', () => {
+    vi.stubEnv('TZ', 'Europe/Prague');
+    vi.useFakeTimers({ now: new Date('2026-12-26T23:30:00Z') }); // 00:30 on the 27th in Prague
+
+    try {
+        expect(PhotoMetaSchema.parse(parse(sidecarYaml('x', {}))).published).toBe('2026-12-27');
+    } finally {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+    }
+});

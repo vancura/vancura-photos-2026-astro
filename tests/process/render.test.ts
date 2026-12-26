@@ -77,7 +77,7 @@ test('hdr source yields every ladder width with a gain map, P3 ICC, no EXIF', as
     }
 }, 60_000);
 
-test('sdr source yields plain JPEGs without gain map, and no GPS survives', async () => {
+test('sdr source yields files without gain map, and no GPS survives', async () => {
     const source = await fixtureSdrJpgWithGps(1800, 1200);
 
     expect((await exifr.parse(await readFile(source.sdr), GPS))?.latitude).toBeTypeOf('number'); // the fixture does carry GPS
@@ -116,7 +116,7 @@ test('og is 1200x630 and has no gain map', async () => {
     expect([m.width, m.height]).toEqual([1200, 630]);
     expect(hasGainMap(og[0]?.bytes ?? Buffer.alloc(0))).toBe(false);
     expect(og[0]?.name).toMatch(/^fixture-og-[0-9a-f]{8}\.jpg$/);
-});
+}, 60_000);
 
 test('og crop follows the focus point', async () => {
     const w = 2000;
@@ -177,7 +177,7 @@ test('an sdr.jpg with an EXIF orientation is rendered upright', async () => {
     const out = await sharp(rung?.bytes).metadata();
 
     expect([out.width, out.height]).toEqual([960, 1440]);
-});
+}, 60_000);
 
 /** Pixel width of the gain map: the second JPEG in the file. */
 const gainMapWidth = async (b: Buffer) => {
@@ -186,7 +186,7 @@ const gainMapWidth = async (b: Buffer) => {
     return (await sharp(b.subarray(second)).metadata()).width;
 };
 
-test('sdr source yields 10-bit AVIF up to 1600 px and JPEG above, in unshifted colours', async () => {
+test('sdr source yields 10-bit AVIF at every width, in unshifted colours', async () => {
     const source = await fixtureSdrJpgWithGps(1800, 1200);
     const { files } = await renderPhoto(source, meta);
 
@@ -194,7 +194,7 @@ test('sdr source yields 10-bit AVIF up to 1600 px and JPEG above, in unshifted c
         'fixture-480.avif',
         'fixture-960.avif',
         'fixture-1600.avif',
-        'fixture-1800.jpg',
+        'fixture-1800.avif',
         'fixture-og.jpg',
     ]);
 
@@ -238,3 +238,23 @@ test('hdr source also yields SDR AVIF thumbnails up to 1600 px, an sdr source no
 
     expect((await renderPhoto(await fixtureSdrJpgWithGps(600, 400), meta)).thumbs).toBeUndefined();
 }, 60_000);
+
+test.each([
+    [1800, 1600],
+    [600, 600],
+])(
+    'an sdr source %i px wide also yields one %i px JPEG for the feed',
+    async (width, want) => {
+        const { feed } = await renderPhoto(await fixtureSdrJpgWithGps(width, 400), meta);
+        const m = await sharp(feed?.bytes).metadata();
+
+        expect(feed?.name).toMatch(new RegExp(`^fixture-${want}-[0-9a-f]{8}\\.jpg$`));
+        expect([m.format, m.width, m.exif]).toEqual(['jpeg', want, undefined]);
+        expect(m.icc).toEqual(await displayP3());
+    },
+    60_000,
+);
+
+test('an hdr source has no JPEG of its own for the feed', async () => {
+    expect((await renderPhoto(await fixtureHdrPair(600, 400), meta)).feed).toBeUndefined();
+});

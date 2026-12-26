@@ -358,3 +358,21 @@ test('grid thumbnails are uploaded, listed apart from the sources, and survive a
     expect(store.bucket).toContain('a-480-eeeeeeee.avif');
     expect(await prune(store, o.manifestPath)).toEqual([]);
 });
+
+test('the feed image is uploaded, listed in the manifest, and survives a prune', async () => {
+    const o = await setup(['a']);
+    const store = fakeStore([]);
+
+    const render: typeof renderPhoto = async (source) => ({
+        ...(await fakeRender([])(source, {} as never)),
+        feed: { name: 'a-1600-ffffffff.jpg', width: 1600, bytes: Buffer.from('feed') },
+    });
+
+    await run({ ...o, store, render });
+
+    const manifest = JSON.parse(await readFile(o.manifestPath, 'utf8')) as Manifest;
+
+    expect(manifest.photos[0]?.feed).toBe('https://img.vancura.photos/a-1600-ffffffff.jpg');
+    expect(store.bucket).toContain('a-1600-ffffffff.jpg');
+    expect(await prune(store, o.manifestPath)).toEqual([]);
+});

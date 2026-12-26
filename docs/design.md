@@ -57,8 +57,8 @@ displays get a clean SDR rendition that the owner tuned in Lightroom.
 
 - Browser HDR support: Chromium (Chrome 116+) and WebKit (Safari 18+, iOS/iPadOS 18+) render ISO 21496-1 / Ultra HDR
   gain-map JPEGs. Firefox renders the SDR base only, with no announced date for HDR images.
-- AVIF (SDR photos and grid thumbnails, up to 1600 px) and JPEG XL are not used for HDR: libvips keeps gain maps only
-  for JPEG output, and JPEG XL is in Chrome only since 155 (October 2026) and not in Firefox.
+- AVIF (SDR photos and grid thumbnails) and JPEG XL are not used for HDR: libvips keeps gain maps only for JPEG output,
+  and JPEG XL is in Chrome only since 155 (October 2026) and not in Firefox.
 - Cloudflare Workers cannot run libvips/libultrahdr. All image processing happens locally on the owner's Mac.
 - iOS Safari kills tabs that use too much image memory. A decoded 6000x4000 image is about 96 MB (more in HDR), and
   there is no cross-browser API to read device memory (`navigator.deviceMemory` is Chromium-only).
@@ -119,6 +119,7 @@ SDR-only source.)
 title: Dawn over Reine
 location: Reine # optional, shown top left, before the date
 date: 2024-03-02 # optional, YYYY-MM-DD; shown top left as "March 2, 2024"; also the default sort key
+published: 2024-04-10 # optional, YYYY-MM-DD; the day it went online, used only by the RSS feed (`date` without it)
 alt: Snow-covered peaks reflected in a still fjord at dawn
 blurb: | # optional, shown bottom left; Markdown links allowed (no bold or italic font)
   Shot from the bridge at 6 am ...
@@ -134,10 +135,11 @@ draft: false # true = skipped by the pipeline and the build: no page, no images,
 ```
 
 - On first run for a folder with no `photo.yaml`, the pipeline creates one, pre-filled from the source file's EXIF
-  (camera fields and date only) with `title` set to the slug and `alt` empty. After that the YAML is the owner's and is
-  never overwritten. The YAML always wins over EXIF. `CAMERA_NAMES` in `scripts/process/exif.ts` turns product codes
-  (`SONY ILCE-7M3`) into names (`Sony α7 III`); a camera not listed there keeps its EXIF make and model. `LENS_NAMES`
-  does the same for lenses. Focal length, aperture and exposure compensation are rounded to one decimal.
+  (camera fields and date only) with `title` set to the slug, `published` to the current day and `alt` empty. After that
+  the YAML is the owner's and is never overwritten. The YAML always wins over EXIF. `CAMERA_NAMES` in
+  `scripts/process/exif.ts` turns product codes (`SONY ILCE-7M3`) into names (`Sony α7 III`); a camera not listed there
+  keeps its EXIF make and model. `LENS_NAMES` does the same for lenses. Focal length, aperture and exposure compensation
+  are rounded to one decimal.
 - Schema-validated (zod) at pipeline time and at site build. `alt` must be non-empty for a photo to be published; an
   empty `alt` fails the build with the folder name.
 
@@ -169,7 +171,8 @@ For each photo:
    - HDR photos: encode with libultrahdr (API-1: raw HDR intent + raw SDR intent), SDR base tagged Display P3. The gain
      map is full resolution, or half of it for files up to 1600 px. Up to 1600 px they also get an SDR AVIF for the
      grid, made like those of SDR photos.
-   - SDR photos: 10-bit AVIF up to 1600 px (from the 16-bit samples, no dithering), plain JPEG above. Display P3 ICC.
+   - SDR photos: 10-bit AVIF (from the 16-bit samples, no dithering), and one plain JPEG at 1600 px (or the source width
+     if that is smaller) for the RSS feed. Display P3 ICC.
    - No EXIF, XMP or GPS in the output. Only the ICC profile and gain-map metadata.
    - Filename includes a content hash: `<slug>-<w>-<hash>.jpg` (or `.avif`).
 4. Generate one Open Graph image: 1200x630 SDR JPEG, cropped around `focus`.
@@ -179,8 +182,8 @@ For each photo:
 7. Write `manifest.json`.
 
 Tools: Node script (TypeScript, pnpm), sharp for decoding, resizing, colour conversion and thumbhash input; libultrahdr
-(its `ultrahdr_app` CLI or a binding) for gain-map encoding. JPEG quality is 90 for base and gain map, 80 up to 1600 px;
-AVIF quality is 70.
+(its `ultrahdr_app` CLI or a binding) for gain-map encoding. JPEG quality is 90 for base and gain map, 80 up to 1600 px
+and for the feed's JPEG; AVIF quality is 70.
 
 ### manifest.json (per photo)
 
@@ -197,7 +200,8 @@ AVIF quality is 70.
 }
 ```
 
-`thumbs` are the SDR files for the grid. An SDR photo has none: the grid uses its `sources`.
+`thumbs` are the SDR files for the grid. An SDR photo has none: the grid uses its `sources`. It has a `feed` instead,
+the URL of its JPEG for the RSS feed.
 
 Metadata from `photo.yaml` is not copied into the manifest; the site build reads both and joins them by slug.
 
@@ -340,9 +344,10 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ## RSS and sitemap
 
 - RSS 2.0 feed at `/rss.xml` via `@astrojs/rss`, linked from every page with `<link rel="alternate">`.
-- One item per published photo, newest first: title, `date` as `pubDate` (none without a date), link to
-  `/photos/<slug>`, and a description containing the JPEG nearest 1600 px (`<img>` with `alt`) followed by the blurb.
-  Readers without HDR support show the SDR base.
+- One item per published photo, newest first: title, `published`, else `date`, as `pubDate` (none without either), link
+  to `/photos/<slug>`, a one-sentence description, and content with a 1600 px JPEG (`<img>` with `alt`), the place and
+  date as on the photo page, and the blurb. Every link is absolute, to `https://vancura.photos`. Readers without HDR
+  support show the SDR base.
 - Sitemap lists `/`, `/photos` and every photo page.
 - Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
   description (photo title, then the blurb's first sentence).

@@ -6,6 +6,19 @@ export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** A fraction from 0 to 1. */
 const unit = z.number().min(0).max(1);
 
+/** An optional day, `YYYY-MM-DD`. An empty line means none. */
+const day = z.preprocess(
+    (v) => v ?? undefined,
+    z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .refine((v) => {
+            const d = new Date(`${v}T00:00:00Z`);
+            return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+        }, 'not a real calendar date')
+        .optional(),
+);
+
 /** One photos/<slug>/photo.yaml. Strict: an unknown key (a typo) is an error. */
 export const PhotoMetaSchema = z
     .object({
@@ -14,18 +27,11 @@ export const PhotoMetaSchema = z
         /** Where the photo was taken, as shown before the date. An empty line means none. */
         location: z.preprocess((v) => v ?? undefined, z.string().optional()),
 
-        /** Day the photo was taken, `YYYY-MM-DD`; also the sort order of the site. An empty line means none. */
-        date: z.preprocess(
-            (v) => v ?? undefined,
-            z
-                .string()
-                .regex(/^\d{4}-\d{2}-\d{2}$/)
-                .refine((v) => {
-                    const d = new Date(`${v}T00:00:00Z`);
-                    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
-                }, 'not a real calendar date')
-                .optional(),
-        ),
+        /** Day the photo was taken; also the sort order of the site. */
+        date: day,
+
+        /** Day the photo went online, for the RSS feed only, which uses `date` without it. */
+        published: day,
 
         /** Description for screen readers. May be empty in a draft only; loadSite checks that. */
         alt: z.string(),
@@ -81,6 +87,9 @@ export const ManifestEntrySchema = z.object({
 
     /** SDR files for the grid, narrowest first; only on an HDR photo, whose `sources` are all HDR. */
     thumbs: z.array(z.object({ w: z.number(), url: z.string() })).optional(),
+
+    /** URL of the JPEG for the RSS feed; only on an SDR photo, whose `sources` are all AVIF. */
+    feed: z.string().optional(),
 
     /** URL of the 1200x630 image for link previews (Open Graph). */
     og: z.string(),

@@ -40,3 +40,13 @@ test('date and location are optional, also as empty lines', () => {
 
     expect(PhotoMetaSchema.parse({ title: 't', alt: 'a', location: 'Berlin' }).location).toBe('Berlin');
 });
+
+test('published is optional, also as an empty line, and must be a real calendar date', () => {
+    expect(PhotoMetaSchema.parse({ title: 't', alt: 'a' }).published).toBeUndefined();
+    expect(PhotoMetaSchema.parse({ title: 't', alt: 'a', published: null }).published).toBeUndefined();
+    expect(PhotoMetaSchema.parse({ title: 't', alt: 'a', published: '2026-12-26' }).published).toBe('2026-12-26');
+
+    expect(() => PhotoMetaSchema.parse({ title: 't', alt: 'a', published: '2026-02-30' })).toThrow(
+        'not a real calendar date',
+    );
+});

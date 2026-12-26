@@ -19,8 +19,9 @@ before each one, every time, naming what will happen.
    converting.
 3. **Content.** `title` and `alt` are required (alt describes the photo for screen readers, one sentence). `blurb`
    (Markdown links work; no bold or italic, the site has no such fonts), `location` (such as `Berlin`) and `date`
-   (`YYYY-MM-DD`) are optional. `draft: true` keeps a photo off the site. Ask the owner for the words; do not invent
-   titles or alt text for their photos.
+   (`YYYY-MM-DD`, the day taken) are optional. So is `published`, the day it goes online, which the RSS feed sorts by:
+   it is filled in with the day `photo.yaml` was created, so correct it if the upload is on a later day. `draft: true`
+   keeps a photo off the site. Ask the owner for the words; do not invent titles or alt text for their photos.
 4. **Upload (ask first).** `pnpm run process`. It refuses empty `alt`. It renders only photos whose inputs changed,
    uploads to R2, and updates `manifest.json`. It never deletes.
 5. **Check.** Confirm every URL in `manifest.json` answers 200 (the curl loop in `DEPLOY.md`; `pnpm run check` does not

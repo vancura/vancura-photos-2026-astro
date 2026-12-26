@@ -1,7 +1,7 @@
 # vancura.photos
 
 Vaclav's photography site: an Astro static site on a Cloudflare Worker (static assets), HDR gain-map JPEGs (and AVIF for
-small SDR files) on R2 at `img.vancura.photos`. Live at `https://vancura.photos` since 2026-12-20.
+SDR files) on R2 at `img.vancura.photos`. Live at `https://vancura.photos` since 2026-12-20.
 
 Read before changing things:
 

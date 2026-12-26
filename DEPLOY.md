@@ -125,7 +125,7 @@ Expected: 200 for pages, feeds and the favicon; 307 from the slash variant to th
 
 ```bash
 IMG=$(dig +short img.vancura.photos @aurora.ns.cloudflare.com | head -1)
-for u in $(jq -r '.photos[] | (.sources[].url, .og)' manifest.json); do curl -s -o /dev/null -w "%{http_code} $u\n" --resolve img.vancura.photos:443:$IMG "$u"; done
+for u in $(jq -r '.photos[] | (.sources[].url, (.thumbs // [])[].url, (.feed // empty), .og)' manifest.json); do curl -s -o /dev/null -w "%{http_code} $u\n" --resolve img.vancura.photos:443:$IMG "$u"; done
 ```
 
 Lighthouse (mobile, performance only):

@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import type { Manifest, ManifestEntry, PhotoMeta } from '../../src/content/schema';
 import {
     AVIF_OPTIONS,
+    FEED_JPEG_QUALITY,
     JPEG_QUALITY,
     OG_SIZE,
     SMALL_MAX_WIDTH,
@@ -17,7 +18,7 @@ import { KMIN_CEILING, MAX_PEAK_NITS, MIN_PEAK_NITS, OFFSET, QUANTILE, SDR_WHITE
 import type { PhotoSource } from './scan';
 
 /** Bump when render code changes the output; renderKey already covers the constants, sharp and the encoder. */
-export const PIPELINE_VERSION = 4; // 4: SDR AVIF grid thumbnails for HDR photos
+export const PIPELINE_VERSION = 5; // 5: SDR photos are AVIF at every width, plus a JPEG for the feed
 
 /** The public address of the R2 bucket, with a trailing slash. */
 export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
@@ -58,6 +59,7 @@ export const renderKey = (encoder: string): string =>
         SMALL_MAX_WIDTH,
         SMALL_ULTRAHDR_FLAGS,
         AVIF_OPTIONS,
+        FEED_JPEG_QUALITY,
         OG_SIZE,
         THUMBHASH_BOX,
         WIDTH_LADDER,
@@ -105,14 +107,17 @@ export function toEntry(slug: string, rendered: RenderedPhoto, hash: string, hdr
         thumbhash: rendered.thumbhash,
         sources: toSources(rendered.files),
         ...(rendered.thumbs && { thumbs: toSources(rendered.thumbs) }),
+        ...(rendered.feed && { feed: IMAGE_ORIGIN + rendered.feed.name }),
         og: IMAGE_ORIGIN + og.name,
         inputHash: hash,
     };
 }
 
-/** The names of all of a photo's files in R2, grid thumbnails and OG image included. */
+/** The names of all of a photo's files in R2, grid thumbnails, feed and OG image included. */
 export const entryNames = (e: ManifestEntry): string[] =>
-    [...[...e.sources, ...(e.thumbs ?? [])].map((s) => s.url), e.og].map((u) => u.slice(u.lastIndexOf('/') + 1));
+    [...[...e.sources, ...(e.thumbs ?? [])].map((s) => s.url), ...(e.feed ? [e.feed] : []), e.og].map((u) =>
+        u.slice(u.lastIndexOf('/') + 1),
+    );
 
 /** Every file name referenced in prev and not in next. */
 export function staleNames(prev: Manifest, next: Manifest): string[] {

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { ContentError } from '../../src/content/load';
 import type { PhotoMeta } from '../../src/content/schema';
-import { AVIF_OPTIONS, JPEG_QUALITY, OG_SIZE, SMALL_MAX_WIDTH } from './config';
+import { AVIF_OPTIONS, FEED_JPEG_QUALITY, OG_SIZE, SMALL_MAX_WIDTH } from './config';
 import { quantize16To8 } from './dither';
 import { attachIcc, readIccCicp, readIccColorants } from './icc';
 import { ladderFor } from './ladder';
@@ -17,10 +17,11 @@ import { encodeGainMap } from './ultrahdr';
 /** One finished image, ready to upload; `width` is in pixels, or `og` for the link preview image. */
 export type RenderedFile = { name: string; width: number | 'og'; bytes: Buffer };
 
-/** All files of one photo, and what the manifest says about it; `thumbs` only for an HDR photo. */
+/** All files of one photo, and what the manifest says about it; `thumbs` only for an HDR photo, `feed` only for SDR. */
 export type RenderedPhoto = {
     files: RenderedFile[];
     thumbs?: RenderedFile[];
+    feed?: RenderedFile;
     width: number;
     height: number;
     thumbhash: string;
@@ -150,8 +151,8 @@ async function gainMapScaling(
 
 /**
  * Renders all files of one photo: an image per ladder width, the OG image and the thumbhash. With an hdr.png every width
- * is a gain-map JPEG, and `thumbs` holds SDR AVIFs up to SMALL_MAX_WIDTH for the grid; without one the images are AVIF up
- * to SMALL_MAX_WIDTH and JPEG above, and the grid uses those. Writes nothing to disk or R2 itself.
+ * is a gain-map JPEG, and `thumbs` holds SDR AVIFs up to SMALL_MAX_WIDTH for the grid; without one every width is an AVIF,
+ * which the grid uses too, and `feed` is one JPEG for the RSS feed. Writes nothing to disk or R2 itself.
  *
  * The returned width and height are those of the source. Throws a ContentError if a source has the wrong colour space,
  * or if hdr.png and the SDR file differ in size.
@@ -180,10 +181,12 @@ export async function renderPhoto(source: PhotoSource, meta: PhotoMeta): Promise
     const files: RenderedFile[] = [];
     const thumbs: RenderedFile[] = [];
 
+    let feed: RenderedFile | undefined;
     let thumbhash = '';
     let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
 
     const ladder = ladderFor(srcWidth);
+    const feedWidth = Math.min(SMALL_MAX_WIDTH, srcWidth);
     const scaling =
         source.kind === 'hdr' ? await gainMapScaling(source, srcWidth, ladder.at(-1) ?? srcWidth) : undefined;
 
@@ -194,7 +197,7 @@ export async function renderPhoto(source: PhotoSource, meta: PhotoMeta): Promise
         const small = w <= SMALL_MAX_WIDTH;
 
         // from 16 bits straight to 10, so it needs no dither
-        const avif = small ? await resized(source.sdr, w).avif(AVIF_OPTIONS).toBuffer() : undefined;
+        const avif = () => resized(source.sdr, w).avif(AVIF_OPTIONS).toBuffer();
 
         let bytes: Buffer;
 
@@ -214,20 +217,29 @@ export async function renderPhoto(source: PhotoSource, meta: PhotoMeta): Promise
                 small,
             });
 
-            if (avif) {
-                thumbs.push({ name: outputName(source.slug, w, avif, 'avif'), width: w, bytes: avif });
-            }
-        } else if (avif) {
-            bytes = avif;
-        } else {
-            const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
-                .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
-                .toBuffer();
+            if (small) {
+                const thumb = await avif();
 
-            bytes = attachIcc(plain, icc);
+                thumbs.push({ name: outputName(source.slug, w, thumb, 'avif'), width: w, bytes: thumb });
+            }
+        } else {
+            bytes = await avif();
+
+            if (w === feedWidth) {
+                const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
+                    .jpeg({ quality: FEED_JPEG_QUALITY, chromaSubsampling: '4:4:4' })
+                    .toBuffer();
+                const jpeg = attachIcc(plain, icc);
+
+                feed = { name: outputName(source.slug, w, jpeg), width: w, bytes: jpeg };
+            }
         }
 
-        files.push({ name: outputName(source.slug, w, bytes, bytes === avif ? 'avif' : 'jpg'), width: w, bytes });
+        files.push({
+            name: outputName(source.slug, w, bytes, source.kind === 'hdr' ? 'jpg' : 'avif'),
+            width: w,
+            bytes,
+        });
 
         if (!thumbhash) {
             thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);
@@ -248,5 +260,12 @@ export async function renderPhoto(source: PhotoSource, meta: PhotoMeta): Promise
 
     files.push({ name: outputName(source.slug, 'og', og), width: 'og', bytes: og });
 
-    return { files, ...(thumbs.length && { thumbs }), width: srcWidth, height: srcHeight, thumbhash };
+    return {
+        files,
+        ...(thumbs.length && { thumbs }),
+        ...(feed && { feed }),
+        width: srcWidth,
+        height: srcHeight,
+        thumbhash,
+    };
 }

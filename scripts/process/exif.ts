@@ -35,6 +35,9 @@ const LENS_NAMES = new Map([
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** The day as `YYYY-MM-DD` in the local time zone; `toISOString` would give the UTC day. */
+export const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 /** Thrown when the file was read but its EXIF block could not be parsed. */
 export class ExifParseError extends Error {
     override name = 'ExifParseError';
@@ -81,10 +84,7 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
     const time = num(t.ExposureTime);
     const d: unknown = t.DateTimeOriginal;
 
-    const date =
-        d instanceof Date && !Number.isNaN(d.getTime())
-            ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-            : undefined;
+    const date = d instanceof Date && !Number.isNaN(d.getTime()) ? localDay(d) : undefined;
 
     const rawCamera =
         model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
