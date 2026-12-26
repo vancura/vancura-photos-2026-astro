@@ -4,7 +4,18 @@ import { blurbToHtml, cameraLines, describe } from './text';
 /** What the browser gets for each photo (/photos.json): the display fields only, with the texts already prepared. */
 export type ClientPhoto = Pick<
     Photo,
-    'slug' | 'title' | 'location' | 'date' | 'alt' | 'width' | 'height' | 'hdr' | 'focus' | 'thumbhash' | 'sources'
+    | 'slug'
+    | 'title'
+    | 'location'
+    | 'date'
+    | 'alt'
+    | 'width'
+    | 'height'
+    | 'hdr'
+    | 'focus'
+    | 'thumbhash'
+    | 'sources'
+    | 'thumbs'
 > & { blurbHtml?: string; camera: string[]; description: string };
 
 /** Prepares one photo for the browser: the blurb becomes safe HTML, camera and exposure become ready-made lines. */
@@ -24,5 +35,6 @@ export function toClientPhoto(p: Photo): ClientPhoto {
         focus: p.focus,
         thumbhash: p.thumbhash,
         sources: p.sources,
+        thumbs: p.thumbs,
     };
 }

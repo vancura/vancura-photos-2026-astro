@@ -6,10 +6,7 @@ const BACK_SHADE = 0.67;
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-/**
- * Black over the grid and under the photo. Never a CSS filter, and no opacity on the grid itself: its images are HDR
- * gain maps.
- */
+/** Black over the grid and under the photo, instead of a CSS filter or opacity on the grid itself. */
 const shade = document.createElement('div');
 
 shade.className = 'grid-shade pointer-events-none fixed inset-0 bg-black';

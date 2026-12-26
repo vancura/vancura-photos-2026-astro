@@ -17,6 +17,15 @@ import { encodeGainMap } from './ultrahdr';
 /** One finished image, ready to upload; `width` is in pixels, or `og` for the link preview image. */
 export type RenderedFile = { name: string; width: number | 'og'; bytes: Buffer };
 
+/** All files of one photo, and what the manifest says about it; `thumbs` only for an HDR photo. */
+export type RenderedPhoto = {
+    files: RenderedFile[];
+    thumbs?: RenderedFile[];
+    width: number;
+    height: number;
+    thumbhash: string;
+};
+
 /** A photo at one step of the width ladder: 16-bit RGB samples and the size. */
 type Rung = { rgb16: Uint16Array; width: number; height: number };
 
@@ -141,15 +150,13 @@ async function gainMapScaling(
 
 /**
  * Renders all files of one photo: an image per ladder width, the OG image and the thumbhash. With an hdr.png every width
- * is a gain-map JPEG; without one it is AVIF up to SMALL_MAX_WIDTH and JPEG above. Writes nothing to disk or R2 itself.
+ * is a gain-map JPEG, and `thumbs` holds SDR AVIFs up to SMALL_MAX_WIDTH for the grid; without one the images are AVIF up
+ * to SMALL_MAX_WIDTH and JPEG above, and the grid uses those. Writes nothing to disk or R2 itself.
  *
  * The returned width and height are those of the source. Throws a ContentError if a source has the wrong colour space,
  * or if hdr.png and the SDR file differ in size.
  */
-export async function renderPhoto(
-    source: PhotoSource,
-    meta: PhotoMeta,
-): Promise<{ files: RenderedFile[]; width: number; height: number; thumbhash: string }> {
+export async function renderPhoto(source: PhotoSource, meta: PhotoMeta): Promise<RenderedPhoto> {
     const icc = await displayP3();
 
     await checkSdr(source.slug, source.sdr, icc);
@@ -171,6 +178,7 @@ export async function renderPhoto(
     }
 
     const files: RenderedFile[] = [];
+    const thumbs: RenderedFile[] = [];
 
     let thumbhash = '';
     let ogSource: { rgb8: Uint8Array; width: number; height: number } | undefined;
@@ -184,7 +192,9 @@ export async function renderPhoto(
         const sdr8 = quantize16To8(sdr.rgb16, w);
 
         const small = w <= SMALL_MAX_WIDTH;
-        const avif = small && source.kind === 'sdr';
+
+        // from 16 bits straight to 10, so it needs no dither
+        const avif = small ? await resized(source.sdr, w).avif(AVIF_OPTIONS).toBuffer() : undefined;
 
         let bytes: Buffer;
 
@@ -203,9 +213,12 @@ export async function renderPhoto(
                 scaling,
                 small,
             });
+
+            if (avif) {
+                thumbs.push({ name: outputName(source.slug, w, avif, 'avif'), width: w, bytes: avif });
+            }
         } else if (avif) {
-            // from 16 bits straight to 10, so it needs no dither
-            bytes = await resized(source.sdr, w).avif(AVIF_OPTIONS).toBuffer();
+            bytes = avif;
         } else {
             const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
                 .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
@@ -214,7 +227,7 @@ export async function renderPhoto(
             bytes = attachIcc(plain, icc);
         }
 
-        files.push({ name: outputName(source.slug, w, bytes, avif ? 'avif' : 'jpg'), width: w, bytes });
+        files.push({ name: outputName(source.slug, w, bytes, bytes === avif ? 'avif' : 'jpg'), width: w, bytes });
 
         if (!thumbhash) {
             thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);
@@ -235,5 +248,5 @@ export async function renderPhoto(
 
     files.push({ name: outputName(source.slug, 'og', og), width: 'og', bytes: og });
 
-    return { files, width: srcWidth, height: srcHeight, thumbhash };
+    return { files, ...(thumbs.length && { thumbs }), width: srcWidth, height: srcHeight, thumbhash };
 }

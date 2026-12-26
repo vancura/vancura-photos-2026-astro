@@ -27,15 +27,20 @@ wrong.
   `-L 10000` capped highlights visibly on a Pro Display XDR compared with Lightroom's own export. (Owner signed off
   visually.)
 - JPEG and gain-map quality 90 (owner: "90 works well"), since 2026-12-26 only for files wider than 1600 px.
-- Files up to 1600 px, which the grid loads, are lighter (owner, 2026-12-26; `PIPELINE_VERSION` = 3). SDR photos: 10-bit
-  4:4:4 AVIF at quality 70, about half the size of the quality 90 JPEG at nearly the same SSIM (0.979 against 0.981 at
-  960 px). HDR photos: still gain-map JPEGs, at quality 80 with a half-size gain map, about 45% of the size at 960 px.
-  AVIF is made from the 16-bit samples without dithering and smooths the faint grain in skies; no coarse banding showed
-  in three skies at 6x contrast. Cost if wrong: change the constants in `config.ts` and render again.
+- Files up to 1600 px are lighter (owner, 2026-12-26; since `PIPELINE_VERSION` 3). SDR photos: 10-bit 4:4:4 AVIF at
+  quality 70, about half the size of the quality 90 JPEG at nearly the same SSIM (0.979 against 0.981 at 960 px). HDR
+  photos: still gain-map JPEGs, at quality 80 with a half-size gain map, about 45% of the size at 960 px. AVIF is made
+  from the 16-bit samples without dithering and smooths the faint grain in skies; no coarse banding showed in three
+  skies at 6x contrast. Cost if wrong: change the constants in `config.ts` and render again.
 - SDR files above 1600 px stay JPEG: AVIF decoded 6 to 7 times slower at 3840 px on the owner's Mac, which could slow
   photo-to-photo browsing. Not measured on a phone.
-- No AVIF for HDR photos: a Safari bug with AVIF gain maps (WebKit 295354) has no public fix, and it needs another
-  encoder.
+- The grid shows SDR only (owner, 2026-12-26; `PIPELINE_VERSION` 4). An HDR photo gets extra SDR AVIFs up to 1600 px for
+  it, with the same settings as an SDR photo's small files, listed as `thumbs` in the manifest; an SDR photo has none,
+  because its small `sources` already are such files. At 960 px, eight HDR photos took 579 KB instead of 1219 KB as
+  gain-map JPEGs, each with a higher SSIM. Quality 60 took 377 KB but lost texture (0.904 against 0.941 on
+  `tiger-like`). The viewer still gets the HDR files. Cost: three more files per HDR photo in R2.
+- No AVIF with a gain map, so none for HDR in the viewer: a Safari bug with AVIF gain maps (WebKit 295354) has no public
+  fix, and it needs another encoder.
 - The RSS feed links the JPEG nearest 1600 px, because some feed readers cannot show AVIF. For an SDR photo that is the
   2560 px file, or the link preview image if the photo has no JPEG that large. Cost: a heavier feed image.
 - The re-render key (`inputHash`) covers the source files, `focus`, `PIPELINE_VERSION`, every tuning constant,
@@ -63,10 +68,11 @@ wrong.
 ## Browser display (owner, see docs/spikes/browser.md)
 
 - No CSS `filter` on gain-map images.
-- Grid thumbnails are always at full brightness and in HDR, with no rollover. They were dimmed (SDR) or held to SDR
-  (HDR) until hovered or focused; removed. (Owner, 2026-12-25.)
-- Only photos are HDR. The photo title was once drawn brighter than SDR white by clipping an HDR image to the text;
-  removed as buggy (owner, 2026-12-24). It is plain white text with the panel shadow, like the other panels.
+- Grid thumbnails are always SDR, at full brightness, with no rollover. HDR ones did not work well (owner, 2026-12-26).
+  Before that they were dimmed (SDR) or held to SDR (HDR) until hovered or focused; removed. (Owner, 2026-12-25.) They
+  are separate SDR files, not HDR ones under `dynamic-range-limit`, so no gain map is downloaded.
+- Only photos in the viewer are HDR. The photo title was once drawn brighter than SDR white by clipping an HDR image to
+  the text; removed as buggy (owner, 2026-12-24). It is plain white text with the panel shadow, like the other panels.
 - Panel text has three light stacked shadows that fall down from it, each lower and softer than the last
   (`--text-shadow-panel` in `src/styles/global.css`), and still no background. They replaced dark halos centred on the
   text; the values are set by eye (owner, 2026-12-26). The `overlay` blend mode was tried and dropped: it cannot darken
@@ -135,7 +141,7 @@ wrong.
 - Back at the grid, the photo's tile is scrolled into view once more in the next frame: going back in the history, the
   browser restores its own scroll position right after `popstate`, which is where the visitor opened the first photo.
 - The grid behind a dragged photo is dimmed by a black layer between the two (`src/client/grid/depth.ts`), not by
-  opacity or a filter on the grid, because its images are HDR. With reduced motion it only fades and keeps its size.
+  opacity or a filter on the grid, whose images were HDR then. With reduced motion it only fades and keeps its size.
   Once out, the grid stays up until the drag ends, all black while the photo is above its place: taking it down and up
   again there stuttered on a phone. A drag that only goes up never builds or draws it.
 - The info panels keep their own graphics layers (`will-change: opacity`), or fading them with a drag redraws their text

@@ -12,12 +12,12 @@ import {
     ULTRAHDR_FLAGS,
 } from './config';
 import { WIDTH_LADDER } from './ladder';
-import type { RenderedFile } from './render';
+import type { RenderedFile, RenderedPhoto } from './render';
 import { KMIN_CEILING, MAX_PEAK_NITS, MIN_PEAK_NITS, OFFSET, QUANTILE, SDR_WHITE_NITS } from './scaling';
 import type { PhotoSource } from './scan';
 
 /** Bump when render code changes the output; renderKey already covers the constants, sharp and the encoder. */
-export const PIPELINE_VERSION = 3; // 3: AVIF (SDR) and lighter gain-map JPEGs (HDR) up to 1600 px
+export const PIPELINE_VERSION = 4; // 4: SDR AVIF grid thumbnails for HDR photos
 
 /** The public address of the R2 bucket, with a trailing slash. */
 export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
@@ -83,17 +83,14 @@ export async function inputHash(source: PhotoSource, meta: PhotoMeta, key: strin
     return h.update(JSON.stringify(meta.focus)).update(key).digest('hex');
 }
 
-/** The manifest entry for a freshly rendered photo. */
-export function toEntry(
-    slug: string,
-    rendered: { files: RenderedFile[]; width: number; height: number; thumbhash: string },
-    hash: string,
-    hdr: boolean,
-): ManifestEntry {
-    const sources = rendered.files
+/** The widths and URLs of rendered files, narrowest first, without the OG image. */
+const toSources = (files: RenderedFile[]): ManifestEntry['sources'] =>
+    files
         .flatMap((f) => (f.width === 'og' ? [] : [{ w: f.width, url: IMAGE_ORIGIN + f.name }]))
         .sort((a, b) => a.w - b.w);
 
+/** The manifest entry for a freshly rendered photo. */
+export function toEntry(slug: string, rendered: RenderedPhoto, hash: string, hdr: boolean): ManifestEntry {
     const og = rendered.files.find((f) => f.width === 'og');
 
     if (!og) {
@@ -106,15 +103,16 @@ export function toEntry(
         height: rendered.height,
         hdr,
         thumbhash: rendered.thumbhash,
-        sources,
+        sources: toSources(rendered.files),
+        ...(rendered.thumbs && { thumbs: toSources(rendered.thumbs) }),
         og: IMAGE_ORIGIN + og.name,
         inputHash: hash,
     };
 }
 
-/** The names of all of a photo's files in R2, OG image included. */
+/** The names of all of a photo's files in R2, grid thumbnails and OG image included. */
 export const entryNames = (e: ManifestEntry): string[] =>
-    [...e.sources.map((s) => s.url), e.og].map((u) => u.slice(u.lastIndexOf('/') + 1));
+    [...[...e.sources, ...(e.thumbs ?? [])].map((s) => s.url), e.og].map((u) => u.slice(u.lastIndexOf('/') + 1));
 
 /** Every file name referenced in prev and not in next. */
 export function staleNames(prev: Manifest, next: Manifest): string[] {

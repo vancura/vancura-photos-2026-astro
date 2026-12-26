@@ -79,6 +79,9 @@ export const ManifestEntrySchema = z.object({
     /** The rendered files (JPEG or AVIF), narrowest first; `w` is the width in pixels. */
     sources: z.array(z.object({ w: z.number(), url: z.string() })),
 
+    /** SDR files for the grid, narrowest first; only on an HDR photo, whose `sources` are all HDR. */
+    thumbs: z.array(z.object({ w: z.number(), url: z.string() })).optional(),
+
     /** URL of the 1200x630 image for link previews (Open Graph). */
     og: z.string(),
 

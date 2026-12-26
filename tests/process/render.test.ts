@@ -218,3 +218,23 @@ test('hdr source gets a half-size gain map up to 1600 px and a full-size one abo
 
     expect(widths).toEqual([240, 480, 800, 1800]);
 }, 60_000);
+
+test('hdr source also yields SDR AVIF thumbnails up to 1600 px, an sdr source none', async () => {
+    const { thumbs = [] } = await renderPhoto(await fixtureHdrPair(1800, 1200), meta);
+
+    expect(thumbs.map((f) => f.name.replace(/-[0-9a-f]{8}\./, '.'))).toEqual([
+        'fixture-480.avif',
+        'fixture-960.avif',
+        'fixture-1600.avif',
+    ]);
+
+    for (const f of thumbs) {
+        const m = await sharp(f.bytes).metadata();
+
+        expect([m.format, m.width, m.exif]).toEqual(['heif', f.width, undefined]);
+        expect(m.icc).toEqual(await displayP3());
+        expect(hasGainMap(f.bytes)).toBe(false);
+    }
+
+    expect((await renderPhoto(await fixtureSdrJpgWithGps(600, 400), meta)).thumbs).toBeUndefined();
+}, 60_000);

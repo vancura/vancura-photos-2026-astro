@@ -178,7 +178,7 @@ export async function run(opts: RunOptions): Promise<void> {
 
                 await mkdir(dir, { recursive: true });
 
-                for (const f of rendered.files) {
+                for (const f of [...rendered.files, ...(rendered.thumbs ?? [])]) {
                     await writeFile(join(dir, f.name), f.bytes);
                     await opts.store?.put(f.name, f.bytes);
                 }

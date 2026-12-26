@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, expect, test, vi } from 'vitest';
 import { run } from '../../scripts/process';
+import { prune } from '../../scripts/process/prune';
 import type { renderPhoto } from '../../scripts/process/render';
 import type { ListableStore } from '../../scripts/process/upload';
 import type { Manifest } from '../../src/content/schema';
@@ -336,4 +337,24 @@ test('an error that already starts with the photo name does not get it twice', a
     };
 
     await expect(run({ ...o, store: null, render })).rejects.toThrow(/^a: sdr\.jpg is not tagged Display P3$/);
+});
+
+test('grid thumbnails are uploaded, listed apart from the sources, and survive a prune', async () => {
+    const o = await setup(['a']);
+    const store = fakeStore([]);
+
+    const render: typeof renderPhoto = async (source) => ({
+        ...(await fakeRender([])(source, {} as never)),
+        thumbs: [{ name: 'a-480-eeeeeeee.avif', width: 480, bytes: Buffer.from('thumb') }],
+    });
+
+    await run({ ...o, store, render });
+
+    const manifest = JSON.parse(await readFile(o.manifestPath, 'utf8')) as Manifest;
+
+    expect(manifest.photos[0]?.sources.map((s) => s.url)).toEqual(['https://img.vancura.photos/a-480-aaaaaaaa.jpg']);
+    expect(manifest.photos[0]?.thumbs).toEqual([{ w: 480, url: 'https://img.vancura.photos/a-480-eeeeeeee.avif' }]);
+
+    expect(store.bucket).toContain('a-480-eeeeeeee.avif');
+    expect(await prune(store, o.manifestPath)).toEqual([]);
 });

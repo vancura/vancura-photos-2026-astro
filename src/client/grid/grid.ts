@@ -34,9 +34,12 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
     img.alt = p.alt;
     img.width = p.width;
     img.height = p.height;
-    img.srcset = p.sources.map((s) => `${s.url} ${s.w}w`).join(', ');
 
-    const smallest = [...p.sources].sort((x, y) => x.w - y.w)[0];
+    const sources = p.thumbs ?? p.sources;
+
+    img.srcset = sources.map((s) => `${s.url} ${s.w}w`).join(', ');
+
+    const smallest = [...sources].sort((x, y) => x.w - y.w)[0];
 
     if (smallest) {
         img.src = smallest.url;

@@ -38,8 +38,8 @@ const sizes = (r: number) =>
                 style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
             >
                 <img
-                    src={pickSource(p.sources, 0)?.url}
-                    srcset={srcset(p.sources)}
+                    src={pickSource(p.thumbs ?? p.sources, 0)?.url}
+                    srcset={srcset(p.thumbs ?? p.sources)}
                     sizes={sizes(p.width / p.height)}
                     alt={p.alt}
                     width={p.width}

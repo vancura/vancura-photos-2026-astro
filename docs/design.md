@@ -57,8 +57,8 @@ displays get a clean SDR rendition that the owner tuned in Lightroom.
 
 - Browser HDR support: Chromium (Chrome 116+) and WebKit (Safari 18+, iOS/iPadOS 18+) render ISO 21496-1 / Ultra HDR
   gain-map JPEGs. Firefox renders the SDR base only, with no announced date for HDR images.
-- AVIF (SDR photos up to 1600 px) and JPEG XL are not used for HDR: libvips keeps gain maps only for JPEG output, and
-  JPEG XL is in Chrome only since 155 (October 2026) and not in Firefox.
+- AVIF (SDR photos and grid thumbnails, up to 1600 px) and JPEG XL are not used for HDR: libvips keeps gain maps only
+  for JPEG output, and JPEG XL is in Chrome only since 155 (October 2026) and not in Firefox.
 - Cloudflare Workers cannot run libvips/libultrahdr. All image processing happens locally on the owner's Mac.
 - iOS Safari kills tabs that use too much image memory. A decoded 6000x4000 image is about 96 MB (more in HDR), and
   there is no cross-browser API to read device memory (`navigator.deviceMemory` is Chromium-only).
@@ -167,7 +167,8 @@ For each photo:
    - Resize both renditions at 16 bits.
    - Quantise the SDR rendition to 8 bits with dithering (this is where banding is prevented).
    - HDR photos: encode with libultrahdr (API-1: raw HDR intent + raw SDR intent), SDR base tagged Display P3. The gain
-     map is full resolution, or half of it for files up to 1600 px.
+     map is full resolution, or half of it for files up to 1600 px. Up to 1600 px they also get an SDR AVIF for the
+     grid, made like those of SDR photos.
    - SDR photos: 10-bit AVIF up to 1600 px (from the 16-bit samples, no dithering), plain JPEG above. Display P3 ICC.
    - No EXIF, XMP or GPS in the output. Only the ICC profile and gain-map metadata.
    - Filename includes a content hash: `<slug>-<w>-<hash>.jpg` (or `.avif`).
@@ -191,9 +192,12 @@ AVIF quality is 70.
   "hdr": true,
   "thumbhash": "base64...",
   "sources": [{ "w": 480, "url": "https://img.vancura.photos/2024-lofoten-dawn-480-ab12cd.jpg" }],
+  "thumbs": [{ "w": 480, "url": "https://img.vancura.photos/2024-lofoten-dawn-480-cd34ef.avif" }],
   "og": "https://img.vancura.photos/2024-lofoten-dawn-og-ab12cd.jpg"
 }
 ```
+
+`thumbs` are the SDR files for the grid. An SDR photo has none: the grid uses its `sources`.
 
 Metadata from `photo.yaml` is not copied into the manifest; the site build reads both and joins them by slug.
 
@@ -316,7 +320,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - Every tile renders immediately as a placeholder of the right size (thumbhash, or grey if missing). Images load lazily
   (`loading="lazy"`, `srcset` picking 480 or 960 by tile size and DPR). Virtualise rows if the grid grows past a few
   hundred photos.
-- Tiles always show at full brightness, in HDR on HDR displays. No hover effect; keyboard focus shows only the outline.
+- Tiles always show in SDR, at full brightness. No hover effect; keyboard focus shows only the outline.
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
   order; Up moves to the tile in the row above whose horizontal centre is nearest. Enter, Space or Down opens the photo.
   With nothing focused, Left/Right start at the last tile used, or at the first one on screen if that is scrolled away,

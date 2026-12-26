@@ -748,3 +748,25 @@ test('Back, Forward, Back before the failure ends in exactly one full load of /p
 
     expect(loads).toBe(1);
 });
+
+// plain-room is the fixture's HDR photo: its grid files end in bbbbbbbb, its HDR files in aaaaaaaa.
+test('an HDR photo shows its SDR files in the grid and its HDR files in the viewer', async ({ page }) => {
+    const thumb = page.locator('main.grid a[data-slug=plain-room] img');
+    const sdrOnly = async () => {
+        await expect(thumb).toHaveAttribute('src', /-480-bbbbbbbb\.jpg$/);
+        await expect(thumb).toHaveAttribute('srcset', /^(\S+-bbbbbbbb\.jpg \d+w(, )?){3}$/);
+    };
+
+    await openGrid(page);
+    await sdrOnly(); // the static grid
+
+    await page.goto('/photos/harbour-dusk');
+    await expect(page.locator('[aria-live=polite]')).toBeAttached(); // the client listens for keys now
+    await page.keyboard.press('ArrowUp');
+    await expect(page).toHaveURL(/\/photos$/);
+    await sdrOnly(); // the grid the client builds
+
+    await thumb.click();
+    await expect(page).toHaveURL(/\/photos\/plain-room$/);
+    await expect(page.locator('.viewer-frame img[src*=plain-room]')).toHaveAttribute('src', /-aaaaaaaa\.jpg$/);
+});

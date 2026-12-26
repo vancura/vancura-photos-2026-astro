@@ -5,7 +5,7 @@ export const GAINMAP_QUALITY = 90;
 /** Files up to this width (the grid's, and the viewer's on small screens) use the two lighter settings below. */
 export const SMALL_MAX_WIDTH = 1600;
 
-/** Small files of SDR photos: 10-bit AVIF, about half the size of a quality 90 JPEG that measures the same. */
+/** Small SDR files, HDR photos' grid thumbnails included: 10-bit AVIF, half the size of an equal quality 90 JPEG. */
 export const AVIF_OPTIONS = { quality: 70, bitdepth: 10, chromaSubsampling: '4:4:4' } as const;
 
 /** Small files of HDR photos: added after ULTRAHDR_FLAGS, where the last value of a flag wins. Half-size gain map. */

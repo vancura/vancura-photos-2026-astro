@@ -51,7 +51,7 @@
       "slug": "plain-room",
       "width": 2000,
       "height": 3000,
-      "hdr": false,
+      "hdr": true,
       "thumbhash": "DwgCBQB3eXiICIiHeHd3lwAAAAAA",
       "sources": [
         {
@@ -65,6 +65,20 @@
         {
           "w": 1600,
           "url": "https://img.vancura.photos/plain-room-1600-aaaaaaaa.jpg"
+        }
+      ],
+      "thumbs": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/plain-room-480-bbbbbbbb.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/plain-room-960-bbbbbbbb.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/plain-room-1600-bbbbbbbb.jpg"
         }
       ],
       "og": "https://img.vancura.photos/plain-room-og-aaaaaaaa.jpg",
