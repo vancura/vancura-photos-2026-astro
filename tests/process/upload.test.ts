@@ -327,3 +327,13 @@ test('failed photos among several are all reported, before any upload and withou
 
     expect(log).toEqual([]);
 });
+
+test('an error that already starts with the photo name does not get it twice', async () => {
+    const o = await setup(['a']);
+
+    const render: typeof renderPhoto = async () => {
+        throw new Error('a: sdr.jpg is not tagged Display P3');
+    };
+
+    await expect(run({ ...o, store: null, render })).rejects.toThrow(/^a: sdr\.jpg is not tagged Display P3$/);
+});

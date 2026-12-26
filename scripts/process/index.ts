@@ -61,6 +61,13 @@ async function readMeta(source: PhotoSource): Promise<PhotoMeta> {
     }
 }
 
+/** The error's message with the photo's name in front, unless it is there already. */
+function withSlug(slug: string, e: unknown): string {
+    const message = e instanceof Error ? e.message : String(e);
+
+    return message.startsWith(`${slug}: `) ? message : `${slug}: ${message}`;
+}
+
 /**
  * The image pipeline, behind `pnpm run process`:
  *
@@ -153,7 +160,7 @@ export async function run(opts: RunOptions): Promise<void> {
                 try {
                     return [{ source, hash, rendered: await render(source, meta) }];
                 } catch (e) {
-                    failed.push(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`);
+                    failed.push(withSlug(source.slug, e));
 
                     return [];
                 }
@@ -179,7 +186,7 @@ export async function run(opts: RunOptions): Promise<void> {
                 fresh.push(toEntry(source.slug, rendered, hash, source.kind === 'hdr'));
                 console.log(`${source.slug}: done`);
             } catch (e) {
-                throw new Error(`${source.slug}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+                throw new Error(withSlug(source.slug, e), { cause: e });
             }
         }
     } finally {

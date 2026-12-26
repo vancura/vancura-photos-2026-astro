@@ -1,3 +1,7 @@
+import { fork } from 'node:child_process';
+import { once } from 'node:events';
+import { readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
 import { renderPool } from '../../scripts/process/pool';
 import { renderPhoto } from '../../scripts/process/render';
@@ -62,5 +66,32 @@ test('a worker process that dies fails its own photo, and the waiting one gets a
     } finally {
         vi.unstubAllEnvs();
         pool.close();
+    }
+});
+
+test('a worker stopped by Ctrl-C in the middle of an encode removes its temporary folder', async () => {
+    const source = await fixtureHdrPair(64, 64);
+    const slowEncoder = join(source.dir, 'encoder.sh');
+
+    await writeFile(slowEncoder, '#!/bin/sh\nexec sleep 3\n', { mode: 0o755 });
+
+    const worker = fork('scripts/process/worker.ts', {
+        execArgv: ['--import', 'tsx'],
+        serialization: 'advanced',
+        env: { ...process.env, TMPDIR: source.dir, ULTRAHDR_APP: slowEncoder },
+    });
+    const folders = async () => (await readdir(source.dir)).filter((n) => n.startsWith('uhdr-'));
+
+    try {
+        const stopped = once(worker, 'exit');
+
+        worker.send({ source, meta });
+        await vi.waitFor(async () => expect(await folders()).toHaveLength(1), { timeout: 4000 });
+        worker.kill('SIGINT');
+
+        expect(await stopped).toEqual([null, 'SIGINT']);
+        expect(await folders()).toEqual([]);
+    } finally {
+        worker.kill('SIGKILL');
     }
 });

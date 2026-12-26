@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { rmSync } from 'node:fs';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,6 +32,8 @@ async function binary(): Promise<string> {
     return bin;
 }
 
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
 /**
  * hdr: RGBA1010102 PQ P3; sdr: RGBA8888 P3 (alpha 255), both width x height; `small` picks the lighter settings.
  * Returns the gain-map JPEG.
@@ -45,6 +48,16 @@ export async function encodeGainMap(input: {
 }): Promise<Buffer> {
     const bin = await binary();
     const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
+
+    // a signal ends the process without running the finally below: remove the folder, then let the signal do its work
+    const stop = (signal: NodeJS.Signals) => {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+        process.kill(process.pid, signal);
+    };
+
+    for (const s of STOP_SIGNALS) {
+        process.once(s, stop);
+    }
 
     try {
         const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [
@@ -82,6 +95,10 @@ export async function encodeGainMap(input: {
         return await readFile(outPath);
     } finally {
         await rm(dir, { recursive: true, force: true });
+
+        for (const s of STOP_SIGNALS) {
+            process.off(s, stop);
+        }
     }
 }
 
