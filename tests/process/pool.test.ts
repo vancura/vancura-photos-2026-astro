@@ -1,5 +1,6 @@
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
+import { readdirSync } from 'node:fs';
 import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
@@ -93,5 +94,29 @@ test('a worker stopped by Ctrl-C in the middle of an encode removes its temporar
         expect(await folders()).toEqual([]);
     } finally {
         worker.kill('SIGKILL');
+    }
+});
+
+// The gap this closes is microseconds wide, so a real signal would hit it only now and then.
+test('the Ctrl-C cleanup listens before the temporary folder exists', async () => {
+    const source = await fixtureHdrPair(64, 64);
+    const seen: string[][] = [];
+
+    const look = (event: string | symbol) => {
+        if (event === 'SIGINT') {
+            seen.push(readdirSync(source.dir).filter((n) => n.startsWith('uhdr-')));
+        }
+    };
+
+    vi.stubEnv('TMPDIR', source.dir);
+    process.on('newListener', look);
+
+    try {
+        await renderPhoto(source, meta);
+
+        expect(seen).toEqual([[]]);
+    } finally {
+        process.off('newListener', look);
+        vi.unstubAllEnvs();
     }
 });

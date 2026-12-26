@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { rmSync } from 'node:fs';
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { access, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,11 +47,15 @@ export async function encodeGainMap(input: {
     small?: boolean;
 }): Promise<Buffer> {
     const bin = await binary();
-    const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
+
+    let dir: string | undefined;
 
     // a signal ends the process without running the finally below: remove the folder, then let the signal do its work
     const stop = (signal: NodeJS.Signals) => {
-        rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+        if (dir) {
+            rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+        }
+
         process.kill(process.pid, signal);
     };
 
@@ -60,7 +64,12 @@ export async function encodeGainMap(input: {
     }
 
     try {
-        const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(dir, n)) as [
+        // sync, and only once `stop` is listening: a signal can never find a folder that `stop` does not know
+        const folder = mkdtempSync(join(tmpdir(), 'uhdr-'));
+
+        dir = folder;
+
+        const [hdrPath, sdrPath, outPath] = ['hdr.raw', 'sdr.raw', 'out.jpg'].map((n) => join(folder, n)) as [
             string,
             string,
             string,
@@ -94,7 +103,9 @@ export async function encodeGainMap(input: {
 
         return await readFile(outPath);
     } finally {
-        await rm(dir, { recursive: true, force: true });
+        if (dir) {
+            await rm(dir, { recursive: true, force: true });
+        }
 
         for (const s of STOP_SIGNALS) {
             process.off(s, stop);
