@@ -155,9 +155,9 @@ wrong.
   tiles may show their thumbhash for a moment. A press that stays within 10 px may still be a tap, so it moves the photo
   but does not build or show the grid.
 - The Up arrow opens the grid; Down only nudges, and is kept for later, with a panel at the bottom. (Owner, 2026-12-25.)
-  In the grid, Down opens the focused photo, so the two keys go back and forth between the views; the cost is that no
-  key moves down a row any more; Right goes there tile by tile. (Owner, 2026-12-25.) In a photo they match a swipe down
-  and up, so Up slides the photo off the bottom instead of shrinking it into its tile as Esc does.
+  In the grid, Up and Down move between rows, and only Enter and Space open the focused photo; Down opened it for a day,
+  which left no key to move down a row. (Owner, 2026-12-26.) In a photo they match a swipe down and up, so Up slides the
+  photo off the bottom instead of shrinking it into its tile as Esc does.
 - Back at the grid, the photo's tile is scrolled into view once more in the next frame: going back in the history, the
   browser restores its own scroll position right after `popstate`, which is where the visitor opened the first photo.
 - The grid behind a dragged photo is dimmed by a black layer between the two (`src/client/grid/depth.ts`), not by

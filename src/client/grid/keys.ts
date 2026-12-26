@@ -1,10 +1,10 @@
 import type { Box } from './layout';
 
-export type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
+export type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
 
 const centre = (b: Box): number => b.left + b.width / 2;
 
-/** Left/right in reading order; up to the nearest horizontal centre in the row above; unchanged at the edges. */
+/** Left/right in reading order; up/down to the nearest horizontal centre in the next row; unchanged at the edges. */
 export function nextIndex(boxes: Box[], from: number, key: ArrowKey): number {
     const at = boxes[from];
 
@@ -20,13 +20,10 @@ export function nextIndex(boxes: Box[], from: number, key: ArrowKey): number {
         return Math.min(boxes.length - 1, from + 1);
     }
 
-    const tops = boxes.map((b) => b.top).filter((t) => t < at.top);
-
-    if (tops.length === 0) {
-        return from;
-    }
-
-    const row = Math.max(...tops);
+    // At the edge this is an infinity, which matches no tile.
+    const tops = boxes.map((b) => b.top);
+    const row =
+        key === 'ArrowUp' ? Math.max(...tops.filter((t) => t < at.top)) : Math.min(...tops.filter((t) => t > at.top));
 
     let best = from;
     let distance = Infinity;

@@ -77,7 +77,7 @@ test('arrow keys move a visible focus and Enter opens the photo', async ({ page 
     expect(await sameDocument(page)).toBe(true);
 });
 
-for (const key of ['ArrowDown', 'Space']) {
+for (const key of ['Enter', 'Space']) {
     test(`${key} opens the focused photo, and ArrowUp goes back to its tile`, async ({ page }) => {
         await openGrid(page);
 
@@ -98,6 +98,27 @@ for (const key of ['ArrowDown', 'Space']) {
         expect(await sameDocument(page)).toBe(true);
     });
 }
+
+test('ArrowDown and ArrowUp move the focus between rows and stay on the grid', async ({ page }) => {
+    await openGrid(page);
+    await page.keyboard.press('ArrowRight');
+
+    // One tile per row here; the last Down and the last Up are at the edge.
+    for (const [key, slug] of [
+        ['ArrowDown', 'ridge-pano'],
+        ['ArrowDown', 'plain-room'],
+        ['ArrowDown', 'plain-room'],
+        ['ArrowUp', 'ridge-pano'],
+        ['ArrowUp', 'harbour-dusk'],
+        ['ArrowUp', 'harbour-dusk'],
+    ] as const) {
+        await page.keyboard.press(key);
+
+        expect(await focusedSlug(page)).toBe(slug);
+    }
+
+    await expect(page).toHaveURL(/\/photos$/);
+});
 
 test('Esc from a photo opened in the grid returns with focus on its tile', async ({ page }) => {
     await openGrid(page);
