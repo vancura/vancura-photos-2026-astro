@@ -9,6 +9,7 @@ import type { Rect } from './geometry';
 import { fitRect, pickSource } from './geometry';
 import type { Axis, Intent, PointerKind } from './gestures';
 import { AXIS_MIN_PX, classifyGesture, RESIST_FRACTION, resist, TAP_MAX_PX, zoneAt } from './gestures';
+import { download, progressRing } from './loading';
 import { loadOrder, navMode, neighbours } from './nav';
 import {
     crossfadePanels,
@@ -31,8 +32,18 @@ import './viewer.css';
  */
 export type ViewerHandle = { goTo(index: number, mode: 'animate' | 'jump'): void; destroy(): void };
 
-/** One of the three positioned photo holders; `frame` carries the thumbhash and gets the fill/fit rect. */
-export type Slot = { el: HTMLDivElement; frame: HTMLDivElement; img: HTMLImageElement | null; index: number | null };
+/**
+ * One of the three positioned photo holders; `frame` carries the thumbhash and gets the fill/fit rect, `load` cancels the
+ * photo's download, `urgent` is true while that download goes ahead of the others.
+ */
+export type Slot = {
+    el: HTMLDivElement;
+    frame: HTMLDivElement;
+    img: HTMLImageElement | null;
+    index: number | null;
+    load: AbortController | null;
+    urgent: boolean;
+};
 
 const SLIDE_MS = 300;
 const BAR_PX = 16; // the black bar between two photos: the viewer's background, seen between their slots
@@ -41,6 +52,7 @@ const GRADIENT_PX = 60; // the gradient on top of the photo, see global.css
 
 const FAILED_TEXT = 'This photo could not be loaded.';
 const HIDDEN_TEXT = 'Info hidden. Press I to show.';
+const RING_DELAY_MS = 500; // a photo that loads faster never shows the ring
 const HINT_DELAY_MS = 500; // screen readers skip text that is in a live region from the start
 
 /** Fired on the viewer root by a swipe up; it shows the panels. */
@@ -70,6 +82,8 @@ export const placeholder = (b64: string): string =>
  * src cancels an in-flight load.
  */
 function dropImage(img: HTMLImageElement): void {
+    URL.revokeObjectURL(img.src); // frees a downloaded file; does nothing for other URLs
+
     img.removeAttribute('srcset');
     img.removeAttribute('src');
     img.remove();
@@ -87,7 +101,7 @@ function makeSlot(): Slot {
 
     el.append(frame);
 
-    return { el, frame, img: null, index: null };
+    return { el, frame, img: null, index: null, load: null, urgent: false };
 }
 
 /**
@@ -189,6 +203,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             dropImage(slot.img);
         }
 
+        slot.load?.abort();
+        slot.load = null;
+        slot.urgent = false;
         slot.el.querySelector('.viewer-error')?.remove();
         slot.img = null;
         slot.index = index;
@@ -233,8 +250,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             return;
         }
 
-        img.src = url;
-        img.decode().then(
+        slot.load = new AbortController();
+
+        show(slot, img, url, slot.load.signal).then(
             () => {
                 if (slot.img === img) {
                     img.classList.remove('pending');
@@ -247,6 +265,52 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
                 } // else cancelled on purpose
             },
         );
+    }
+
+    /**
+     * Downloads and decodes a photo, with a ring that shows how far the download is once it takes a while. If the
+     * download fails, the image loads the plain way, without the ring; it rejects if that fails too, or if the slot was
+     * given another photo.
+     */
+    async function show(slot: Slot, img: HTMLImageElement, url: string, signal: AbortSignal): Promise<void> {
+        const ring = progressRing();
+        const timer = setTimeout(() => slot.el.append(ring.el), RING_DELAY_MS);
+
+        const removeRing = (): void => {
+            clearTimeout(timer);
+            ring.el.remove();
+        };
+
+        try {
+            // The neighbours must not slow down the photo on screen.
+            slot.urgent = slot.index === current;
+
+            const priority = slot.urgent ? 'high' : 'low';
+
+            const file = await download(url, { signal, priority }, ring.set).catch((e: unknown) => {
+                if (!signal.aborted) {
+                    console.warn(`viewer: no loading progress for ${url}`, e);
+                }
+
+                return null;
+            });
+
+            signal.throwIfAborted();
+
+            if (!file) {
+                removeRing(); // the browser does not tell how far a plain load is
+            }
+
+            img.src = file ? URL.createObjectURL(file) : url;
+
+            await img.decode();
+        } finally {
+            removeRing();
+
+            if (slot.img === img) {
+                slot.urgent = false;
+            }
+        }
     }
 
     /**
@@ -276,6 +340,13 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
      * order; empties what is left.
      */
     function render(index: number, direction: 1 | -1): void {
+        // A photo left half way would go on ahead of this one, and a running download cannot be moved back: load it anew.
+        for (const s of slots) {
+            if (s.urgent && s.index !== index) {
+                assign(s, null);
+            }
+        }
+
         const wanted = loadOrder(index, direction, photos.length);
         const free = slots.filter((s) => s.index === null || !wanted.includes(s.index));
 

@@ -125,6 +125,13 @@ wrong.
   changing the photo, while a blurb link has focus moves the focus to the photo view.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
+- A slow photo shows a ring that fills up with its download, not a spinner. (Owner, 2026-12-26.) An `<img>` cannot tell
+  how far it is, so the viewer downloads the file with `fetch` and shows it from a `blob:` URL (`loading.ts`). That
+  needs the CORS rule on the R2 bucket (`DEPLOY.md`); without it, or if the download fails, the image loads the plain
+  way and there is no ring. Costs: "Save image as" suggests a meaningless file name, and a photo page opened directly
+  has no ring for its first photo, which stays a plain `<img>` for speed: it shows the thumbhash meanwhile.
+- The photo on screen downloads ahead of its neighbours. One left half way starts again from zero, behind the others: a
+  browser cannot change the priority of a running download, and it would hold up the photo now on screen.
 - The viewer always loads the file size for fill (cover) mode, so switching fit -> fill is never soft.
 - A drag past the first or last photo starts at the speed of the pointer and slows to a stop at a fifth of the screen
   (rubber-band; `resist` in `gestures.ts`). (Owner, 2026-12-25.) A key press during a drag cancels it: the track goes

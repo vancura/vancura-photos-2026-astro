@@ -30,6 +30,18 @@ token used by `pnpm run process` and the prune step.
    - `R2_ACCESS_KEY_ID` (32 hex characters), `R2_SECRET_ACCESS_KEY` (64 hex characters).
    - `R2_BUCKET=vancura-photos`
 
+5. CORS, so that the viewer can show how far a photo's download is. Without it photos still load, but there is no
+   progress ring and the browser console shows an error for each one. Save this as `cors.json`:
+
+   ```json
+   { "rules": [{ "allowed": { "origins": ["*"], "methods": ["GET"] } }] }
+   ```
+
+   Then run `pnpm exec wrangler r2 bucket cors set vancura-photos --file cors.json` and purge the cache of
+   `img.vancura.photos` (Caching > Configuration > Custom Purge > Hostname), as cached files keep their old headers.
+   Check: `curl -s -o /dev/null -D - -H 'Origin: https://vancura.photos' <image URL>` shows
+   `access-control-allow-origin: *`. Not with `curl -I`: that sends a HEAD request, which the rule does not cover.
+
 Images are uploaded with `Content-Type: image/jpeg` (`image/avif` for `.avif`) and
 `Cache-Control: public, max-age=31536000, immutable`. File names carry a content hash, so a changed photo always gets a
 new name.
@@ -86,7 +98,10 @@ Worker settings that matter (`wrangler.jsonc`):
   forbids framing, plugins and base-URL changes and upgrades insecure requests), and `/_astro/*` cached for a year
   (immutable).
 - `public/robots.txt` - points crawlers at the sitemap. Cloudflare's managed robots.txt (AI-crawler blocks and content
-  signals) is served in front of it.
+  signals) is served in front of it. In the dashboard (Security > Settings > AI Crawler and Agent access policies), keep
+  Training on Disallow, never Block: Block also returns 403 to Googlebot and Bingbot, on every page (found 2026-12-26,
+  when Search Console could not read the sitemap). A request that only uses Googlebot's name still gets a 200, so look
+  for real blocks in Security > Analytics > Events.
 - `public/_redirects` - the old Framer pages `/berlin` and `/shining-people` (with or without a trailing slash) go to
   `/photos` with a 301, and the removed `/contact` page goes to `https://vancura.dev`.
 

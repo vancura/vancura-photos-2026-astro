@@ -11,6 +11,26 @@
     visibility: hidden;
 }
 
+/*
+ * The ring of a photo that is still downloading (loading.ts). The shadow is `--text-shadow-panel` (global.css) for a drawn
+ * shape; Tailwind's drop-shadow utility writes invalid CSS for a shadow of several parts.
+ */
+.viewer-progress {
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.25))
+        drop-shadow(0 3px 8px rgb(0 0 0 / 0.25));
+}
+
+.viewer-progress circle:last-child {
+    stroke-dasharray: var(--done) 1;
+    transition: stroke-dasharray 200ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .viewer-progress circle:last-child {
+        transition: none;
+    }
+}
+
 /* Set once the client viewer runs, so the static page keeps the browser's own touch handling until then. */
 [data-view="photo"][data-mode] {
     touch-action: none;

@@ -766,7 +766,9 @@ test('an HDR photo shows its SDR files in the grid and its HDR files in the view
     await expect(page).toHaveURL(/\/photos$/);
     await sdrOnly(); // the grid the client builds
 
+    const hdrFile = page.waitForRequest(/plain-room-\d+-aaaaaaaa\.jpg$/); // the image itself has a blob: URL
+
     await thumb.click();
     await expect(page).toHaveURL(/\/photos\/plain-room$/);
-    await expect(page.locator('.viewer-frame img[src*=plain-room]')).toHaveAttribute('src', /-aaaaaaaa\.jpg$/);
+    await hdrFile;
 });

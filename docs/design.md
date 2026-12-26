@@ -308,7 +308,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - Exactly three slots are decoded: previous, current, next. Load the next photo in the direction of travel first, then
   the one behind. Photos further away have their `src` removed.
 - `img.decode()` completes before a slot is revealed or slid in. If the user navigates faster than decoding, show the
-  thumbhash placeholder (scaled to the right ratio), never a spinner.
+  thumbhash placeholder (scaled to the right ratio), never a spinner. A photo that takes longer than half a second to
+  load shows a thin white ring in the middle of the screen, which fills up with the download and has the same shadow as
+  the panels.
 - Homepage photo: `<link rel="preload" as="image" imagesrcset=...>` plus an inline thumbhash placeholder for LCP.
 
 ### Info panels

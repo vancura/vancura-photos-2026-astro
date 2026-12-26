@@ -156,10 +156,13 @@ test('a photo loaded in fit mode still gets the file for fill', async ({ page })
     await open(page, 'harbour-dusk');
     await page.keyboard.press('f');
     await expect(page.locator('main[data-view=photo]')).toHaveAttribute('data-mode', 'fit');
+
+    const file = page.waitForRequest(/\/plain-room-/);
+
     await page.keyboard.press('ArrowRight'); // plain-room (2000x3000) is now loaded while in fit mode
 
     // fit would need ~480 px (720 px high), fill needs the 1280 px viewport width: the 1600 file
-    await expect(page.locator('img[src*="plain-room"]')).toHaveAttribute('src', /plain-room-1600-/);
+    expect((await file).url()).toMatch(/plain-room-1600-/);
 });
 
 test('the canonical URL follows client-side navigation', async ({ page }) => {
