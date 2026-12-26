@@ -627,6 +627,38 @@
       "inputHash": "bf640c8290e45b1d2b39c07f978f8e609b0ced45e9e73907502010a2bc606150"
     },
     {
+      "slug": "la-defense-1",
+      "width": 3971,
+      "height": 2570,
+      "hdr": false,
+      "thumbhash": "7/cBBYBZWJ0vWXmAlOh3gWtftPc3",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/la-defense-1-480-60fd184c.avif"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/la-defense-1-960-25fbdab1.avif"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/la-defense-1-1600-f5382cf4.avif"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/la-defense-1-2560-be177e21.avif"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/la-defense-1-3840-3d02fa41.avif"
+        }
+      ],
+      "feed": "https://img.vancura.photos/la-defense-1-1600-4e7d12f1.jpg",
+      "og": "https://img.vancura.photos/la-defense-1-og-37c97292.jpg",
+      "inputHash": "7fa00099f680e81232a51ec6a0b19bb9a89ea1f905341e83fc5fbcab3e48865c"
+    },
+    {
       "slug": "last-light",
       "width": 2955,
       "height": 2955,
@@ -670,6 +702,51 @@
       ],
       "og": "https://img.vancura.photos/last-light-og-641e485a.jpg",
       "inputHash": "1853a69116615c9a03c2d7cb9772ff4f804874316db297e10f645a4cfa84a523"
+    },
+    {
+      "slug": "last-train-to-rakovnik",
+      "width": 6683,
+      "height": 5839,
+      "hdr": true,
+      "thumbhash": "y+cFLoZKiHeMeIeEeAiYZ4Z7eHCIB3c=",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-480-4c442d61.jpg"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-960-bb1375f9.jpg"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-1600-675b34dd.jpg"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-2560-ffb781dc.jpg"
+        },
+        {
+          "w": 3840,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-3840-31772a37.jpg"
+        }
+      ],
+      "thumbs": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-480-fa75f1ac.avif"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-960-4c6cbd46.avif"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-1600-9fa1714a.avif"
+        }
+      ],
+      "og": "https://img.vancura.photos/last-train-to-rakovnik-og-c101378c.jpg",
+      "inputHash": "1f47dbbe3fc0238a341c0ffc43523c68a4ac1cd4953b515583cdb52cb192501b"
     },
     {
       "slug": "memorial-to-the-murdered-jews-of-europe",
@@ -1141,6 +1218,38 @@
       "feed": "https://img.vancura.photos/that-way-1600-7881e0e7.jpg",
       "og": "https://img.vancura.photos/that-way-og-485b4f7a.jpg",
       "inputHash": "54217b55729744055b330796b15807d1557ce5a60814263a19fecada8612e1b1"
+    },
+    {
+      "slug": "the-shard",
+      "width": 2588,
+      "height": 3124,
+      "hdr": false,
+      "thumbhash": "9PcFBgDnKPdHp2h4iIiId4h3eImfBkg=",
+      "sources": [
+        {
+          "w": 480,
+          "url": "https://img.vancura.photos/the-shard-480-0eaa6b98.avif"
+        },
+        {
+          "w": 960,
+          "url": "https://img.vancura.photos/the-shard-960-1e6bffa7.avif"
+        },
+        {
+          "w": 1600,
+          "url": "https://img.vancura.photos/the-shard-1600-87264689.avif"
+        },
+        {
+          "w": 2560,
+          "url": "https://img.vancura.photos/the-shard-2560-89b3d93d.avif"
+        },
+        {
+          "w": 2588,
+          "url": "https://img.vancura.photos/the-shard-2588-7beb14d2.avif"
+        }
+      ],
+      "feed": "https://img.vancura.photos/the-shard-1600-15adff52.jpg",
+      "og": "https://img.vancura.photos/the-shard-og-c4e6f8dd.jpg",
+      "inputHash": "27ed29f74468b1dd1c344f52ef94d3da61870588f83b3f5a435501f7ed3b2abc"
     },
     {
       "slug": "tiger-like",
