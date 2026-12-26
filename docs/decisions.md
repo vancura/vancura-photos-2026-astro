@@ -67,8 +67,10 @@ wrong.
   (HDR) until hovered or focused; removed. (Owner, 2026-12-25.)
 - Only photos are HDR. The photo title was once drawn brighter than SDR white by clipping an HDR image to the text;
   removed as buggy (owner, 2026-12-24). It is plain white text with the panel shadow, like the other panels.
-- Panel text has a layered shadow (`--text-shadow-panel` in `src/styles/global.css`) and still no background: the first,
-  single 1 px shadow was unreadable over the bright windows of `berliner-dom`.
+- Panel text has three light stacked shadows that fall down from it, each lower and softer than the last
+  (`--text-shadow-panel` in `src/styles/global.css`), and still no background. They replaced dark halos centred on the
+  text; the values are set by eye (owner, 2026-12-26). The `overlay` blend mode was tried and dropped: it cannot darken
+  white, so the text vanished over the bright windows of `berliner-dom`.
 - Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1, user-scalable=no` in
   the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule is disabled in
   `e2e/a11y.spec.ts` for this reason only.

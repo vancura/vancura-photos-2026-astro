@@ -10,13 +10,13 @@
 @source not inline("grid");
 
 /* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class.
-   --text-shadow-panel: a tight black edge plus two soft halos keep white text readable over bright parts of a photo. */
+   --text-shadow-panel: three stacked shadows that fall down from the text, each lower and softer than the last. */
 @theme static {
     --font-sans:
         "InnovatorGrotesk", "InnovatorGrotesk Fallback Arial", "InnovatorGrotesk Fallback Roboto", system-ui, sans-serif;
     --font-serif: "SwearDeck", "SwearDeck Fallback", serif;
     --color-tile: #222;
-    --text-shadow-panel: 0 0 2px #000, 0 0 4px #000, 0 0 10px rgb(0 0 0 / 0.9), 0 0 20px rgb(0 0 0 / 0.9);
+    --text-shadow-panel: 0 1px 1px rgb(0 0 0 / 0.25), 0 2px 3px rgb(0 0 0 / 0.25), 0 3px 8px rgb(0 0 0 / 0.25);
 }
 
 :root {
