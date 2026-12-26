@@ -38,3 +38,24 @@ test('the feed escapes every special character in the alt text once', async () =
 
     expect(attr).toBe('Tom &amp; Jerry &lt;b&gt; &quot;quoted&quot; &gt; end');
 });
+
+test.each([
+    [['s-960.avif', 's-1600.avif', 's-2560.jpg', 's-3840.jpg'], 's-2560.jpg'],
+    [['s-480.avif', 's-900.avif'], 's-og.jpg'],
+])('the feed links a JPEG, never an AVIF: %j', async (names, want) => {
+    const url = (n: string) => `https://img.vancura.photos/${n}`;
+    const { sources, og } = photo;
+
+    photo.sources = names.map((n) => ({ w: Number(/\d+/.exec(n)?.[0]), url: url(n) }));
+    photo.og = url('s-og.jpg');
+
+    try {
+        const { GET } = await import('../../src/pages/rss.xml');
+        const xml = await (await GET({ site: new URL('https://vancura.photos') } as never)).text();
+
+        expect(xml).toContain(url(want));
+        expect(xml).not.toContain('.avif');
+    } finally {
+        Object.assign(photo, { sources, og });
+    }
+});

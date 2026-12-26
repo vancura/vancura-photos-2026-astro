@@ -14,6 +14,9 @@ below and the end of this file.
 
 ## Summary for Tasks 3 and 5
 
+**Since 2026-12-26 the quality and gain map size below are only for files wider than 1600 px.** Smaller HDR files add
+`-s 2 -q 80 -Q 80`, and smaller SDR files are AVIF: see `docs/decisions.md`, "HDR pipeline".
+
 | What         | Value                                                                                                                                                                                                                                 |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Encoder      | `ultrahdr_app` from libultrahdr v2.0.2 **plus upstream fix 2472ff7a plus `scripts/patches/offsets-1-64.patch`** (offsets 1/64, as Lightroom), built with `-DUHDR_WRITE_XMP=ON` (see Step 1). The Homebrew bottle is not usable as is. |

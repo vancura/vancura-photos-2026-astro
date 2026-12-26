@@ -30,8 +30,9 @@ token used by `pnpm run process` and the prune step.
    - `R2_ACCESS_KEY_ID` (32 hex characters), `R2_SECRET_ACCESS_KEY` (64 hex characters).
    - `R2_BUCKET=vancura-photos`
 
-Images are uploaded with `Content-Type: image/jpeg` and `Cache-Control: public, max-age=31536000, immutable`. File names
-carry a content hash, so a changed photo always gets a new name.
+Images are uploaded with `Content-Type: image/jpeg` (`image/avif` for `.avif`) and
+`Cache-Control: public, max-age=31536000, immutable`. File names carry a content hash, so a changed photo always gets a
+new name.
 
 The bucket belongs to the pipeline: the prune step deletes every object `manifest.json` does not reference. Never put
 files in it by hand.

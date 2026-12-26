@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
+import { SMALL_ULTRAHDR_FLAGS } from './config';
 import { encoderFlags, type GainMapScaling } from './scaling';
 
 const run = promisify(execFile);
@@ -30,13 +31,17 @@ async function binary(): Promise<string> {
     return bin;
 }
 
-/** hdr: RGBA1010102 PQ P3; sdr: RGBA8888 P3 (alpha 255), both width x height. Returns the gain-map JPEG. */
+/**
+ * hdr: RGBA1010102 PQ P3; sdr: RGBA8888 P3 (alpha 255), both width x height; `small` picks the lighter settings.
+ * Returns the gain-map JPEG.
+ */
 export async function encodeGainMap(input: {
     hdr: Buffer;
     sdr: Uint8Array;
     width: number;
     height: number;
     scaling: GainMapScaling;
+    small?: boolean;
 }): Promise<Buffer> {
     const bin = await binary();
     const dir = await mkdtemp(join(tmpdir(), 'uhdr-'));
@@ -52,6 +57,7 @@ export async function encodeGainMap(input: {
 
         const args = [
             ...encoderFlags(input.scaling),
+            ...(input.small ? SMALL_ULTRAHDR_FLAGS : []),
             '-p',
             hdrPath,
             '-y',

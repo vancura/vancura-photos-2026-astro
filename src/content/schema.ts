@@ -63,13 +63,13 @@ export const ManifestEntrySchema = z.object({
     width: z.number(),
     height: z.number(),
 
-    /** True when the JPEGs carry a gain map, i.e. the photo had an hdr.png. */
+    /** True when the files carry a gain map, i.e. the photo had an hdr.png. */
     hdr: z.boolean(),
 
     /** Tiny blurred preview (base64), shown until the image has loaded. */
     thumbhash: z.string(),
 
-    /** The rendered JPEGs, narrowest first; `w` is the width in pixels. */
+    /** The rendered files (JPEG or AVIF), narrowest first; `w` is the width in pixels. */
     sources: z.array(z.object({ w: z.number(), url: z.string() })),
 
     /** URL of the 1200x630 image for link previews (Open Graph). */

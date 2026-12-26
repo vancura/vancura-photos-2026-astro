@@ -12,7 +12,7 @@ import {
     toEntry,
 } from '../../scripts/process/manifest';
 import type { PhotoSource } from '../../scripts/process/scan';
-import { r2Store } from '../../scripts/process/upload';
+import { contentTypeOf, r2Store } from '../../scripts/process/upload';
 import type { Manifest, PhotoMeta } from '../../src/content/schema';
 
 const entry = (slug: string, names: string[]) => ({
@@ -135,4 +135,15 @@ test('renderKey carries every tuning constant', () => {
             'QUANTILE',
         ]),
     );
+});
+
+test('renderKey carries the settings of the small files', () => {
+    expect(Object.keys(JSON.parse(renderKey('x')) as object)).toEqual(
+        expect.arrayContaining(['SMALL_MAX_WIDTH', 'SMALL_ULTRAHDR_FLAGS', 'AVIF_OPTIONS']),
+    );
+});
+
+test('the content type follows the file extension', () => {
+    expect(contentTypeOf('a-480-1.avif')).toBe('image/avif');
+    expect(contentTypeOf('a-2560-1.jpg')).toBe('image/jpeg');
 });

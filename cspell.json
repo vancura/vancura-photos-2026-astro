@@ -5,6 +5,7 @@
   "useGitignore": true,
   "dictionaries": ["typescript", "node", "html", "css", "npm", "softwareTerms", "fonts", "bash"],
   "words": [
+    "bitdepth",
     "Brücke",
     "cicp",
     "CIELAB",
@@ -72,6 +73,7 @@
     "sectigo",
     "Shinda",
     "SMPTE",
+    "SSIM",
     "thumbhash",
     "TPDF",
     "UBBYB",

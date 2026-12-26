@@ -178,3 +178,43 @@ test('an sdr.jpg with an EXIF orientation is rendered upright', async () => {
 
     expect([out.width, out.height]).toEqual([960, 1440]);
 });
+
+/** Pixel width of the gain map: the second JPEG in the file. */
+const gainMapWidth = async (b: Buffer) => {
+    const second = b.indexOf(Buffer.from([0xff, 0xd9, 0xff, 0xd8])) + 2;
+
+    return (await sharp(b.subarray(second)).metadata()).width;
+};
+
+test('sdr source yields 10-bit AVIF up to 1600 px and JPEG above, in unshifted colours', async () => {
+    const source = await fixtureSdrJpgWithGps(1800, 1200);
+    const { files } = await renderPhoto(source, meta);
+
+    expect(files.map((f) => f.name.replace(/-[0-9a-f]{8}\./, '.'))).toEqual([
+        'fixture-480.avif',
+        'fixture-960.avif',
+        'fixture-1600.avif',
+        'fixture-1800.jpg',
+        'fixture-og.jpg',
+    ]);
+
+    const avif = files.find((f) => f.width === 960)?.bytes;
+    const m = await sharp(avif).metadata();
+
+    expect([m.format, m.bitsPerSample, m.width, m.height]).toEqual(['heif', 10, 960, 640]);
+
+    const means = async (input: Buffer | string | undefined) =>
+        (await sharp(await sharp(input).keepIccProfile().png().toBuffer()).stats()).channels.map((c) => c.mean);
+    const want = await means(source.sdr);
+
+    (await means(avif)).forEach((v, i) => {
+        expect(Math.abs(v - (want[i] ?? 0))).toBeLessThan(1);
+    });
+}, 60_000);
+
+test('hdr source gets a half-size gain map up to 1600 px and a full-size one above', async () => {
+    const { files } = await renderPhoto(await fixtureHdrPair(1800, 1200), meta);
+    const widths = await Promise.all(files.filter((f) => f.width !== 'og').map((f) => gainMapWidth(f.bytes)));
+
+    expect(widths).toEqual([240, 480, 800, 1800]);
+}, 60_000);

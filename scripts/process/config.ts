@@ -1,6 +1,15 @@
-/** Quality 90, signed off by the owner on 2026-12-19 (docs/spikes/pipeline.md, Step 5). */
+/** For files wider than SMALL_MAX_WIDTH. Signed off by the owner on 2026-12-19 (docs/spikes/pipeline.md, Step 5). */
 export const JPEG_QUALITY = 90;
 export const GAINMAP_QUALITY = 90;
+
+/** Files up to this width (the grid's, and the viewer's on small screens) use the two lighter settings below. */
+export const SMALL_MAX_WIDTH = 1600;
+
+/** Small files of SDR photos: 10-bit AVIF, about half the size of a quality 90 JPEG that measures the same. */
+export const AVIF_OPTIONS = { quality: 70, bitdepth: 10, chromaSubsampling: '4:4:4' } as const;
+
+/** Small files of HDR photos: added after ULTRAHDR_FLAGS, where the last value of a flag wins. Half-size gain map. */
+export const SMALL_ULTRAHDR_FLAGS = ['-s', '2', '-q', '80', '-Q', '80'] as const;
 
 /** Size of the image for link previews (Open Graph). */
 export const OG_SIZE = { width: 1200, height: 630 } as const;

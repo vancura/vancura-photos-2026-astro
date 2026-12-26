@@ -107,7 +107,7 @@ step work, how to check a deploy, rollback and troubleshooting are in `DEPLOY.md
 ## Where the reasoning lives
 
 - `docs/design.md` - the spec: what the site is for and how it behaves.
-- `docs/spikes/pipeline.md` - the HDR encoding recipe and why (libultrahdr build, per-photo peak, quality 90).
+- `docs/spikes/pipeline.md` - the HDR encoding recipe and why (libultrahdr build, per-photo peak, quality).
 - `docs/spikes/browser.md` - per-browser HDR results and the owner's display decisions.
 - `docs/spikes/brightness.md` - the HDR brightness cap and colour compared with Lightroom.
 - `docs/decisions.md` - every decision taken during the build, with what it costs if it was wrong.

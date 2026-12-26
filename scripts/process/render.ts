@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { ContentError } from '../../src/content/load';
 import type { PhotoMeta } from '../../src/content/schema';
-import { JPEG_QUALITY, OG_SIZE } from './config';
+import { AVIF_OPTIONS, JPEG_QUALITY, OG_SIZE, SMALL_MAX_WIDTH } from './config';
 import { quantize16To8 } from './dither';
 import { attachIcc, readIccCicp, readIccColorants } from './icc';
 import { ladderFor } from './ladder';
@@ -14,7 +14,7 @@ import type { PhotoSource } from './scan';
 import { thumbhashOf } from './thumbhash';
 import { encodeGainMap } from './ultrahdr';
 
-/** One finished JPEG, ready to upload; `width` is in pixels, or `og` for the link preview image. */
+/** One finished image, ready to upload; `width` is in pixels, or `og` for the link preview image. */
 export type RenderedFile = { name: string; width: number | 'og'; bytes: Buffer };
 
 /** A photo at one step of the width ladder: 16-bit RGB samples and the size. */
@@ -40,16 +40,18 @@ export const displayP3 = (): Promise<Buffer> =>
         }));
 
 /** Untouched 16-bit read + resize (no colour conversion), per docs/spikes/pipeline.md Step 2. */
-async function read16(file: string, width: number): Promise<Rung> {
-    const { data, info } = await sharp(file)
+const resized = (file: string, width: number) =>
+    sharp(file)
         .pipelineColourspace('rgb16')
         .toColourspace('rgb16')
         .keepIccProfile()
         .rotate() // apply the EXIF orientation: EXIF is stripped from the output, so it must not be left unapplied
         .removeAlpha()
-        .resize({ width, withoutEnlargement: true })
-        .raw({ depth: 'ushort' })
-        .toBuffer({ resolveWithObject: true });
+        .resize({ width, withoutEnlargement: true });
+
+/** The samples of `resized`. */
+async function read16(file: string, width: number): Promise<Rung> {
+    const { data, info } = await resized(file, width).raw({ depth: 'ushort' }).toBuffer({ resolveWithObject: true });
 
     if (info.channels !== 3) {
         throw new Error(`${file}: expected 3 channels, got ${info.channels}`);
@@ -135,8 +137,8 @@ async function gainMapScaling(
 }
 
 /**
- * Renders all files of one photo: a JPEG per ladder width (with a gain map if the photo has an hdr.png), the OG image
- * and the thumbhash. Writes nothing to disk or R2 itself.
+ * Renders all files of one photo: an image per ladder width, the OG image and the thumbhash. With an hdr.png every width
+ * is a gain-map JPEG; without one it is AVIF up to SMALL_MAX_WIDTH and JPEG above. Writes nothing to disk or R2 itself.
  *
  * The returned width and height are those of the source. Throws a ContentError if a source has the wrong colour space,
  * or if hdr.png and the SDR file differ in size.
@@ -178,7 +180,10 @@ export async function renderPhoto(
         const sdr = await read16(source.sdr, w);
         const sdr8 = quantize16To8(sdr.rgb16, w);
 
-        let jpeg: Buffer;
+        const small = w <= SMALL_MAX_WIDTH;
+        const avif = small && source.kind === 'sdr';
+
+        let bytes: Buffer;
 
         if (source.kind === 'hdr' && scaling) {
             const hdr = await read16(source.hdr, w);
@@ -187,22 +192,26 @@ export async function renderPhoto(
                 throw new Error(`${source.slug}: size mismatch at ${w}`);
             }
 
-            jpeg = await encodeGainMap({
+            bytes = await encodeGainMap({
                 hdr: packHdrRaw(hdr.rgb16, hdr.width, hdr.height),
                 sdr: toRgba(sdr8, sdr.width * sdr.height),
                 width: sdr.width,
                 height: sdr.height,
                 scaling,
+                small,
             });
+        } else if (avif) {
+            // from 16 bits straight to 10, so it needs no dither
+            bytes = await resized(source.sdr, w).avif(AVIF_OPTIONS).toBuffer();
         } else {
             const plain = await sharp(sdr8, { raw: { width: sdr.width, height: sdr.height, channels: 3 } })
                 .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
                 .toBuffer();
 
-            jpeg = attachIcc(plain, icc);
+            bytes = attachIcc(plain, icc);
         }
 
-        files.push({ name: outputName(source.slug, w, jpeg), width: w, bytes: jpeg });
+        files.push({ name: outputName(source.slug, w, bytes, avif ? 'avif' : 'jpg'), width: w, bytes });
 
         if (!thumbhash) {
             thumbhash = await thumbhashOf(sdr8, sdr.width, sdr.height);

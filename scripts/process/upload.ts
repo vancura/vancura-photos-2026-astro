@@ -9,6 +9,9 @@ export type ObjectStore = {
 /** What prune.ts and index.ts need on top of ObjectStore. */
 export type ListableStore = ObjectStore & { list(): Promise<string[]> };
 
+/** The Content-Type of a rendered file: the pipeline makes only AVIF and JPEG. */
+export const contentTypeOf = (name: string): string => (name.endsWith('.avif') ? 'image/avif' : 'image/jpeg');
+
 const VARS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const;
 
 /**
@@ -42,7 +45,7 @@ export function r2Store(env: NodeJS.ProcessEnv): ListableStore {
                     Bucket,
                     Key: name,
                     Body: bytes,
-                    ContentType: 'image/jpeg',
+                    ContentType: contentTypeOf(name),
                     CacheControl: 'public, max-age=31536000, immutable',
                 }),
             );

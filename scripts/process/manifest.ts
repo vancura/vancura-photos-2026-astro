@@ -2,14 +2,22 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import type { Manifest, ManifestEntry, PhotoMeta } from '../../src/content/schema';
-import { JPEG_QUALITY, OG_SIZE, THUMBHASH_BOX, ULTRAHDR_FLAGS } from './config';
+import {
+    AVIF_OPTIONS,
+    JPEG_QUALITY,
+    OG_SIZE,
+    SMALL_MAX_WIDTH,
+    SMALL_ULTRAHDR_FLAGS,
+    THUMBHASH_BOX,
+    ULTRAHDR_FLAGS,
+} from './config';
 import { WIDTH_LADDER } from './ladder';
 import type { RenderedFile } from './render';
 import { KMIN_CEILING, MAX_PEAK_NITS, MIN_PEAK_NITS, OFFSET, QUANTILE, SDR_WHITE_NITS } from './scaling';
 import type { PhotoSource } from './scan';
 
 /** Bump when render code changes the output; renderKey already covers the constants, sharp and the encoder. */
-export const PIPELINE_VERSION = 2; // 2: per-photo -L/-K/-k, 1/64 offsets, quality 90
+export const PIPELINE_VERSION = 3; // 3: AVIF (SDR) and lighter gain-map JPEGs (HDR) up to 1600 px
 
 /** The public address of the R2 bucket, with a trailing slash. */
 export const DEFAULT_IMAGE_ORIGIN = 'https://img.vancura.photos/';
@@ -47,6 +55,9 @@ export const renderKey = (encoder: string): string =>
         sharp: sharp.versions,
         ULTRAHDR_FLAGS,
         JPEG_QUALITY,
+        SMALL_MAX_WIDTH,
+        SMALL_ULTRAHDR_FLAGS,
+        AVIF_OPTIONS,
         OG_SIZE,
         THUMBHASH_BOX,
         WIDTH_LADDER,

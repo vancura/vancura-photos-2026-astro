@@ -1,9 +1,17 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
+import type { Photo } from '../content/load';
 import { loadPhotos, ORIGIN, pickSource } from '../lib/site';
 import { blurbToHtml, describe, escapeHtml } from '../lib/text';
 
-/** Builds the RSS feed at /rss.xml: every photo, newest first, as an image about 1600 px wide with its blurb. */
+/** The JPEG nearest 1600 px, else the link preview image: some feed readers cannot show AVIF. */
+const feedImage = (p: Photo): string =>
+    pickSource(
+        p.sources.filter((s) => s.url.endsWith('.jpg')),
+        1600,
+    )?.url ?? p.og;
+
+/** Builds the RSS feed at /rss.xml: every photo, newest first, as a JPEG with its blurb. */
 export async function GET(context: APIContext) {
     const photos = await loadPhotos();
 
@@ -17,7 +25,7 @@ export async function GET(context: APIContext) {
             pubDate: new Date(`${p.date}T00:00:00Z`),
             link: `/photos/${p.slug}`,
             description: describe(p),
-            content: `<img src="${pickSource(p.sources, 1600)?.url ?? ''}" alt="${escapeHtml(p.alt)}">${p.blurb ? `<p>${blurbToHtml(p.blurb)}</p>` : ''}`,
+            content: `<img src="${feedImage(p)}" alt="${escapeHtml(p.alt)}">${p.blurb ? `<p>${blurbToHtml(p.blurb)}</p>` : ''}`,
         })),
     });
 }

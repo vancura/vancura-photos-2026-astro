@@ -26,7 +26,18 @@ wrong.
   clamped to 203-10000 nits), `-K` = peak / 203, `-k` = min(0.25, the 0.01% quantile of the HDR/SDR ratio). A fixed
   `-L 10000` capped highlights visibly on a Pro Display XDR compared with Lightroom's own export. (Owner signed off
   visually.)
-- JPEG and gain-map quality 90 (owner: "90 works well"). `PIPELINE_VERSION` = 2.
+- JPEG and gain-map quality 90 (owner: "90 works well"), since 2026-12-26 only for files wider than 1600 px.
+- Files up to 1600 px, which the grid loads, are lighter (owner, 2026-12-26; `PIPELINE_VERSION` = 3). SDR photos: 10-bit
+  4:4:4 AVIF at quality 70, about half the size of the quality 90 JPEG at nearly the same SSIM (0.979 against 0.981 at
+  960 px). HDR photos: still gain-map JPEGs, at quality 80 with a half-size gain map, about 45% of the size at 960 px.
+  AVIF is made from the 16-bit samples without dithering and smooths the faint grain in skies; no coarse banding showed
+  in three skies at 6x contrast. Cost if wrong: change the constants in `config.ts` and render again.
+- SDR files above 1600 px stay JPEG: AVIF decoded 6 to 7 times slower at 3840 px on the owner's Mac, which could slow
+  photo-to-photo browsing. Not measured on a phone.
+- No AVIF for HDR photos: a Safari bug with AVIF gain maps (WebKit 295354) has no public fix, and it needs another
+  encoder.
+- The RSS feed links the JPEG nearest 1600 px, because some feed readers cannot show AVIF. For an SDR photo that is the
+  2560 px file, or the link preview image if the photo has no JPEG that large. Cost: a heavier feed image.
 - The re-render key (`inputHash`) covers the source files, `focus`, `PIPELINE_VERSION`, every tuning constant,
   `sharp.versions` and a fingerprint of the encoder: the sha256 of the self-test's probe JPEG. A hash of the binary was
   rejected because Homebrew's libjpeg-turbo is linked dynamically and can change without it. sharp is pinned exactly in
