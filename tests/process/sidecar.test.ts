@@ -103,6 +103,38 @@ test.each([
     expect((await readExifDefaults(f)).focal_length).toBe(mm);
 });
 
+test.each([
+    ['-13841203/4194304', -3.3],
+    ['1/3', 0.3],
+    ['-2/3', -0.7],
+    ['0/1', 0],
+])('readExifDefaults reads exposure compensation %s as %s', async (raw, ev) => {
+    const f = join(await tmp(), 'a.jpg');
+
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({ IFD0: { Make: 'SONY' }, IFD2: { ExposureBiasValue: raw } })
+        .jpeg()
+        .toFile(f);
+
+    expect((await readExifDefaults(f)).exposure_comp).toBe(ev);
+});
+
+test.each([
+    ['8/1', 8],
+    ['28/10', 2.8],
+    ['17799999/10000000', 1.8],
+    ['0/1', undefined],
+])('readExifDefaults reads aperture %s as %s', async (raw, fNumber) => {
+    const f = join(await tmp(), 'a.jpg');
+
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({ IFD0: { Make: 'SONY' }, IFD2: { FNumber: raw } })
+        .jpeg()
+        .toFile(f);
+
+    expect((await readExifDefaults(f)).aperture).toBe(fNumber);
+});
+
 test('existing photo.yaml is never overwritten', async () => {
     const dir = await tmp();
 

@@ -80,22 +80,32 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
     const model = str(t.Model);
     const time = num(t.ExposureTime);
     const d: unknown = t.DateTimeOriginal;
+
     const date =
         d instanceof Date && !Number.isNaN(d.getTime())
             ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
             : undefined;
+
     const rawCamera =
         model && make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : (model ?? make);
+
     const camera = rawCamera && (CAMERA_NAMES.get(rawCamera) ?? rawCamera);
     const rawLens = str(t.LensModel);
     const lens = rawLens && (LENS_NAMES.get(rawLens) ?? rawLens);
     const focal = num(t.FocalLength);
+
     // A lens without electronics gives 0. One decimal: phones give values like 6.764999866.
     const focal_length = focal === undefined || focal <= 0 ? undefined : Number(focal.toFixed(1));
+
     const shutter = time === undefined || time <= 0 ? undefined : shutterText(time);
-    const aperture = num(t.FNumber);
+    const fNumber = num(t.FNumber);
+    // A lens without electronics gives 0. One decimal: phones give values like 1.7799999.
+    const aperture = fNumber === undefined || fNumber <= 0 ? undefined : Number(fNumber.toFixed(1));
     const iso = num(t.ISO);
-    const exposure_comp = num(t.ExposureCompensation);
+    const comp = num(t.ExposureCompensation);
+
+    // One decimal, as cameras show it: some files give -3.299999952316284 or 0.3333333333333333.
+    const exposure_comp = comp === undefined ? undefined : Number(comp.toFixed(1));
 
     // only defined values are set (exactOptionalPropertyTypes)
     return {
