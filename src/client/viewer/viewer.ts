@@ -281,6 +281,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             ring.el.remove();
         };
 
+        // Not left to `finally`: Chrome may never settle `decode()` of an image that lost its file.
+        signal.addEventListener('abort', removeRing);
+
         try {
             // The neighbours must not slow down the photo on screen.
             slot.urgent = slot.index === current;

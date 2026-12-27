@@ -109,6 +109,36 @@ test('a photo left while it downloads does not leave its ring to the next one in
     await expect(page.locator('.viewer-progress')).toHaveCount(0);
 });
 
+// Chrome may never settle `decode()` of an image that loses its file meanwhile. Here both neighbours do that.
+test('a photo left while it decodes does not leave its ring to the next one in its slot', async ({ page }) => {
+    await page.addInitScript(() => {
+        const { decode } = HTMLImageElement.prototype;
+        let stuck = 0;
+
+        HTMLImageElement.prototype.decode = function () {
+            // The entry image, which the viewer waits for, is not a downloaded blob.
+            if (this.src.startsWith('blob:') && stuck < 2) {
+                stuck += 1;
+
+                return new Promise(() => {});
+            }
+
+            return decode.call(this);
+        };
+    });
+
+    await page.goto('http://localhost:4398/photos/many-12');
+    await expect(page.locator('.viewer-progress')).toHaveCount(2);
+
+    for (const slug of ['many-11', 'many-10', 'many-09']) {
+        await page.keyboard.press('ArrowRight');
+        await expect(page).toHaveURL(new RegExp(`/${slug}$`));
+    }
+
+    await expect(page.locator(SHOWN)).toBeVisible();
+    await expect(page.locator('.viewer-progress')).toHaveCount(0);
+});
+
 test('a photo left while it downloads starts again behind the one on screen', async ({ page }) => {
     await page.addInitScript(() => {
         const { fetch } = window;
