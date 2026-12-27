@@ -186,7 +186,7 @@ test('the plain cursor is a drawn arrow on every kind of page', async ({ page })
     for (const path of ['/', '/photos', '/photos/harbour-dusk']) {
         await page.goto(path);
 
-        const arrow = await page.locator('main').evaluate((el) => getComputedStyle(el).cursor);
+        const arrow = await page.locator('body').evaluate((el) => getComputedStyle(el).cursor);
 
         expect(arrow.match(/url\("data:image\/png/g)).toHaveLength(2); // 1x and 2x, in the CSS so nothing is fetched
         expect(arrow).toMatch(/ 8 5, auto$/); // clicks with the tip

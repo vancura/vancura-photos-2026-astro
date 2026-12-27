@@ -150,7 +150,7 @@ for (const [name, dx, dy] of [
         await settled(page);
 
         expect(await cursorAt(page, x, y)).toBe('zoom-out');
-        expect(await titleCursor()).toBe('auto');
+        expect(await titleCursor()).toBe('zoom-out');
     });
 }
 
@@ -194,13 +194,27 @@ test('Back during a drag does not leave the grabbing hand on the next photo', as
     );
 });
 
-test('clicks on panels and links are not viewer taps', async ({ page }) => {
+test('a click on a panel zooms the photo, and the cursor says so', async ({ page }) => {
     await open(page, 'harbour-dusk');
-    await page.getByRole('heading', { name: 'Harbour at dusk' }).click();
 
-    expect(await mode(page)).toBe('fill');
+    const title = page.locator('[data-panel=title]');
 
-    await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
+    // Wide enough to reach out of the edge zone.
+    await title.evaluate((el) => (el.style.width = '640px'));
+
+    await page.mouse.move(W * 0.4, 80);
+
+    expect(await cursorAt(page, W * 0.4, 80)).toBe('zoom-out');
+    expect(
+        await page.evaluate(
+            ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.closest('[data-panel]') instanceof Element,
+            [W * 0.4, 80],
+        ),
+    ).toBe(true);
+
+    await page.mouse.click(W * 0.4, 80);
+
+    expect(await mode(page)).toBe('fit');
 });
 
 test('mouse drag left goes to the next photo', async ({ page }) => {
@@ -869,6 +883,29 @@ test.describe('touch', () => {
         await settled(page);
 
         expect(await viewerY(page)).toBe(0);
+    });
+
+    test('a finger scrolls a long blurb and leaves the photo alone', async ({ page }) => {
+        await open(page, 'harbour-dusk');
+
+        const blurb = page.locator('[data-panel=blurb]');
+
+        await blurb.evaluate((el) => (el.innerHTML = '<p>Line</p>'.repeat(40)));
+
+        const b = await blurb.boundingBox();
+
+        if (!b) {
+            throw new Error('no blurb');
+        }
+
+        await swipe(page, [b.x + 30, b.y + b.height - 10], [b.x + 30, b.y + 10]);
+
+        await expect.poll(() => blurb.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+        await settled(page);
+
+        expect(await viewerY(page)).toBe(0);
+        expect(await mode(page)).toBe('fill');
+        await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
     });
 });
 

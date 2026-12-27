@@ -32,8 +32,8 @@ export const PANEL_CLASS = {
     date: `${SMALL_TEXT} block leading-5 will-change-[translate]`,
 
     // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 640 px. In px: rem would
-    // stack them on a phone held sideways with large text, where the stack reaches the title. Only the panels take
-    // input, the photo stays tappable around them.
+    // stack them on a phone held sideways with large text, where the stack reaches the title. The gaps take no
+    // input: a press there lands on the photo itself. One on a panel acts on the photo too (viewer.ts), but can scroll.
     bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex items-end justify-between leading-6 select-none max-[640.1px]:flex-col-reverse max-[640.1px]:items-stretch',
 
     // The viewer root is touch-action: none; a long blurb must still scroll.

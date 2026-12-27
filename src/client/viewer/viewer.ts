@@ -57,8 +57,8 @@ const HINT_DELAY_MS = 500; // screen readers skip text that is in a live region 
 /** Fired on the viewer root by a swipe up; it shows the panels, unless the photo is fitted. */
 export const SHOW_PANELS_EVENT = 'viewer:show-panels';
 
-// Pointer input on these belongs to them, not to the photo.
-const NOT_VIEWER = 'a, button, input, textarea, select, [data-panel]';
+// Pointer input on these belongs to them, not to the photo. The info panels are not among them: a press goes through.
+const NOT_VIEWER = 'a, button, input, textarea, select';
 
 /** The visitor's choice. It outlives the viewer, but is not stored: every page load starts with the panels on. */
 let panelsVisible = true;
@@ -806,18 +806,26 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             right: next === null ? '' : 'e-resize',
         };
 
-        // Drawn in viewer.css.
-        root.dataset['cursor'] = dragging; // the panels take theirs from here
-        track.dataset['cursor'] = dragging || idle[zone];
+        // Drawn in viewer.css. On the root, so that the panels show it too.
+        root.dataset['cursor'] = dragging || idle[zone];
     }
 
-    /** Starts a drag, unless the press is on a link, a button or a panel, or is not the main button or first finger. */
+    /** Starts a drag, unless the press is on a link or a button, or is not the main button or first finger. */
     function onPointerDown(e: PointerEvent): void {
         if (!e.isPrimary || e.button !== 0) {
             return;
         }
 
         if (e.target instanceof Element && e.target.closest(NOT_VIEWER)) {
+            return;
+        }
+
+        // On the scrollbar of a long blurb, where it takes up space.
+        if (
+            e.target instanceof Element &&
+            e.target.matches('[data-panel=blurb]') &&
+            e.offsetX >= e.target.clientWidth
+        ) {
             return;
         }
 
@@ -1166,7 +1174,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             delete root.dataset['mode'];
             delete root.dataset['panels'];
 
-            delete root.dataset['cursor']; // left mid-drag
+            delete root.dataset['cursor'];
 
             stop();
             endCrossfade();

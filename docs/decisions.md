@@ -123,9 +123,11 @@ wrong.
   focus. It is the same for every photo, so it stays in place when the photo changes, and only moves with the photo past
   the first and last one (owner, 2026-12-25). Its markup (`SITE_LINKS` in `panels.ts`) is apart from the grid page's: a
   changed label has to be changed in both.
-- Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click on a panel does nothing: it used to hide them
-  all, with no visible way to get them back. Only the I key hides them now (owner, 2026-12-25), and zooming out (owner,
-  2026-12-27). Hiding them, or changing the photo, while a blurb link has focus moves the focus to the photo view.
+- Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click, tap or drag on a panel acts on the photo
+  under it (owner, 2026-12-27; it did nothing before, which blocked the zoom); only links keep theirs. Not with
+  `pointer-events: none`: a long blurb must still scroll. Only the I key hides them now (owner, 2026-12-25), and zooming
+  out (owner, 2026-12-27). Hiding them, or changing the photo, while a blurb link has focus moves the focus to the photo
+  view.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - A slow photo shows a ring that fills up with its download, not a spinner. (Owner, 2026-12-26.) An `<img>` cannot tell

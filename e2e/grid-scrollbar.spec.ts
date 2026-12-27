@@ -82,3 +82,37 @@ for (const [name, url, scrollbar] of [
         expect(await boxes()).toEqual(behind);
     });
 }
+
+test('dragging the scrollbar of a long blurb scrolls it and leaves the photo alone', async ({ page }) => {
+    await page.route('https://img.vancura.photos/**', (route) => route.abort());
+    await page.goto('http://localhost:4399/photos/harbour-dusk');
+    await expect(page.locator('main[data-mode=fill]')).toBeAttached();
+
+    const blurb = page.locator('[data-panel=blurb]');
+
+    await blurb.evaluate((el) => {
+        el.style.width = '500px'; // the scrollbar is in the centre zone, where a click zooms
+        el.innerHTML = '<p>Line</p>'.repeat(40);
+    });
+
+    const b = await blurb.boundingBox();
+
+    if (!b) {
+        throw new Error('no blurb');
+    }
+
+    const x = b.x + b.width - 5;
+
+    await page.mouse.move(x, b.y + 25);
+    await page.mouse.down();
+    await page.mouse.move(x, b.y + 100, { steps: 5 });
+
+    expect(await blurb.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(page.locator('html[data-peek]')).toHaveCount(0);
+
+    await page.mouse.up();
+    await page.mouse.click(x, b.y + 25);
+    await page.mouse.move(640, 200, { steps: 5 }); // by now a press taken for one on the photo has zoomed it
+    await expect(page.locator('main[data-mode=fill]')).toHaveAttribute('data-cursor', 'zoom-out');
+    await expect(page.locator('html[data-peek]')).toHaveCount(0);
+});
