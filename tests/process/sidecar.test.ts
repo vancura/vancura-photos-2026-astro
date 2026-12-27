@@ -90,6 +90,20 @@ test.each([
     expect((await readExifDefaults(f)).lens).toBe(name);
 });
 
+test('readExifDefaults leaves out the lens of an iPhone, but not its exposure', async () => {
+    const f = join(await tmp(), 'a.jpg');
+
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#888' } })
+        .withExif({
+            IFD0: { Make: 'Apple', Model: 'iPhone 18 Pro Max' },
+            IFD2: { LensModel: 'iPhone 18 Pro Max back triple camera 6.93mm f/1.48', FocalLength: '69/10' },
+        })
+        .jpeg()
+        .toFile(f);
+
+    expect(await readExifDefaults(f)).toEqual({ camera: 'Apple iPhone 18 Pro Max', focal_length: 6.9 });
+});
+
 test.each([
     ['16/1', 16],
     ['6765/1000', 6.8],

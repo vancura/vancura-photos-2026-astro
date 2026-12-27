@@ -59,8 +59,8 @@ export function shutterText(seconds: number): string {
 
 /**
  * Reads date, camera, lens and exposure from a photo's EXIF, or `{}` if it has none. The make is put before the model
- * unless the model already starts with it, and CAMERA_NAMES and LENS_NAMES replace the names they list. Throws
- * ExifParseError for a damaged EXIF block.
+ * unless the model already starts with it, and CAMERA_NAMES and LENS_NAMES replace the names they list. An
+ * iPhone's lens is left out. Throws ExifParseError for a damaged EXIF block.
  */
 export async function readExifDefaults(file: string): Promise<ExifDefaults> {
     // I/O errors propagate. The whole file is read because exifr's path overload fails with
@@ -92,7 +92,10 @@ export async function readExifDefaults(file: string): Promise<ExifDefaults> {
 
     const camera = rawCamera && (CAMERA_NAMES.get(rawCamera) ?? rawCamera);
     const rawLens = str(t.LensModel);
-    const lens = rawLens && (LENS_NAMES.get(rawLens) ?? rawLens);
+
+    // An iPhone's only repeats the camera and the exposure: "iPhone 18 Pro Max back triple camera 6.93mm f/1.48".
+    const lens = rawLens && !/^iphone\b/i.test(rawLens) ? (LENS_NAMES.get(rawLens) ?? rawLens) : undefined;
+
     const focal = num(t.FocalLength);
 
     // A lens without electronics gives 0. One decimal: phones give values like 6.764999866.
