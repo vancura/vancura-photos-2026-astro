@@ -43,7 +43,7 @@ export const PANEL_CLASS = {
     camera: `${BOTTOM_PANEL} ${SMALL_TEXT} ml-auto shrink-0 text-right leading-5`,
 
     // One line of the camera panel.
-    line: 'whitespace-pre-wrap will-change-[translate]',
+    line: 'whitespace-pre-wrap text-balance will-change-[translate]',
 };
 
 /** The links of the `site` panel, the same for every photo: the grid page's own, but the name leads up to the grid. */
