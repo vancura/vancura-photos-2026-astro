@@ -780,10 +780,7 @@ test('Space toggles fit but not when a link has focus', async ({ page }) => {
 
     await settled(page);
 
-    await page.locator('[data-panel=blurb]').evaluate((el) => {
-        el.innerHTML = '<a href="/contact">Contact</a>';
-        el.querySelector('a')?.focus();
-    });
+    await page.locator('[data-panel=site] a').first().focus(); // the only links a fitted photo has
 
     await page.keyboard.press('f');
 

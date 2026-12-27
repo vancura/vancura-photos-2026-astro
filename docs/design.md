@@ -244,8 +244,10 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ### Display
 
 - Fill mode (default): `object-fit: cover`, `object-position` from `focus`.
-- Fit mode: `object-fit: contain` on black.
-- Toggle between them in 300 ms, animated with transforms (FLIP), not by animating `object-fit`.
+- Fit mode: `object-fit: contain` on black, without the info panels.
+- Toggle between them in 300 ms, animated with transforms (FLIP), not by animating `object-fit`. The info panels move
+  with it: during the first half of zooming out the top ones drift 24 px up and the bottom ones 24 px down while they
+  fade out; during the second half of zooming in they come back the same way.
 - `prefers-reduced-motion: reduce`: every animation in the site becomes instant.
 
 ### Input
@@ -255,7 +257,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 | Next / previous photo | Click the right / left edge zone (outer 20% of the width); drag horizontally | Swipe horizontally (photo follows the finger, snaps by distance or velocity); tap an edge zone | Right / Left arrow |
 | Toggle fill / fit     | Click the centre                                                             | Tap the centre                                                                                 | Space, F or Z      |
 | Open grid             | Click the name in the header; drag down                                      | Swipe down                                                                                     | Up arrow or Esc    |
-| Toggle info panels    | Drag up (show only)                                                          | Swipe up (show only)                                                                           | I                  |
+| Toggle info panels    | Drag up (show only); fill mode only                                          | Swipe up (show only); fill mode only                                                           | I; fill mode only  |
 
 - Rapid keyboard navigation: a Left/Right press arriving while a slide is still animating, or with `event.repeat`, jumps
   instantly (no animation), and cancels the in-flight load of photos being skipped.
@@ -276,7 +278,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 - A 60 px gradient sits on top of the photo and moves with it, from clear to 80% black at the photo's edge, so the grid
   darkens towards the photo.
 - A drag up moves the whole viewer over plain black, slowing down like a drag past the last photo, and it springs back:
-  nothing is there yet (reserved for a related photos view). It also shows hidden panels.
+  nothing is there yet (reserved for a related photos view). It also shows hidden panels, in fill mode.
 - A drag that leads nowhere (up, or past the first or last photo) fades the info panels as it slows down; they come back
   when it ends. A slide to another photo fades the old panels out, then the new ones in; a jump and reduced motion do
   not.
@@ -319,7 +321,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   left: blurb (if any). Bottom right: camera settings present in the YAML, with `f/2.8` shown as `ƒ/2.8` (the YAML keeps
   the plain `f/`).
 - No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
-- Visible by default on first visit; the I-key / swipe state is remembered in `localStorage`.
+- Shown in fill mode only. Visible at every page load; a choice made with the I key or a swipe holds while the visitor
+  moves between photos and the grid, and is not stored.
 
 ## Grid
 

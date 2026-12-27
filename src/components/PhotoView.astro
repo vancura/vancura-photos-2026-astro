@@ -1,5 +1,5 @@
 ---
-import { PANEL_CLASS, PANELS_KEY, SITE_LINKS } from '../client/viewer/panels';
+import { PANEL_CLASS, SITE_LINKS } from '../client/viewer/panels';
 import type { Photo } from '../content/load';
 import { placeAndDate } from '../lib/date';
 import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
@@ -18,27 +18,6 @@ const [fx, fy] = photo.focus;
 const fallback = pickSource(photo.sources, Infinity)?.url;
 const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbhash)});` : '';
 ---
-
-<script is:inline define:vars={{ PANELS_KEY }}>
-    // Panels stored as hidden must not flash: this runs as <main> is parsed, before it can paint. The viewer takes over later.
-    try {
-        if (localStorage.getItem(PANELS_KEY) === 'false') {
-            new MutationObserver((_, observer) => {
-                const root = document.querySelector('main[data-view=photo]');
-
-                if (!root) {
-                    return;
-                }
-
-                observer.disconnect();
-
-                root.dataset.panels = 'hidden';
-            }).observe(document.body, { childList: true });
-        }
-    } catch {
-        // storage is blocked: the panels stay visible, the default (as in readPanelsVisible)
-    }
-</script>
 
 <main data-view="photo" data-slug={photo.slug}>
     <img

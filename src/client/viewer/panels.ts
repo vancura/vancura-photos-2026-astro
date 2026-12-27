@@ -2,9 +2,6 @@ import type { ClientPhoto } from '../../lib/client-photo';
 import { placeAndDate } from '../../lib/date';
 import { TAP_MAX_PX } from './gestures';
 
-/** The localStorage key that remembers whether the info panels are shown. */
-export const PANELS_KEY = 'panels-visible';
-
 /** The small type of the header, the date and the camera panel; each adds its own line height. */
 const SMALL_TEXT = 'text-[13px] font-medium tracking-wide antialiased';
 
@@ -53,24 +50,6 @@ export const SITE_LINKS =
     `<a href="/photos"><span class="max-sm:hidden">Václav Vančura Photography</span><span class="sm:hidden">Vančura Photos</span> <span aria-hidden="true">&uarr;</span><span class="sr-only">All photos</span></a>` +
     `<a href="https://vancura.dev" rel="me author">&rarr; <span class="max-sm:hidden">vancura.dev</span><span class="sm:hidden">Dev</span></a>`;
 
-/** Stored choice; visible by default, also when storage is unreadable (private mode, blocked). */
-export function readPanelsVisible(storage: Pick<Storage, 'getItem'>): boolean {
-    try {
-        return storage.getItem(PANELS_KEY) !== 'false';
-    } catch {
-        return true;
-    }
-}
-
-/** Remembers the choice; a full or blocked storage only costs the persistence, so it is logged, not thrown. */
-export function writePanelsVisible(storage: Pick<Storage, 'setItem'>, visible: boolean): void {
-    try {
-        storage.setItem(PANELS_KEY, String(visible));
-    } catch (e) {
-        console.warn('viewer: could not remember the panels choice', e);
-    }
-}
-
 /**
  * Finds or creates the wrapper after the title panel. Blurb and camera share it so narrow screens can stack them.
  */
@@ -108,6 +87,9 @@ function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, tit
 
     return el;
 }
+
+/** The site header and the title are at the top of the screen, blurb and camera at the bottom. */
+const isTop = (el: Element): boolean => el.matches('[data-panel=site], [data-panel=title]');
 
 /** Puts the photo's title, location and date, blurb and camera lines into the panels rendered by PhotoView.astro. */
 export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
@@ -157,9 +139,7 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
     }
 
     for (const el of root.querySelectorAll('[data-panel]')) {
-        const isTop = el.matches('[data-panel=site], [data-panel=title]');
-
-        el.classList.toggle('panel-black', isTop ? p.top_panel_black : p.bottom_panel_black);
+        el.classList.toggle('panel-black', isTop(el) ? p.top_panel_black : p.bottom_panel_black);
     }
 }
 
@@ -267,8 +247,46 @@ export function headerShift(root: HTMLElement): number {
 const FADE_MS = 150; // out, and then in: together as long as the slide between two photos
 const LATE_MS = 50; // how long the date and the bottom panels trail the title
 
-/** How far the panels drift when the photo changes, and the nudge at the ends of the list. */
+/** How far the panels drift when the photo changes or zooms, and the nudge at the ends of the list. */
 export const DRIFT_PX = 24;
+
+/**
+ * Shows or hides the panels while the photo zooms: on the way out they drift towards the edges of the screen as they
+ * fade, on the way in they come back from there, once the photo is half way. Returns a function that ends it early.
+ */
+export function zoomPanels(root: HTMLElement, visible: boolean): () => void {
+    setPanelsVisible(root, true); // on the way out, until they have faded
+
+    const fades = all(root, '[data-panel]').map((el) =>
+        el.animate(
+            // Not `translate`, which a drag sets.
+            { opacity: [0, 1], transform: [`translateY(${isTop(el) ? -DRIFT_PX : DRIFT_PX}px)`, 'none'] },
+            {
+                duration: FADE_MS,
+                delay: visible ? FADE_MS : 0,
+                easing: 'ease-out',
+                direction: visible ? 'normal' : 'reverse',
+                fill: 'both',
+            },
+        ),
+    );
+
+    const end = (): void => {
+        setPanelsVisible(root, visible);
+
+        for (const a of fades) {
+            a.cancel();
+        }
+    };
+
+    const [first] = fades; // they all end together
+
+    if (first) {
+        first.onfinish = end;
+    }
+
+    return end;
+}
 
 /** The title leads. */
 const delayOf = (el: Element): number => (el.matches('h1') ? 0 : LATE_MS);

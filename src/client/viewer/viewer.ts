@@ -16,13 +16,12 @@ import {
     DRIFT_PX,
     dimPanels,
     headerShift,
-    readPanelsVisible,
     renderPanels,
     setPanelsVisible,
     shiftPanels,
     slideHeader,
     slidePanels,
-    writePanelsVisible,
+    zoomPanels,
 } from './panels';
 import './viewer.css';
 
@@ -55,17 +54,14 @@ const HIDDEN_TEXT = 'Info hidden. Press I to show.';
 const RING_DELAY_MS = 500; // a photo that loads faster never shows the ring
 const HINT_DELAY_MS = 500; // screen readers skip text that is in a live region from the start
 
-/** Fired on the viewer root by a swipe up; it shows the panels. */
+/** Fired on the viewer root by a swipe up; it shows the panels, unless the photo is fitted. */
 export const SHOW_PANELS_EVENT = 'viewer:show-panels';
 
 // Pointer input on these belongs to them, not to the photo.
 const NOT_VIEWER = 'a, button, input, textarea, select, [data-panel]';
 
-// Touching `localStorage` itself can throw (blocked storage), so it is only read inside the guarded calls.
-const storage: Pick<Storage, 'getItem' | 'setItem'> = {
-    getItem: (k) => localStorage.getItem(k),
-    setItem: (k, v) => localStorage.setItem(k, v),
-};
+/** The visitor's choice. It outlives the viewer, but is not stored: every page load starts with the panels on. */
+let panelsVisible = true;
 
 /** True for an element the visitor can type into, where keys must not control the viewer. */
 const editable = (t: Element | null): boolean =>
@@ -168,6 +164,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     } | null = null;
     let leaving = false; // the photo is sliding away to the grid
     let endCrossfade = (): void => {};
+    let endPanelZoom = (): void => {};
     let mouseX: number | null = null; // where the mouse was last seen; null until it moves
 
     /** Where a photo sits on screen in the given mode, for the current window size. */
@@ -592,6 +589,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         const headerPx = headerX(offsetPx) || headerShift(root); // pulled past an end by a drag, or by a nudge
 
         stop();
+        endPanelZoom();
 
         current = index;
 
@@ -651,15 +649,36 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
     }
 
-    /** Shows or hides the info panels, remembers the choice and tells screen readers. */
-    function showPanels(visible: boolean): void {
+    /** Shows the info panels if the visitor wants them, but never on a fitted photo; animated if it is `zooming`. */
+    function updatePanels(zooming = false): void {
+        const visible = panelsVisible && mode === 'fill';
+
         if (!visible) {
             rescueFocus();
         }
 
-        setPanelsVisible(root, visible);
+        endPanelZoom();
+        endPanelZoom = () => {};
 
-        writePanelsVisible(storage, visible);
+        if (zooming && panelsVisible && !reducedMotion.matches) {
+            endPanelZoom = zoomPanels(root, visible);
+        } else {
+            setPanelsVisible(root, visible);
+        }
+    }
+
+    /**
+     * Shows or hides the info panels, keeps the choice for the next photo and tells screen readers. Does nothing on a
+     * fitted photo, which has none.
+     */
+    function showPanels(visible: boolean): void {
+        if (mode === 'fit') {
+            return;
+        }
+
+        panelsVisible = visible;
+
+        updatePanels();
 
         live.textContent = visible ? '' : HIDDEN_TEXT;
     }
@@ -689,7 +708,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         void navigate({ kind: 'grid' }, { transition: true });
     }
 
-    /** Fill <-> fit for the current photo (animated); the other slots and later photos follow the new mode. */
+    /** Fill <-> fit for the current photo (animated); the panels, the other slots and later photos follow the mode. */
     function toggleMode(): void {
         const slot = slots.find((s) => s.index === current);
 
@@ -704,6 +723,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         root.dataset['mode'] = mode;
 
         updateCursor();
+        updatePanels(true);
 
         live.textContent = mode === 'fit' ? 'Fit' : 'Fill';
 
@@ -725,7 +745,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
      *
      * - tap at the left or right edge, or a sideways swipe: previous or next photo; a tap nudges if there is none.
      * - tap in the centre: fill <-> fit.
-     * - swipe up: show the panels.
+     * - swipe up: show the panels, unless the photo is fitted.
      *
      * A swipe down is `slideAway`, not handled here.
      *
@@ -964,7 +984,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     /**
      * Keyboard: Left and Right change the photo, Up slides it away to the grid, Down only nudges it, Space, F or Z
-     * toggles fill and fit, I toggles the panels, Esc returns to the grid.
+     * toggles fill and fit, I toggles the panels (in fill), Esc returns to the grid.
      */
     function onKey(e: KeyboardEvent): void {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
@@ -988,7 +1008,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         if (e.key === 'i' || e.key === 'I') {
             if (!e.repeat) {
-                showPanels(root.dataset['panels'] === 'hidden');
+                showPanels(!panelsVisible);
             }
 
             return;
@@ -1106,7 +1126,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     updateCursor();
 
-    setPanelsVisible(root, readPanelsVisible(storage));
+    updatePanels();
 
     setTimeout(() => {
         // Only if still hidden, and never over a title, a mode or a failure announced meanwhile.
@@ -1140,6 +1160,8 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
             root.removeEventListener('pointercancel', onPointerEnd);
             root.removeEventListener(SHOW_PANELS_EVENT, onShowPanels);
             root.removeEventListener('click', onClick);
+
+            endPanelZoom(); // it sets data-panels
 
             delete root.dataset['mode'];
             delete root.dataset['panels'];
@@ -1204,9 +1226,6 @@ export function showPhoto(slug: string): Promise<boolean> {
     ready ??= start(slug).catch((e: unknown) => {
         if (hides === startedAt) {
             ready = undefined;
-
-            // No viewer means no I key: undo the hiding PhotoView.astro's inline script may have done.
-            delete document.querySelector<HTMLElement>('main[data-view=photo]')?.dataset['panels'];
         }
 
         throw e;

@@ -44,8 +44,9 @@ html[data-show="photo"]:not([data-peek]) [data-view="grid"] {
     visibility: hidden;
 }
 
-/* photo.yaml's top_panel_black and bottom_panel_black. Not on a fitted photo: the bars around it are black too. */
-[data-view="photo"]:not([data-mode="fit"]) .panel-black {
+/* photo.yaml's top_panel_black and bottom_panel_black. Not on a fitted photo: the header links show there on keyboard
+   focus, over the black bars. While the panels still fade out they keep their colour. */
+[data-view="photo"]:not([data-mode="fit"][data-panels="hidden"]) .panel-black {
     color: #000;
     text-shadow: none;
 }

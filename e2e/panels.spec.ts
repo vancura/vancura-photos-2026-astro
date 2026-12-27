@@ -18,7 +18,7 @@ async function open(page: Page, slug: string) {
     await expect(page.locator('[aria-live=polite]')).toBeAttached();
 }
 
-test('I toggles panels and the choice persists across reload', async ({ page }) => {
+test('I toggles panels, and a reload brings them back', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await expect(page.locator('[data-panel=title]')).toBeVisible();
     await page.keyboard.press('i');
@@ -26,8 +26,7 @@ test('I toggles panels and the choice persists across reload', async ({ page }) 
     await expect(page.locator('[data-panel=blurb]')).toBeHidden();
     await page.reload();
     await expect(page.locator('[aria-live=polite]')).toBeAttached();
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden();
-    await page.keyboard.press('i');
+    await expect(page.locator('[data-panel=blurb]')).toBeVisible();
     await expect(page.locator('[data-panel=title]')).toBeVisible();
     await expect(page.locator('[data-panel=camera]')).toBeVisible();
 });
@@ -221,55 +220,139 @@ test('hidden panels keep the title heading', async ({ page }) => {
     await expect(page.locator('[aria-live=polite]')).toHaveText('');
 });
 
-const hidePanelsBeforeLoad = (page: Page) => page.addInitScript(() => localStorage.setItem('panels-visible', 'false'));
+test('a fitted photo has no panels, whatever is pressed, and zooming in brings them back', async ({ page }) => {
+    const viewer = page.locator('main[data-view=photo]');
 
-test('panels stored as hidden are hidden before the client script runs', async ({ page }) => {
-    await hidePanelsBeforeLoad(page);
-    await page.route('**/_astro/*.js', (route) => route.abort());
-    await page.goto('/photos/harbour-dusk');
+    await open(page, 'harbour-dusk');
+    await page.mouse.click(640, 360);
+    await expect(viewer).toHaveAttribute('data-mode', 'fit');
+    await expect(viewer).toHaveAttribute('data-panels', 'hidden');
     await expect(page.locator('[data-panel=blurb]')).toBeHidden();
 
-    expect((await page.locator('[data-panel=title]').boundingBox())?.width ?? 0).toBeLessThan(2);
+    // Neither the I key nor a drag up shows them, or changes what comes back.
+    await page.keyboard.press('i');
+    await page.mouse.move(640, 500);
+    await page.mouse.down();
+    await page.mouse.move(640, 200, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await expect(viewer).toHaveAttribute('data-panels', 'hidden');
+
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await page.mouse.click(640, 360);
+    await expect(viewer).toHaveAttribute('data-mode', 'fill');
+    await expect(viewer).toHaveAttribute('data-panels', 'shown');
 });
 
-test('blocked storage leaves the panels visible and throws nothing', async ({ page }) => {
-    const errors: string[] = [];
+test('the panels drift to the edges and fade as the photo zooms out, and come back as it zooms in', async ({
+    page,
+}) => {
+    const viewer = page.locator('main[data-view=photo]');
 
-    page.on('pageerror', (e) => errors.push(e.message));
+    /** Clicks the photo and stops the panels `ms` later: how far down each one is, whether it is half faded. */
+    const zoom = (ms: number) =>
+        page.evaluate((at) => {
+            const track = document.querySelector('.viewer-track');
+            const init = { bubbles: true, isPrimary: true, pointerId: 1, clientX: 640, clientY: 360 };
 
-    await page.addInitScript(() =>
-        Object.defineProperty(window, 'localStorage', {
-            get: () => {
-                throw new DOMException('denied', 'SecurityError');
-            },
-        }),
-    );
+            Element.prototype.setPointerCapture = () => {}; // there is no real pointer to capture
+
+            track?.dispatchEvent(new PointerEvent('pointerdown', init));
+            track?.dispatchEvent(new PointerEvent('pointerup', init));
+
+            const panels = [...document.querySelectorAll<HTMLElement>('main[data-view=photo] [data-panel]')];
+
+            for (const a of panels.flatMap((el) => el.getAnimations())) {
+                if (!(a instanceof CSSTransition)) {
+                    a.pause();
+                    a.currentTime = at;
+                }
+            }
+
+            const state = panels.map((el) => {
+                const { opacity, transform, visibility } = getComputedStyle(el);
+
+                return {
+                    name: el.dataset['panel'],
+                    down: Math.sign(new DOMMatrix(transform).f),
+                    fading: Number(opacity) > 0 && Number(opacity) < 1,
+                    visibility,
+                };
+            });
+
+            for (const a of panels.flatMap((el) => el.getAnimations())) {
+                a.play();
+            }
+
+            return state;
+        }, ms);
+
+    const moving = [
+        { name: 'site', down: -1, fading: true, visibility: 'visible' },
+        { name: 'title', down: -1, fading: true, visibility: 'visible' },
+        { name: 'blurb', down: 1, fading: true, visibility: 'visible' },
+        { name: 'camera', down: 1, fading: true, visibility: 'visible' },
+    ];
 
     await open(page, 'harbour-dusk');
-    await expect(page.locator('[data-panel=blurb]')).toBeVisible();
 
-    expect(errors).toEqual([]);
+    expect(await zoom(75)).toEqual(moving);
+
+    await expect(viewer).toHaveAttribute('data-panels', 'hidden');
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+
+    expect(await zoom(225)).toEqual(moving); // they wait for the first half of the zoom
+
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await expect(viewer).toHaveAttribute('data-panels', 'shown');
+    await expect(page.locator('[data-panel=title]')).toHaveCSS('transform', 'none');
+    await expect(page.locator('[data-panel=title]')).toHaveCSS('opacity', '1');
 });
 
-test('stored-hidden panels come back when the viewer cannot start', async ({ page }) => {
-    await hidePanelsBeforeLoad(page);
-    await page.route('**/photos.json', (route) => route.fulfill({ status: 500 }));
-    await page.goto('/photos/harbour-dusk');
-    await expect(page.locator('[data-panel=blurb]')).toBeVisible();
-});
-
-test('a page that loads with the panels hidden announces how to show them', async ({ page }) => {
-    await hidePanelsBeforeLoad(page);
+test('an arrow key while the panels fade out leaves them hidden on the next photo', async ({ page }) => {
     await open(page, 'harbour-dusk');
+    await page.keyboard.press('f');
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await expect(page.locator('main[data-view=photo]')).toHaveAttribute('data-panels', 'hidden');
+});
+
+test('panels hidden with I stay hidden after zooming out and in', async ({ page }) => {
+    const viewer = page.locator('main[data-view=photo]');
+
+    await open(page, 'harbour-dusk');
+    await page.keyboard.press('i');
+
+    for (const mode of ['fit', 'fill']) {
+        await page.mouse.click(640, 360);
+        await expect(viewer).toHaveAttribute('data-mode', mode);
+        await expect(viewer).toHaveAttribute('data-panels', 'hidden');
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+    }
+});
+
+/** Hides the panels on one photo, then opens another from the grid. */
+async function openWithPanelsHidden(page: Page, slug: string) {
+    await open(page, 'plain-room');
+    await page.keyboard.press('i');
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/photos$/);
+    await page.locator(`a[data-slug=${slug}]`).click();
+    await expect(page.locator('main[data-view=photo]')).toHaveAttribute('data-panels', 'hidden');
+}
+
+test('panels stay hidden for the next photo from the grid, which announces how to show them', async ({ page }) => {
+    await openWithPanelsHidden(page, 'harbour-dusk');
     await expect(page.locator('[aria-live=polite]')).toHaveText('Info hidden. Press I to show.');
 });
 
-test('the hint at load does not replace the failure message', async ({ page }) => {
-    await hidePanelsBeforeLoad(page);
+test('the hint for hidden panels does not replace the failure message', async ({ page }) => {
     await page.route('https://img.vancura.photos/harbour-dusk-*', (route) => route.fulfill({ status: 404 }));
-    await open(page, 'harbour-dusk');
+    await openWithPanelsHidden(page, 'harbour-dusk');
     await page.waitForTimeout(1000); // longer than the hint waits
-    await expect(page.locator('[aria-live=polite]')).toHaveText('This photo could not be loaded.');
+    await expect(page.locator('[aria-live=polite]')).toHaveText('Harbour at dusk. This photo could not be loaded.');
 });
 
 test('a drag across a panel selects no text, and leaves the panels shown', async ({ page }) => {
@@ -547,8 +630,40 @@ test('black panels are set per photo, top and bottom apart, and turn white on a 
     expect(await look('blurb')).toBe(white);
     expect(await look('camera')).toBe(white);
 
-    await page.mouse.click(640, 360); // fit
+    // Half way through the fade on the way to fit: still black, without a flash of white.
+    const fading = await page.evaluate(() => {
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'f', cancelable: true }));
+
+        const title = document.querySelector('main[data-view=photo] [data-panel=title]');
+
+        if (!title) {
+            throw new Error('no title');
+        }
+
+        getComputedStyle(title).color; // starts the transitions there are
+
+        for (const a of title.getAnimations()) {
+            if (a instanceof CSSTransition) {
+                a.finish();
+            } else {
+                a.pause();
+                a.currentTime = 75;
+            }
+        }
+
+        const { color, opacity } = getComputedStyle(title);
+
+        for (const a of title.getAnimations()) {
+            a.play();
+        }
+
+        return { color, seen: Number(opacity) > 0 };
+    });
+
+    expect(fading).toEqual({ color: 'rgb(0, 0, 0)', seen: true });
+
     await expect.poll(() => look('title')).toBe(white);
+    await page.waitForFunction(() => document.getAnimations().length === 0);
     await page.mouse.click(640, 360);
     await expect.poll(() => look('title')).toBe(black);
 

@@ -89,7 +89,7 @@ wrong.
   white, so the text vanished over the bright windows of `berliner-dom`.
 - A photo that is bright behind the panels can have black panel text without a shadow (`top_panel_black`, which includes
   the site header, and `bottom_panel_black` in `photo.yaml`; owner, 2026-12-26). Only while the photo fills the window:
-  a fitted photo has black bars, where black text would vanish, so its panels are white again.
+  a fitted photo has black bars, where the header links, shown there on keyboard focus, would vanish in black.
 - Pinch-zoom is off on every page, the grid included: `touch-action` on the root, `maximum-scale=1, user-scalable=no` in
   the viewport meta. This fails Lighthouse's meta-viewport audit on purpose, and that axe rule is disabled in
   `e2e/a11y.spec.ts` for this reason only.
@@ -111,9 +111,12 @@ wrong.
 - The focus outline is switched by the site (`src/client/focus-outline.ts`), not left to `:focus-visible` alone, which
   also showed it when Esc closed a photo opened with the mouse. (Owner, 2026-12-25.) An arrow key pressed in the viewer
   counts as keyboard use, so the outline shows back at the grid. Without scripts the browser decides.
-- A small inline script in `PhotoView.astro` hides the panels before the first paint when the stored choice is hidden;
-  the viewer then announces the same hint. If the viewer's start fails (say `/photos.json` does not load), the panels
-  come back, since the I key is dead then; if its script never loads, they stay hidden.
+- The info panels are on at every page load; hiding them lasts until the page is left or reloaded. (Owner, 2026-12-27.)
+  The choice was kept in `localStorage` before, so a visitor who once hid them found them hidden on the next visit too.
+- A fitted photo shows no info panels, and the I key and a swipe up do nothing there; zooming in brings back what the
+  visitor had. (Owner, 2026-12-27.) The header links still show on keyboard focus. The drift and fade use the values of
+  the slide between photos (`DRIFT_PX` and `FADE_MS` in `panels.ts`); the I key still shows and hides them at once.
+  Tried the same day and dropped: photos that start fitted, with a click for the panels and a double click for the zoom.
 - The grid page's header is on photo pages too, the home page included, in place of a grid icon below the date that the
   owner did not like. (Owner, 2026-12-25.) There the name has an up arrow and leads to the grid; on the grid it leads to
   the home page. It hides with the info panels, but its links stay available to screen readers and show on keyboard
@@ -121,8 +124,8 @@ wrong.
   the first and last one (owner, 2026-12-25). Its markup (`SITE_LINKS` in `panels.ts`) is apart from the grid page's: a
   changed label has to be changed in both.
 - Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click on a panel does nothing: it used to hide them
-  all, with no visible way to get them back. Only the I key hides them now. (Owner, 2026-12-25.) Hiding them, or
-  changing the photo, while a blurb link has focus moves the focus to the photo view.
+  all, with no visible way to get them back. Only the I key hides them now (owner, 2026-12-25), and zooming out (owner,
+  2026-12-27). Hiding them, or changing the photo, while a blurb link has focus moves the focus to the photo view.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - A slow photo shows a ring that fills up with its download, not a spinner. (Owner, 2026-12-26.) An `<img>` cannot tell
