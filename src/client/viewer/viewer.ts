@@ -1,6 +1,6 @@
 import { thumbHashToDataURL } from 'thumbhash';
 import type { ClientPhoto } from '../../lib/client-photo';
-import { hidePeek, navigate, peekGrid } from '../app';
+import { glimpseLoaded, hidePeek, navigate, peekGrid } from '../app';
 import { loadPhotos } from '../data';
 import { setDescription } from '../description';
 import { slideDepth } from '../grid/depth';
@@ -53,6 +53,13 @@ const FAILED_TEXT = 'This photo could not be loaded.';
 const HIDDEN_TEXT = 'Info hidden. Press I to show.';
 const RING_DELAY_MS = 500; // a photo that loads faster never shows the ring
 const HINT_DELAY_MS = 500; // screen readers skip text that is in a live region from the start
+
+const GLIMPSE_DELAY_MS = 1000; // after the page has loaded
+const GLIMPSE_RETRY_MS = 200; // while the thumbnails are not there yet
+const GLIMPSE_DEPTH = 0.3; // how far down the photo goes, of the window's height
+const GLIMPSE_MIN_PX = 220; // but at least this, or a phone held sideways shows little more than the grid's header
+const GLIMPSE_TIMING = { duration: 500, easing: 'ease-in-out' }; // each way
+const GLIMPSE_HOLD_MS = 300;
 
 /** Fired on the viewer root by a swipe up; it shows the panels, unless the photo is fitted. */
 export const SHOW_PANELS_EVENT = 'viewer:show-panels';
@@ -150,6 +157,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     let nudging = false; // `anim` is only the nudge at an end of the list: a key the other way still slides
     let mode: 'fill' | 'fit' = 'fill';
     let fitting = false;
+
     let drag: {
         id: number;
         x: number;
@@ -162,9 +170,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         offset: number;
         pulled: number;
     } | null = null;
+
     let leaving = false; // the photo is sliding away to the grid
     let endCrossfade = (): void => {};
     let endPanelZoom = (): void => {};
+    let cancelGlimpse = (): void => {};
     let mouseX: number | null = null; // where the mouse was last seen; null until it moves
 
     /** Where a photo sits on screen in the given mode, for the current window size. */
@@ -403,8 +413,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         hidePeek();
     }
 
-    /** Ends a running slide at once, with the photo in its final place. */
+    /** Ends a running slide at once, with the photo in its final place, and calls off a glimpse still to come. */
     function stop(): void {
+        cancelGlimpse();
+
         anim?.cancel();
         anim = null;
 
@@ -545,12 +557,15 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
      * Slides a pulled viewer from `fromPx` to `toPx`, and the grid behind it if it shows, then calls `done`; at once under
      * reduced motion. A slide that is cut short does not call it.
      */
-    function slideViewer(fromPx: number, toPx: number, done: () => void): void {
+    function slideViewer(
+        fromPx: number,
+        toPx: number,
+        done: () => void,
+        timing: KeyframeAnimationOptions = { duration: SLIDE_MS, easing: 'ease-out' },
+    ): void {
         if (reducedMotion.matches) {
             return done();
         }
-
-        const timing = { duration: SLIDE_MS, easing: 'ease-out' };
 
         anim = root.animate(
             [{ transform: `translate3d(0, ${fromPx}px, 0)` }, { transform: `translate3d(0, ${toPx}px, 0)` }],
@@ -573,6 +588,79 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         pull(out, true); // it stays there until the grid takes over: going back in the history is not instant
 
         slideViewer(fromPx, out, toGrid);
+    }
+
+    /**
+     * Shows that there is a grid: once the page has loaded and the visitor has done nothing for a moment, the photo goes
+     * down a little as if dragged, and comes back by itself. Any press or key before that calls it off.
+     */
+    function glimpseGrid(): void {
+        if (reducedMotion.matches) {
+            return;
+        }
+
+        const waiting = new AbortController();
+        const { signal } = waiting;
+        const { dataset } = document.documentElement;
+
+        const depth = (): number => Math.max(root.clientHeight * GLIMPSE_DEPTH, GLIMPSE_MIN_PX);
+
+        let timer = 0;
+
+        const play = (): void => {
+            if (!glimpseLoaded()) {
+                timer = window.setTimeout(play, GLIMPSE_RETRY_MS);
+
+                return;
+            }
+
+            waiting.abort();
+
+            const px = depth();
+
+            nudging = true;
+
+            pull(px, true); // it stays there between the two slides
+
+            slideViewer(
+                1,
+                px,
+                () => slideViewer(px, 0, stop, { ...GLIMPSE_TIMING, delay: GLIMPSE_HOLD_MS }),
+                GLIMPSE_TIMING,
+            );
+        };
+
+        const prepare = (): void => {
+            // A tab opened in the background waits until it is looked at.
+            if (document.hidden) {
+                document.addEventListener('visibilitychange', prepare, { once: true, signal });
+
+                return;
+            }
+
+            dataset['loadingGrid'] = String(depth()); // which thumbnails to load, see `peekGrid`
+
+            peekGrid(1 / root.clientHeight); // still covered by the photo: its images load during the wait
+
+            timer = window.setTimeout(play, GLIMPSE_DELAY_MS);
+
+            signal.addEventListener('abort', () => {
+                clearTimeout(timer);
+
+                delete dataset['loadingGrid'];
+            });
+        };
+
+        cancelGlimpse = () => waiting.abort();
+
+        addEventListener('pointerdown', stop, { capture: true, signal });
+        addEventListener('keydown', stop, { capture: true, signal });
+
+        if (document.readyState === 'complete') {
+            prepare();
+        } else {
+            addEventListener('load', prepare, { once: true, signal });
+        }
     }
 
     /**
@@ -810,6 +898,35 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         root.dataset['cursor'] = dragging || idle[zone];
     }
 
+    /**
+     * Holds a moving photo, and the grid behind it, while a link on it is pressed: a link that slides away before the
+     * release gets no click. By the speed, not `pause`: `play` would start a slide at its very end all over again.
+     */
+    function holdStill(): void {
+        const moving = document.getAnimations();
+
+        const setSpeed = (rate: number): void => {
+            for (const a of moving) {
+                a.playbackRate = rate;
+            }
+        };
+
+        const released = new AbortController();
+
+        setSpeed(0);
+
+        for (const type of ['pointerup', 'pointercancel', 'contextmenu']) {
+            addEventListener(
+                type,
+                () => {
+                    released.abort();
+                    setSpeed(1);
+                },
+                { signal: released.signal },
+            );
+        }
+    }
+
     /** Starts a drag, unless the press is on a link or a button, or is not the main button or first finger. */
     function onPointerDown(e: PointerEvent): void {
         if (!e.isPrimary || e.button !== 0) {
@@ -817,6 +934,10 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
         }
 
         if (e.target instanceof Element && e.target.closest(NOT_VIEWER)) {
+            if (anim) {
+                holdStill();
+            }
+
             return;
         }
 
@@ -1117,11 +1238,9 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     root.append(live);
 
     // The static page's image, unless it shows another photo (or was dropped by an earlier viewer).
-    assign(
-        first,
-        current,
-        root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null,
-    );
+    const entryImg = root.dataset['slug'] === startSlug ? root.querySelector<HTMLImageElement>(':scope > img') : null;
+
+    assign(first, current, entryImg);
 
     // One that was not adopted shows another photo: its page was left before a viewer mounted. It would cover the track.
     root.querySelector(':scope > img')?.remove();
@@ -1155,6 +1274,11 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
     root.addEventListener('pointermove', onPointerMove);
     root.addEventListener('pointerup', onPointerEnd);
     root.addEventListener('pointercancel', onPointerEnd);
+
+    // Only on a page opened straight on a photo: a visitor from the grid knows it.
+    if (entryImg) {
+        glimpseGrid();
+    }
 
     return {
         goTo,

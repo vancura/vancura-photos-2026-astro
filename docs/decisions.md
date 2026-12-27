@@ -156,9 +156,19 @@ wrong.
   each photo lags inside its slot, which crops it. Nothing covers an HDR image.
 - A drag down shows the real grid behind the photo, like the Windows 11 lock screen, and letting go slides the photo off
   the bottom of the screen; it does not shrink into its tile as with Esc. (Owner, 2026-12-25.) On a page opened straight
-  on a photo the grid is built at the first drag down (or Up arrow), not before, so its images cost nothing until then;
+  on a photo the grid is built for the glimpse below, or at the first drag down (or Up arrow) if that comes sooner;
   tiles may show their thumbhash for a moment. A press that stays within 10 px may still be a tap, so it moves the photo
   but does not build or show the grid.
+- A page opened straight on a photo gives one glimpse of the grid behind it, so that visitors know it is there. (Owner,
+  2026-12-27.) It is the drag down played by itself. The grid is built as soon as the page has loaded, a second before
+  the photo moves, but only the thumbnails of the first two rows on screen load then, and of a third where the photo
+  uncovers one (owner, 2026-12-27): 30-660 KB with 47 photos. The rest wait for a drag, a key or a link to the grid.
+  `loading="lazy"` does not do that by itself: browsers load lazy images far below the screen too, which was all 47, 1.3
+  MB. Every page load shows the glimpse; nothing is stored.
+- While the grid loads for the glimpse it is 1% of its size (`LOADING_SCALE` in `src/client/grid/depth.ts`), or a
+  thumbnail behind the photo would count as the page's largest paint (LCP): 0.4-0.7 s instead of 0.15 s on the dev
+  server. Chrome counts an image once, at its first painted size. Transparent, or beside the screen, it counted when it
+  came into view, which was later still. So the glimpse also waits for the thumbnails it shows.
 - The Up arrow opens the grid; Down only nudges, and is kept for later, with a panel at the bottom. (Owner, 2026-12-25.)
   In the grid, Up and Down move between rows, and only Enter and Space open the focused photo; Down opened it for a day,
   which left no key to move down a row. (Owner, 2026-12-26.) In a photo they match a swipe down and up, so Up slides the

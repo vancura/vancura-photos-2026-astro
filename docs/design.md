@@ -271,6 +271,14 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   behind it. Let go early and it slides back; let go as a swipe and it slides on off the bottom of the screen, leaving
   the grid. A press on the photo or an arrow key during that last slide goes to the grid at once.
 - The Up arrow does that last slide from the start, as if the photo had been swiped down.
+- A page opened straight on a photo (`/` or a photo's own URL) shows once that the grid is there: 1 s after the page has
+  loaded, the photo goes down by 30% of the window's height, at least 220 px, as if dragged, holds for 300 ms and comes
+  back (500 ms each way). Only the thumbnails of the first two rows on screen load for it, or of all the rows it
+  uncovers where those are more, and it waits until they are there; the rest load when the visitor goes to the grid. The
+  grid and its header cannot be used meanwhile. While a link on the photo is pressed, the photo holds still, so that the
+  click lands. A press or a key before it starts calls it off; a press on the photo or a key to another photo or the
+  grid cuts it short. Not with reduced motion, nor for a photo opened from the grid. A tab opened in the background
+  starts the wait when it is first looked at.
 - A drag keeps the direction it had after its first 3 px (sideways, or up and down) until it ends. Those 3 px do not
   move the photo. A quick press that stays within 10 px is still a tap; the photo follows it and goes back, and the grid
   stays out of sight.

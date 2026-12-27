@@ -2,6 +2,7 @@ import type { ClientPhoto } from '../../lib/client-photo';
 import { navigate } from '../app';
 import { urlFor } from '../router';
 import { placeholder } from '../viewer/viewer';
+import { backY } from './depth';
 import type { ArrowKey } from './keys';
 import { nextIndex } from './keys';
 import type { Box } from './layout';
@@ -10,9 +11,17 @@ import './grid.css';
 
 /**
  * Control over a mounted grid. `focus` moves keyboard focus to a photo's tile, scrolling it into view if needed;
- * `reveal` only scrolls, for a grid seen behind a dragged photo.
+ * `reveal` only scrolls, for a grid seen behind a dragged photo. A grid made on a photo page loads no thumbnails until
+ * `load`: the rows in the top `depth` pixels of the screen and at least two, for the glimpse, or all (`Infinity`), for a
+ * visitor who goes to the grid.
  */
-export type GridHandle = { focus(slug: string): void; reveal(slug: string): void };
+export type GridHandle = {
+    focus(slug: string): void;
+    reveal(slug: string): void;
+    load(depth: number): void;
+};
+
+const MIN_ROWS = 2;
 
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
 
@@ -26,6 +35,7 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
 
     a.href = urlFor({ kind: 'photo', slug: p.slug });
     a.dataset['slug'] = p.slug;
+    a.dataset['later'] = ''; // see `load` in mountGrid
     a.style.backgroundImage = placeholder(p.thumbhash);
 
     const img = document.createElement('img');
@@ -250,6 +260,24 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
         tileWith(slug)?.scrollIntoView({ block: 'nearest' });
     }
 
+    /**
+     * Lets thumbnails load. `loading="lazy"` alone does not hold them back: browsers load far ahead of the screen, which
+     * was every photo of a short grid. Behind the photo the grid is smaller, which brings the end of the row above the
+     * screen into view.
+     */
+    function load(depth: number): void {
+        const onScreen = boxes.filter((b) => backY(root.offsetTop + b.top + b.height - scrollY) > 0).map((b) => b.top);
+        const rows = [...new Set(onScreen)].filter((top, i) => i < MIN_ROWS || root.offsetTop + top < scrollY + depth);
+
+        tiles.forEach((a, i) => {
+            const top = boxes[i]?.top;
+
+            if (depth === Infinity || (top !== undefined && rows.includes(top))) {
+                delete a.dataset['later'];
+            }
+        });
+    }
+
     root.dataset['layout'] = 'justified';
 
     const start = tiles[0];
@@ -266,5 +294,5 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
     document.addEventListener('keydown', onKey); // not on root: with nothing focused, keys go to the body
     root.addEventListener('click', onClick);
 
-    return { focus, reveal };
+    return { focus, reveal, load };
 }

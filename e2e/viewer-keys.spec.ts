@@ -49,7 +49,7 @@ test('held ArrowRight jumps without animating', async ({ page }) => {
     await expect(page).toHaveURL(/\/photos\/plain-room$/);
 
     // Only the current photo and its neighbour keep a src: harbour-dusk was dropped.
-    await expect(page.locator('img[src*="harbour-dusk"]')).toHaveCount(0);
+    await expect(page.locator('main[data-view=photo] img[src*="harbour-dusk"]')).toHaveCount(0);
 });
 
 test('ArrowLeft on the first photo does nothing', async ({ page }) => {
@@ -153,6 +153,7 @@ test('only the current slot is exposed to assistive tech', async ({ page }) => {
 });
 
 test('a photo loaded in fit mode still gets the file for fill', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // or the glimpse's grid may ask for a thumbnail first
     await open(page, 'harbour-dusk');
     await page.keyboard.press('f');
     await expect(page.locator('main[data-view=photo]')).toHaveAttribute('data-mode', 'fit');

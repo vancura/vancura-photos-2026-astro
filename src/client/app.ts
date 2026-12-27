@@ -58,9 +58,14 @@ function showView(kind: View['kind']): void {
 
     const photo = document.querySelector<HTMLElement>('main[data-view=photo]');
     const grid = document.querySelector<HTMLElement>('main[data-view=grid]');
+    const header = document.querySelector<HTMLElement>('.grid-header');
 
     if (photo) {
         photo.hidden = kind !== 'photo';
+    }
+
+    if (header) {
+        header.inert = kind !== 'grid'; // it shows behind the photo too
     }
 
     if (grid) {
@@ -90,10 +95,10 @@ function mountedGrid(root: HTMLElement): Promise<GridHandle> {
 let nearness = 0;
 
 /**
- * Shows the grid behind the photo while a drag pulls the viewer up or down, scrolled to the photo's tile, at the depth
- * `near` (see `setDepth`). Only to look at: it stays inert until the drag ends in `navigate`. A drag that only goes up
- * never brings it out. Once out it stays until the drag ends, all black while the viewer is above its place: taking it
- * away and back around zero made the drag stutter.
+ * Shows the grid behind the photo while a drag or the glimpse on opening the site (`glimpseGrid` in viewer.ts) moves the
+ * viewer up or down, scrolled to the photo's tile, at the depth `near` (see `setDepth`). Only to look at: it stays inert
+ * until the drag ends in `navigate`. A drag that only goes up never brings it out. Once out it stays until the drag ends,
+ * all black while the viewer is above its place: taking it away and back around zero made the drag stutter.
  */
 export function peekGrid(near: number): void {
     const { dataset } = document.documentElement;
@@ -123,6 +128,8 @@ export function peekGrid(near: number): void {
             }
 
             if ('peek' in dataset) {
+                handle.load(Number(dataset['loadingGrid'] ?? Infinity));
+
                 setDepth(photo, nearness);
             }
         },
@@ -131,6 +138,13 @@ export function peekGrid(near: number): void {
             console.error('grid: could not mount the grid behind the photo', e);
         },
     );
+}
+
+/** Whether the thumbnails for the glimpse have loaded, or failed to. */
+export function glimpseLoaded(): boolean {
+    const imgs = [...viewRoot('grid').querySelectorAll<HTMLImageElement>('a:not([data-later]) > img')];
+
+    return imgs.length > 0 && imgs.every((img) => img.complete);
 }
 
 /** Hides the grid behind the photo again. */
@@ -167,6 +181,7 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
 
         return shown;
     },
+
     grid: (view, from) => {
         hidePhoto();
 
@@ -180,6 +195,8 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
 
         return mountedGrid(root).then(
             (handle) => {
+                handle.load(Infinity);
+
                 if (from?.kind === 'photo') {
                     handle.focus(from.slug);
 

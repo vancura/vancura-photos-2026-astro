@@ -634,6 +634,7 @@ for (const [name, dx, dy] of [
 }
 
 test('a tap that wobbles down does not build the grid, a drag down does', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // or the glimpse (grid-glimpse.spec.ts) builds it
     await open(page, 'harbour-dusk');
     await page.mouse.move(W / 2, H / 2);
     await page.mouse.down();
@@ -864,11 +865,13 @@ test.describe('touch', () => {
 
     test('touch swipe up asks for the panels', async ({ page }) => {
         await open(page, 'harbour-dusk');
+
         await page.evaluate(() => {
             document
-                .querySelector('main')
+                .querySelector('main[data-view=photo]')
                 ?.addEventListener('viewer:show-panels', () => document.body.setAttribute('data-shown', ''));
         });
+
         await swipe(page, [W / 2, H * 0.8], [W / 2, H * 0.3]);
         await expect(page.locator('body[data-shown]')).toBeAttached();
         await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);

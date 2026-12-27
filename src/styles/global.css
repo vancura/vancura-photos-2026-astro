@@ -42,7 +42,7 @@ html[data-show="photo"] {
     overflow: hidden;
 }
 
-/* data-peek: a drag is pulling the photo down, and the grid shows behind it. */
+/* data-peek: a drag or the glimpse on opening the site pulls the photo down, and the grid shows behind it. */
 html[data-show="photo"]:not([data-peek]) .grid-header,
 html[data-show="photo"]:not([data-peek]) [data-view="grid"] {
     visibility: hidden;

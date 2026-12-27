@@ -33,6 +33,11 @@
     }
 }
 
+/* data-later: this thumbnail is not wanted yet (`load` in grid.ts). A lazy image outside the layout does not load. */
+.grid > a[data-later] > img {
+    display: none;
+}
+
 /* data-closing: a photo is shrinking into its tile, drawn over the page, so the outline would flicker behind it. */
 html[data-closing] .grid > a:focus-visible {
     outline-color: transparent;
