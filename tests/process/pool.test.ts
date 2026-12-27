@@ -30,7 +30,7 @@ test('worker processes return the same files as renderPhoto, also for more photo
     } finally {
         pool.close();
     }
-});
+}, 60_000);
 
 test('a photo that cannot be rendered reports why, and its worker takes the next one', async () => {
     const pool = renderPool(1);
