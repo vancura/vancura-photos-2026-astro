@@ -242,5 +242,6 @@ wrong.
 - Analytics is Plausible. (Owner, 2026-12-25.) Its script counts `pushState` but not `replaceState`, which photo to
   photo uses, so `navigate` in `app.ts` sends that pageview itself. Cost: holding an arrow key counts every photo it
   passes. Goals are listed in `DEPLOY.md`.
-- Placeholder favicon (white "v" on black), generated from `public/favicon.svg` by `pnpm run favicons`. (Owner.)
+- No favicon until the owner redesigns it; the placeholder and its generator script were removed. (Owner, 2026-12-27.)
+  Cost: browsers show their default icon, and their own request for `/favicon.ico` gets a 404.
 - Domain switched from Framer on 2026-12-20, www redirected to the apex, Always Use HTTPS on. (Owner.)

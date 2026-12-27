@@ -5,17 +5,17 @@ steps (add a photo, process, deploy) are in `README.md`.
 
 ## What runs where
 
-| Part                                         | Where                                                  | Notes                                                                     |
-| -------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Site (HTML, CSS, JS, RSS, sitemap, favicons) | Cloudflare Worker `vancura-photos`, static assets only | `wrangler.jsonc`, built from `dist/`                                      |
-| Live address                                 | `https://vancura.photos`                               | Worker custom domain, attached in the dashboard (not in `wrangler.jsonc`) |
-| Preview address                              | `https://vancura-photos.cloudflare-027.workers.dev`    | Same Worker; `workers_dev` is on                                          |
-| Photos                                       | R2 bucket `vancura-photos`                             | Served at `https://img.vancura.photos` (R2 custom domain)                 |
-| Fonts                                        | `https://fonts.vancura.dev`                            | Repo `vancura/fonts-vancura-dev`; if down, local fallback fonts show      |
-| Analytics                                    | Plausible, site `vancura.photos`                       | Script in `src/layouts/Base.astro`; goals below                           |
-| Old site                                     | Framer                                                 | Retired 2026-12-20; domain removed from the Framer project                |
-| DNS                                          | Cloudflare (`aurora` / `jake` name servers)            | Moved from Vercel DNS before 2026-12-20                                   |
-| Mail                                         | Fastmail                                               | MX, DKIM and SPF records, see below                                       |
+| Part                               | Where                                                  | Notes                                                                     |
+| ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Site (HTML, CSS, JS, RSS, sitemap) | Cloudflare Worker `vancura-photos`, static assets only | `wrangler.jsonc`, built from `dist/`                                      |
+| Live address                       | `https://vancura.photos`                               | Worker custom domain, attached in the dashboard (not in `wrangler.jsonc`) |
+| Preview address                    | `https://vancura-photos.cloudflare-027.workers.dev`    | Same Worker; `workers_dev` is on                                          |
+| Photos                             | R2 bucket `vancura-photos`                             | Served at `https://img.vancura.photos` (R2 custom domain)                 |
+| Fonts                              | `https://fonts.vancura.dev`                            | Repo `vancura/fonts-vancura-dev`; if down, local fallback fonts show      |
+| Analytics                          | Plausible, site `vancura.photos`                       | Script in `src/layouts/Base.astro`; goals below                           |
+| Old site                           | Framer                                                 | Retired 2026-12-20; domain removed from the Framer project                |
+| DNS                                | Cloudflare (`aurora` / `jake` name servers)            | Moved from Vercel DNS before 2026-12-20                                   |
+| Mail                               | Fastmail                                               | MX, DKIM and SPF records, see below                                       |
 
 The Cloudflare account is `vancura`. `wrangler login` (once per machine) authorizes deploys; `.env` holds the R2 API
 token used by `pnpm run process` and the prune step.
@@ -130,13 +130,13 @@ Cloudflare IP with `--resolve`:
 
 ```bash
 IP=$(dig +short vancura.photos @aurora.ns.cloudflare.com | head -1)
-for p in / /photos /photos/clean-sky /photos/clean-sky/ /berlin /rss.xml /sitemap-index.xml /favicon.ico /nope; do
+for p in / /photos /photos/clean-sky /photos/clean-sky/ /berlin /rss.xml /sitemap-index.xml /nope; do
   printf "%s %s\n" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve vancura.photos:443:$IP "https://vancura.photos$p")" "$p"
 done
 ```
 
-Expected: 200 for pages, feeds and the favicon; 307 from the slash variant to the no-slash URL; 301 from `/berlin` to
-`/photos`; 404 for `/nope`. Every image in `manifest.json` should answer 200:
+Expected: 200 for pages and feeds; 307 from the slash variant to the no-slash URL; 301 from `/berlin` to `/photos`; 404
+for `/nope`. Every image in `manifest.json` should answer 200:
 
 ```bash
 IMG=$(dig +short img.vancura.photos @aurora.ns.cloudflare.com | head -1)

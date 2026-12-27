@@ -165,19 +165,6 @@ test('every page has its own title and description', async ({ page }) => {
     }
 });
 
-for (const [path, type] of [
-    ['/favicon.svg', /^image\/svg\+xml/],
-    ['/favicon.ico', /^image\/(x-icon|vnd\.microsoft\.icon)/],
-    ['/apple-touch-icon.png', /^image\/png/],
-] as const) {
-    test(`${path} is served`, async ({ request }) => {
-        const res = await request.get(path);
-
-        expect(res.status()).toBe(200);
-        expect(res.headers()['content-type']).toMatch(type);
-    });
-}
-
 test('the plain cursor is a drawn arrow on every kind of page', async ({ page }) => {
     for (const path of ['/', '/photos', '/photos/harbour-dusk']) {
         await page.goto(path);

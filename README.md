@@ -65,7 +65,6 @@ pnpm run test       # unit tests
 pnpm run test:e2e   # browser tests (runs fixture sites on ports 4397 to 4399)
 pnpm run check      # astro check and tsc (site, tests and scripts/)
 pnpm run build      # static site into dist/
-pnpm run favicons   # regenerate favicon.ico and apple-touch-icon.png from public/favicon.svg
 pnpm run lint       # Biome (code, JSON, CSS, Astro), Prettier (Markdown, YAML), YAML mistakes
 pnpm run format     # fix what lint reports, where it can
 pnpm run spell      # cspell over tracked files; add real words to cspell.json
