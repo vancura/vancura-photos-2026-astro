@@ -3,7 +3,7 @@ import { placeAndDate } from '../../lib/date';
 import { TAP_MAX_PX } from './gestures';
 
 /** The small type of the header, the date and the camera panel; each adds its own line height. */
-const SMALL_TEXT = 'text-[13px] font-medium tracking-wide antialiased';
+const SMALL_TEXT = 'text-[0.8125rem] font-medium tracking-wide antialiased';
 
 /** Tailwind classes of the site header, on the grid page (index.astro, app.ts) and over a photo (`PANEL_CLASS.site`). */
 export const HEADER_CLASS = `flex justify-between uppercase select-none *:m-1 *:p-3 *:no-underline ${SMALL_TEXT} leading-4`;
@@ -31,9 +31,10 @@ export const PANEL_CLASS = {
     // Not inline: it drifts when the photo changes, and `translate` skips inline elements.
     date: `${SMALL_TEXT} block leading-5 will-change-[translate]`,
 
-    // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 40rem, which max-sm: leaves
-    // out. Only the panels take input, the photo stays tappable around them.
-    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex items-end justify-between leading-6 select-none max-[40.01rem]:flex-col-reverse max-[40.01rem]:items-stretch',
+    // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 640 px. In px: rem would
+    // stack them on a phone held sideways with large text, where the stack reaches the title. Only the panels take
+    // input, the photo stays tappable around them.
+    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex items-end justify-between leading-6 select-none max-[640.1px]:flex-col-reverse max-[640.1px]:items-stretch',
 
     // The viewer root is touch-action: none; a long blurb must still scroll.
     blurb: `${BOTTOM_PANEL} max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain text-balance`,

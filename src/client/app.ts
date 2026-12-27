@@ -174,7 +174,7 @@ export const mount: { [K in View['kind']]: (view: Extract<View, { kind: K }>, fr
 
         showView('grid');
 
-        document.title = 'Photos - vancura.photos';
+        document.title = 'Photos – Václav Vančura Photography';
 
         setDescription('All photos on vancura.photos.'); // as /photos renders it
 

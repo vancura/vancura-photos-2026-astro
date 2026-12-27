@@ -72,7 +72,7 @@ test('arrow keys move a visible focus and Enter opens the photo', async ({ page 
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
     await expect(page.getByRole('heading', { name: 'Ridge panorama' })).toBeVisible();
-    await expect(page).toHaveTitle('Ridge panorama - vancura.photos');
+    await expect(page).toHaveTitle('Ridge panorama – Václav Vančura Photography');
 
     expect(await sameDocument(page)).toBe(true);
 });
@@ -142,7 +142,7 @@ test('Esc from a photo opened in the grid returns with focus on its tile', async
     expect(await page.evaluate(() => history.length)).toBe(length + 1); // one push, then back (not a second push)
     expect(await page.evaluate(() => scrollY)).toBe(y);
 
-    await expect(page).toHaveTitle('Photos - vancura.photos');
+    await expect(page).toHaveTitle('Photos – Václav Vančura Photography');
 
     expect(await sameDocument(page)).toBe(true);
 });
@@ -641,7 +641,7 @@ for (const [again, name] of [
         await expect(viewer).toHaveAttribute('data-mode', 'fill'); // touch-action: none hangs on it
         await expect(viewer).toHaveAttribute('data-panels');
         await expect(page).toHaveTitle(
-            again === 0 ? 'Harbour at dusk - vancura.photos' : 'Plain room - vancura.photos',
+            again === 0 ? 'Harbour at dusk – Václav Vančura Photography' : 'Plain room – Václav Vančura Photography',
         );
 
         expect(await sameDocument(page)).toBe(true);
@@ -670,7 +670,7 @@ test('a replaced start that fails does not orphan the viewer that replaced it', 
 test('a photo page left before its viewer mounts does not keep its image over the next photo', async ({ page }) => {
     await openGrid(page);
     await tiles(page).first().click();
-    await expect(page).toHaveTitle('Harbour at dusk - vancura.photos');
+    await expect(page).toHaveTitle('Harbour at dusk – Václav Vančura Photography');
 
     const release = await holdPhotos(page);
 
@@ -682,9 +682,9 @@ test('a photo page left before its viewer mounts does not keep its image over th
     release();
 
     await expect(tiles(page)).toHaveCount(3);
-    await expect(page).toHaveTitle('Photos - vancura.photos'); // the late start does not rename the grid
+    await expect(page).toHaveTitle('Photos – Václav Vančura Photography'); // the late start does not rename the grid
     await tiles(page).nth(2).click();
-    await expect(page).toHaveTitle('Plain room - vancura.photos');
+    await expect(page).toHaveTitle('Plain room – Václav Vančura Photography');
     await expect(page.locator('main[data-view=photo] > img')).toHaveCount(0);
 
     expect(await sameDocument(page)).toBe(true);

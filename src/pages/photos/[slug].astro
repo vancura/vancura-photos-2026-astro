@@ -12,10 +12,10 @@ const { photo } = Astro.props;
 ---
 
 <Base
-    title={`${photo.title} - vancura.photos`}
+    title={`${photo.title} – Václav Vančura Photography`}
     description={describe(photo)}
     canonicalPath={`/photos/${photo.slug}`}
-    ogImage={photo.og}
+    ogImage={{ url: photo.og, alt: photo.alt }}
 >
     <PhotoView photo={photo} />
 </Base>

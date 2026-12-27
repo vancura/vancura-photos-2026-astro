@@ -321,6 +321,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   left: blurb (if any). Bottom right: camera settings present in the YAML, with `f/2.8` shown as `ƒ/2.8` (the YAML keeps
   the plain `f/`).
 - No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
+- Text follows the text size set on the visitor's device (`<meta name="text-scale">`, where the browser supports it), up
+  to 5.5% of the screen's shorter side, or 16 px if that is more, so that larger text does not push the panels into each
+  other. The exception is a screen around 320 px high, where a few photos' panels overlap at any text size.
 - Shown in fill mode only. Visible at every page load; a choice made with the I key or a swipe holds while the visitor
   moves between photos and the grid, and is not stored.
 
@@ -357,15 +360,21 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   support show the SDR base.
 - Sitemap lists `/`, `/photos` and every photo page.
 - Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
-  description (photo title, then the blurb's first sentence).
+  description. Titles use the site name, `Václav Vančura Photography`, after an en dash (the owner's choice):
+  `<photo title> – <site name>`, `Photos – <site name>`, `Not found – <site name>`. The home page puts the name first:
+  `<site name> – <newest photo's title>`. The feed's title and `og:site_name` are the site name alone. A photo page's
+  description is the blurb's first sentence, or the `alt` if there is no blurb.
+- The home page and every photo page have an `og:image` with its width, height and alt text (the photo's `alt`).
+- Every page lets search engines show large image previews (`<meta name="robots" content="max-image-preview:large">`).
 - The owner verifies the site in Google Search Console with a DNS TXT record on Cloudflare (no code) and submits the
   sitemap there.
 
 ## Contact
 
 No page of its own: the site header, on the grid and over every photo, links to the owner's site, `https://vancura.dev`.
-Below 640 px the header is shorter: "Vančura Photos" and "Dev" instead of "Václav Vančura Photography" and
-"vancura.dev". Each link can be hit 12 px around its words, and 4 px stay free around that for the focus outline.
+Below 640 px (40rem, so on wider screens too when the visitor's text is larger) the header is shorter: "Vančura Photos"
+and "Dev" instead of "Václav Vančura Photography" and "vancura.dev". Each link can be hit 12 px around its words, and 4
+px stay free around that for the focus outline.
 
 ## Accessibility
 

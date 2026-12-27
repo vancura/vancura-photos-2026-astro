@@ -42,7 +42,7 @@ export async function GET(context: APIContext) {
     const photos = (await loadPhotos()).sort((a, b) => (feedDate(b) ?? '').localeCompare(feedDate(a) ?? ''));
 
     return rss({
-        title: 'vancura.photos',
+        title: 'Václav Vančura Photography',
         description: 'New photos on vancura.photos.',
         site: context.site ?? ORIGIN,
         trailingSlash: false, // item links and GUIDs match the canonicals and the sitemap

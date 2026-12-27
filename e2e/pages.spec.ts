@@ -20,7 +20,7 @@ test('home shows the newest photo with preload and canonical', async ({ page }) 
     await expect(page.locator('link[rel=preload][as=image]')).toHaveAttribute('imagesrcset', /harbour-dusk-480/);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://vancura.photos/');
     await expect(page.locator('link[rel=alternate][type="application/rss+xml"]')).toHaveAttribute('href', '/rss.xml');
-    await expect(page).toHaveTitle('vancura.photos - Harbour at dusk');
+    await expect(page).toHaveTitle('Václav Vančura Photography – Harbour at dusk');
 });
 
 test('text uses InnovatorGrotesk, and each preloaded font matches a font-face URL', async ({ page }) => {
@@ -114,6 +114,7 @@ test('unknown photo URL serves the 404 page', async ({ page }) => {
 test('rss and sitemap exist and list every photo', async ({ request }) => {
     const rss = await (await request.get('/rss.xml')).text();
 
+    expect(rss).toContain('<title>Václav Vančura Photography</title>');
     expect(rss.match(/<item>/g)).toHaveLength(3);
     expect(rss).toContain('https://vancura.photos/photos/harbour-dusk');
     expect(rss.indexOf('harbour-dusk')).toBeLessThan(rss.indexOf('plain-room'));
@@ -163,6 +164,22 @@ test('every page has its own title and description', async ({ page }) => {
             seen.set(value, path);
         }
     }
+});
+
+test('a page with a share image describes it and gives its size', async ({ page }) => {
+    const og = (name: string) => page.locator(`meta[property="og:${name}"]`);
+
+    for (const path of ['/', '/photos/harbour-dusk']) {
+        await page.goto(path);
+
+        await expect(og('image')).toHaveAttribute('content', /-og-/);
+        await expect(og('image:width')).toHaveAttribute('content', '1200');
+        await expect(og('image:height')).toHaveAttribute('content', '630');
+        await expect(og('image:alt')).toHaveAttribute('content', 'Boats moored in a harbour at dusk');
+    }
+
+    await page.goto('/photos');
+    await expect(page.locator('meta[property^="og:image"]')).toHaveCount(0);
 });
 
 test('the plain cursor is a drawn arrow on every kind of page', async ({ page }) => {

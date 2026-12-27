@@ -633,7 +633,7 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
         renderPanels(root, p);
 
-        document.title = `${p.title} - vancura.photos`;
+        document.title = `${p.title} – Václav Vančura Photography`;
 
         setDescription(p.description);
     }

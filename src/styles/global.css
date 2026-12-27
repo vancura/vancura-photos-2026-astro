@@ -21,6 +21,10 @@
 
 :root {
     color-scheme: dark;
+
+    /* Follows the visitor's text size (the text-scale tag in Base.astro), up to where the info panels would overlap. */
+    font-size: min(100%, max(16px, 5.5vmin));
+
     background: #000;
     color: #fff;
 

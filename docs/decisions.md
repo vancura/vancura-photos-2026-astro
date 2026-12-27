@@ -200,8 +200,8 @@ wrong.
   SwearDeck Medium (`font-serif`: photo titles and the headings of the 404 and "No photos yet" pages). There is no bold
   and no italic, so avoid `**bold**` and `*emphasis*` in a blurb: the browser would fake both. (Owner, 2026-12-25;
   before that all nine InnovatorGrotesk weights and SwearDeck Bold were declared.) The grid header, site name included,
-  is InnovatorGrotesk Medium in white 13 px capitals without underlines. (Owner, 2026-12-25.) Its class string is
-  `HEADER_CLASS` in `panels.ts`; the date and camera panel share its small type (`SMALL_TEXT`) in normal case.
+  is InnovatorGrotesk Medium in white 13 px (0.8125rem) capitals without underlines. (Owner, 2026-12-25.) Its class
+  string is `HEADER_CLASS` in `panels.ts`; the date and camera panel share its small type (`SMALL_TEXT`) in normal case.
   `Base.astro` preloads InnovatorGrotesk Medium and SwearDeck Medium, the two on every photo page (the grid page
   preloads SwearDeck without using it, the 404 page Medium); a preload must use the same URL as its `@font-face`, or the
   file downloads twice. Local stand-in fonts are scaled to nearly the same width and the same line height, so text

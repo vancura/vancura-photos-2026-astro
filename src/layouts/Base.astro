@@ -6,7 +6,8 @@ interface Props {
     title: string;
     description: string;
     canonicalPath: string;
-    ogImage?: string;
+    /** The 1200x630 image for link previews, with its alt text. */
+    ogImage?: { url: string; alt: string };
 }
 const { title, description, canonicalPath, ogImage } = Astro.props;
 const url = `${ORIGIN}${canonicalPath}`;
@@ -18,6 +19,9 @@ const url = `${ORIGIN}${canonicalPath}`;
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
         <meta name="color-scheme" content="dark" />
+        <meta name="theme-color" content="#000000" />
+        <meta name="text-scale" content="scale" />
+        <meta name="robots" content="max-image-preview:large" />
 
         <title>{title}</title>
 
@@ -44,21 +48,28 @@ const url = `${ORIGIN}${canonicalPath}`;
 
         <link rel="canonical" href={url} />
         <link rel="me author" href="https://vancura.dev" />
-        <link rel="alternate" type="application/rss+xml" title="vancura.photos" href="/rss.xml" />
+        <link rel="alternate" type="application/rss+xml" title="Václav Vančura Photography" href="/rss.xml" />
 
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="vancura.photos" />
+        <meta property="og:site_name" content="Václav Vančura Photography" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={url} />
 
-        {ogImage && <meta property="og:image" content={ogImage} />}
+        {ogImage && (
+            <>
+                <meta property="og:image" content={ogImage.url} />
+                <meta property="og:image:width" content="1200" />
+                <meta property="og:image:height" content="630" />
+                <meta property="og:image:alt" content={ogImage.alt} />
+            </>
+        )}
 
         <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
 
-        {ogImage && <meta name="twitter:image" content={ogImage} />}
+        {ogImage && <meta name="twitter:image" content={ogImage.url} />}
 
         <!-- Plausible analytics: this site's own script URL, from the Plausible dashboard. It ignores localhost. -->
         <script is:inline async src="https://plausible.io/js/pa-5Me2C2YxGqmVKdHItjCZk.js"></script>
