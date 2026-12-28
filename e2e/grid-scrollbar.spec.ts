@@ -83,7 +83,8 @@ for (const [name, url, scrollbar] of [
     });
 }
 
-test('dragging the scrollbar of a long blurb scrolls it and leaves the photo alone', async ({ page }) => {
+// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
+test.skip('dragging the scrollbar of a long blurb scrolls it and leaves the photo alone', async ({ page }) => {
     await page.route('https://img.vancura.photos/**', (route) => route.abort());
     await page.goto('http://localhost:4399/photos/harbour-dusk');
     await expect(page.locator('main[data-mode=fill]')).toBeAttached();

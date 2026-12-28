@@ -49,7 +49,7 @@ test('direct photo URL renders title, date, camera line', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Harbour at dusk' })).toBeVisible();
     await expect(page.getByText('May 10, 2024')).toBeVisible();
     await expect(page.getByText('45mm   1/250s   ƒ/5.6   ISO 100   -0.7 EV')).toBeVisible();
-    await expect(page.locator('em', { hasText: 'east pier' })).toBeVisible();
+    await expect(page.locator('em', { hasText: 'east pier' })).toBeHidden(); // the blurb is not shown for now
     await expect(page.locator('main script')).toHaveCount(0);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
         'href',

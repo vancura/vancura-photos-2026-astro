@@ -143,6 +143,9 @@ wrong.
   `pointer-events: none`: a long blurb must still scroll. Only the I key hides them now (owner, 2026-12-25), and zooming
   out (owner, 2026-12-27). Hiding them, or changing the photo, while a blurb link has focus moves the focus to the photo
   view.
+- The blurb is not shown over the photo until it has a better look. (Owner, 2026-12-28.) It stays in `photo.yaml`, the
+  RSS feed and the page descriptions. The panel is still built, with Tailwind's `hidden` in `PANEL_CLASS.blurb`
+  (`panels.ts`); removing that class brings it back, and the browser tests skipped for it have to come back too.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - A slow photo shows a ring that fills up with its download, not a spinner. (Owner, 2026-12-26.) An `<img>` cannot tell

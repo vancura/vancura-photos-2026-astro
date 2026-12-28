@@ -888,7 +888,8 @@ test.describe('touch', () => {
         expect(await viewerY(page)).toBe(0);
     });
 
-    test('a finger scrolls a long blurb and leaves the photo alone', async ({ page }) => {
+    // Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
+    test.skip('a finger scrolls a long blurb and leaves the photo alone', async ({ page }) => {
         await open(page, 'harbour-dusk');
 
         const blurb = page.locator('[data-panel=blurb]');

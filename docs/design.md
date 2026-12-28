@@ -121,7 +121,7 @@ location: Reine # optional, shown top left, before the date
 date: 2024-03-02 # optional, YYYY-MM-DD; shown top left as "March 2, 2024"; also the default sort key
 published: 2024-04-10 # optional, YYYY-MM-DD; the day it went online, used only by the RSS feed (`date` without it)
 alt: Snow-covered peaks reflected in a still fjord at dawn
-blurb: | # optional, shown bottom left; Markdown links allowed (no bold or italic font)
+blurb: | # optional; RSS and descriptions, not over the photo for now; Markdown links allowed (no bold or italic)
   Shot from the bridge at 6 am ...
 focus: [0.62, 0.40] # focal point, fractions of width/height; default [0.5, 0.5]
 camera: Fujifilm GFX100 II # all camera fields optional; shown bottom right when present
@@ -327,8 +327,8 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ### Info panels
 
 - Top left: title, then location and date on one line (`Reine, March 2, 2024`), or only the one the YAML has. Bottom
-  left: blurb (if any). Bottom right: camera settings present in the YAML, with `f/2.8` shown as `ƒ/2.8` (the YAML keeps
-  the plain `f/`).
+  left: blurb (if any), hidden for now (see `decisions.md`). Bottom right: camera settings present in the YAML, with
+  `f/2.8` shown as `ƒ/2.8` (the YAML keeps the plain `f/`).
 - No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
 - Text follows the text size set on the visitor's device (`<meta name="text-scale">`, where the browser supports it), up
   to 5.5% of the screen's shorter side, or 16 px if that is more, so that larger text does not push the panels into each

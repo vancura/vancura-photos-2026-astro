@@ -22,19 +22,19 @@ test('I toggles panels, and a reload brings them back', async ({ page }) => {
     await open(page, 'harbour-dusk');
     await expect(page.locator('[data-panel=title]')).toBeVisible();
     await page.keyboard.press('i');
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden();
+    await expect(page.locator('[data-panel=camera]')).toBeHidden();
     await expect(page.locator('[data-panel=blurb]')).toBeHidden();
     await page.reload();
     await expect(page.locator('[aria-live=polite]')).toBeAttached();
-    await expect(page.locator('[data-panel=blurb]')).toBeVisible();
+    await expect(page.locator('[data-panel=blurb]')).toBeHidden(); // not shown for now
     await expect(page.locator('[data-panel=title]')).toBeVisible();
     await expect(page.locator('[data-panel=camera]')).toBeVisible();
 });
 
 test('a tap on a panel leaves the panels shown', async ({ page }) => {
     await open(page, 'harbour-dusk');
-    await page.locator('[data-panel=blurb]').click();
-    await expect(page.locator('[data-panel=blurb]')).toBeVisible();
+    await page.locator('[data-panel=title]').click();
+    await expect(page.locator('[data-panel=title]')).toBeVisible();
     await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
 });
 
@@ -291,7 +291,7 @@ test('the panels drift to the edges and fade as the photo zooms out, and come ba
     const moving = [
         { name: 'site', down: -1, fading: true, visibility: 'visible' },
         { name: 'title', down: -1, fading: true, visibility: 'visible' },
-        { name: 'blurb', down: 1, fading: true, visibility: 'visible' },
+        { name: 'blurb', down: 0, fading: true, visibility: 'visible' }, // not shown for now
         { name: 'camera', down: 1, fading: true, visibility: 'visible' },
     ];
 
@@ -358,11 +358,11 @@ test('the hint for hidden panels does not replace the failure message', async ({
 test('a drag across a panel selects no text, and leaves the panels shown', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
-    const blurb = page.locator('[data-panel=blurb]');
-    const box = await blurb.boundingBox();
+    const camera = page.locator('[data-panel=camera]');
+    const box = await camera.boundingBox();
 
     if (!box) {
-        throw new Error('no blurb');
+        throw new Error('no camera panel');
     }
 
     const y = box.y + box.height / 2;
@@ -374,10 +374,11 @@ test('a drag across a panel selects no text, and leaves the panels shown', async
     expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
 
     await page.mouse.up();
-    await expect(blurb).toBeVisible();
+    await expect(camera).toBeVisible();
 });
 
-test('hiding the panels moves focus off a blurb link', async ({ page }) => {
+// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
+test.skip('hiding the panels moves focus off a blurb link', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
     await page.locator('[data-panel=blurb]').evaluate((el) => {
@@ -390,7 +391,8 @@ test('hiding the panels moves focus off a blurb link', async ({ page }) => {
     await expect(page.locator('main[data-view=photo]')).toBeFocused();
 });
 
-test('an arrow key moves focus off a blurb link to the photo view', async ({ page }) => {
+// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
+test.skip('an arrow key moves focus off a blurb link to the photo view', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
     await page.locator('[data-panel=blurb]').evaluate((el) => {
@@ -404,7 +406,8 @@ test('an arrow key moves focus off a blurb link to the photo view', async ({ pag
     await expect(page.locator('main[data-view=photo]')).toBeFocused();
 });
 
-test('a viewer that starts late moves focus off a blurb link to the photo view', async ({ page }) => {
+// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
+test.skip('a viewer that starts late moves focus off a blurb link to the photo view', async ({ page }) => {
     let release = () => {};
 
     const held = new Promise<void>((resolve) => {
@@ -515,7 +518,8 @@ test('the panels also wait when a photo is opened while another is still closing
     await expect(page.locator('html')).not.toHaveAttribute('data-opening');
 });
 
-test('a scrolled blurb stays where it is while it fades out', async ({ page }) => {
+// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
+test.skip('a scrolled blurb stays where it is while it fades out', async ({ page }) => {
     await open(page, 'harbour-dusk');
 
     const scrolled = await page.locator('[data-panel=blurb]').evaluate((el) => {

@@ -43,10 +43,9 @@ for (const [width, height] of [
             return {
                 larger: Number.parseFloat(getComputedStyle(document.documentElement).fontSize) > 16,
                 clear: rect('[data-panel=site] a').bottom <= title.top && title.bottom <= rect('[data-bottom]').top,
-                sideBySide: rect('[data-panel=blurb]').right <= rect('[data-panel=camera]').left,
             };
         });
 
-        expect(at).toEqual({ larger: true, clear: true, sideBySide: width > 640 });
+        expect(at).toEqual({ larger: true, clear: true });
     });
 }

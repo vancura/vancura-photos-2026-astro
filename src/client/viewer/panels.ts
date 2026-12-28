@@ -36,8 +36,9 @@ export const PANEL_CLASS = {
     // input: a press there lands on the photo itself. One on a panel acts on the photo too (viewer.ts), but can scroll.
     bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex items-end justify-between leading-6 select-none max-[640.1px]:flex-col-reverse max-[640.1px]:items-stretch',
 
+    // `hidden`: not shown until it has a better look (docs/decisions.md); remove the class to bring it back.
     // The viewer root is touch-action: none; a long blurb must still scroll.
-    blurb: `${BOTTOM_PANEL} max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain text-balance`,
+    blurb: `${BOTTOM_PANEL} hidden max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain text-balance`,
 
     // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
     camera: `${BOTTOM_PANEL} ${SMALL_TEXT} ml-auto shrink-0 text-right leading-5`,
