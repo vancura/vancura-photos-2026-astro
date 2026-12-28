@@ -114,11 +114,11 @@ instead, add `"routes": [{ "pattern": "vancura.photos", "custom_domain": true }]
 The script counts every page and every photo seen, including photos reached with the arrow keys or a swipe. Goals show
 up only after they are added once in Plausible, under Site settings, Goals. Custom event names must match exactly:
 
-| Goal                   | Type         | Sent by                                                               |
-| ---------------------- | ------------ | --------------------------------------------------------------------- |
-| `404`                  | Custom event | The 404 page; Top Pages, filtered by it, shows dead links             |
-| `Outbound Link: Click` | Custom event | Plausible's script: vancura.dev, and links in blurbs (hidden for now) |
-| `/photos/*`            | Pageview     | No code; any single photo                                             |
+| Goal                   | Type         | Sent by                                                   |
+| ---------------------- | ------------ | --------------------------------------------------------- |
+| `404`                  | Custom event | The 404 page; Top Pages, filtered by it, shows dead links |
+| `Outbound Link: Click` | Custom event | Plausible's script: vancura.dev                           |
+| `/photos/*`            | Pageview     | No code; any single photo                                 |
 
 Localhost is ignored. The preview address is not: its visits count too, unless Plausible's Shields allow only the
 hostname `vancura.photos`. To leave out your own visits, run `localStorage.plausible_ignore = 'true'` in the browser

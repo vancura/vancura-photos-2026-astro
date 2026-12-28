@@ -23,10 +23,8 @@ test('I toggles panels, and a reload brings them back', async ({ page }) => {
     await expect(page.locator('[data-panel=title]')).toBeVisible();
     await page.keyboard.press('i');
     await expect(page.locator('[data-panel=camera]')).toBeHidden();
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden();
     await page.reload();
     await expect(page.locator('[aria-live=polite]')).toBeAttached();
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden(); // not shown for now
     await expect(page.locator('[data-panel=title]')).toBeVisible();
     await expect(page.locator('[data-panel=camera]')).toBeVisible();
 });
@@ -38,7 +36,7 @@ test('a tap on a panel leaves the panels shown', async ({ page }) => {
     await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
 });
 
-test('photo without blurb or camera data shows only the header and the title panel', async ({ page }) => {
+test('photo without camera data shows only the header and the title panel', async ({ page }) => {
     await open(page, 'ridge-pano');
     await expect(page.locator('[data-panel]')).toHaveCount(2);
     await expect(page.locator('[data-panel=site]')).toBeVisible();
@@ -153,18 +151,6 @@ test('fit and fill are announced', async ({ page }) => {
     await expect(page.locator('[aria-live=polite]')).toHaveText('Fill');
 });
 
-test('the blurb scrolls vertically by touch and is height-limited', async ({ page }) => {
-    await open(page, 'harbour-dusk');
-
-    const s = await page.locator('[data-panel=blurb]').evaluate((el) => {
-        const c = getComputedStyle(el);
-        return { ta: c.touchAction, ov: c.overflowY, mh: c.maxHeight };
-    });
-
-    expect(s).toMatchObject({ ta: 'pan-y', ov: 'auto' });
-    expect(s.mh).not.toBe('none');
-});
-
 for (const [w, h] of [
     [390, 844],
     [320, 568],
@@ -174,7 +160,7 @@ for (const [w, h] of [
         await open(page, 'harbour-dusk');
 
         const boxes = await page.evaluate(() =>
-            ['title', 'blurb', 'camera'].map((n) => {
+            ['title', 'camera'].map((n) => {
                 const r = document.querySelector(`[data-panel=${n}]`)?.getBoundingClientRect();
 
                 return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
@@ -227,7 +213,7 @@ test('a fitted photo has no panels, whatever is pressed, and zooming in brings t
     await page.mouse.click(640, 360);
     await expect(viewer).toHaveAttribute('data-mode', 'fit');
     await expect(viewer).toHaveAttribute('data-panels', 'hidden');
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden();
+    await expect(page.locator('[data-panel=camera]')).toBeHidden();
 
     // Neither the I key nor a drag up shows them, or changes what comes back.
     await page.keyboard.press('i');
@@ -291,7 +277,6 @@ test('the panels drift to the edges and fade as the photo zooms out, and come ba
     const moving = [
         { name: 'site', down: -1, fading: true, visibility: 'visible' },
         { name: 'title', down: -1, fading: true, visibility: 'visible' },
-        { name: 'blurb', down: 0, fading: true, visibility: 'visible' }, // not shown for now
         { name: 'camera', down: 1, fading: true, visibility: 'visible' },
     ];
 
@@ -377,83 +362,22 @@ test('a drag across a panel selects no text, and leaves the panels shown', async
     await expect(camera).toBeVisible();
 });
 
-// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
-test.skip('hiding the panels moves focus off a blurb link', async ({ page }) => {
+test('long camera lines wrap on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
     await open(page, 'harbour-dusk');
+    await page
+        .locator('[data-panel=camera] > *')
+        .first()
+        .evaluate((el) => {
+            el.textContent = 'A lens with a very long name '.repeat(3);
+        });
 
-    await page.locator('[data-panel=blurb]').evaluate((el) => {
-        el.innerHTML = '<a href="/contact">Contact</a>';
-        el.querySelector('a')?.focus();
-    });
-
-    await page.keyboard.press('i');
-    await expect(page.locator('[data-panel=blurb]')).toBeHidden();
-    await expect(page.locator('main[data-view=photo]')).toBeFocused();
+    expect((await page.locator('[data-panel=camera]').boundingBox())?.x).toBeGreaterThanOrEqual(0);
 });
 
-// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
-test.skip('an arrow key moves focus off a blurb link to the photo view', async ({ page }) => {
-    await open(page, 'harbour-dusk');
-
-    await page.locator('[data-panel=blurb]').evaluate((el) => {
-        el.innerHTML = '<a href="/contact">Contact</a>';
-        el.querySelector('a')?.focus();
-    });
-
-    await expect(page.getByRole('link', { name: 'Contact' })).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
-    await expect(page.locator('main[data-view=photo]')).toBeFocused();
-});
-
-// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
-test.skip('a viewer that starts late moves focus off a blurb link to the photo view', async ({ page }) => {
-    let release = () => {};
-
-    const held = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-
-    await page.route('**/photos.json', async (route) => {
-        await held;
-        await route.continue();
-    });
-
-    await page.goto('/photos/harbour-dusk');
-
-    await page.locator('[data-panel=blurb]').evaluate((el) => {
-        el.innerHTML = '<a href="/contact">Contact</a>';
-        el.querySelector('a')?.focus();
-    });
-
-    await expect(page.getByRole('link', { name: 'Contact' })).toBeFocused();
-    await expect(page.locator('[aria-live=polite]')).not.toBeAttached();
-
-    release();
-
-    await expect(page.locator('[aria-live=polite]')).toBeAttached();
-    await expect(page.locator('main[data-view=photo]')).toBeFocused();
-});
-
-test('a long blurb does not squeeze the camera panel on a landscape phone', async ({ page }) => {
-    await page.setViewportSize({ width: 667, height: 375 });
-    await open(page, 'harbour-dusk');
-
-    const camera = page.locator('[data-panel=camera]');
-    const before = await camera.boundingBox();
-
-    await page.locator('[data-panel=blurb]').evaluate((el) => {
-        el.textContent = 'A long caption that wraps. '.repeat(10);
-    });
-
-    expect(before).not.toBeNull();
-    expect(await camera.boundingBox()).toEqual(before);
-});
-
-test('the camera panel stays bottom right on a photo without a blurb', async ({ page }) => {
+test('the camera panel is bottom right', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, 'harbour-dusk');
-    await page.locator('[data-panel=blurb]').evaluate((el) => el.remove());
 
     const camera = await page.locator('[data-panel=camera]').boundingBox();
 
@@ -518,22 +442,6 @@ test('the panels also wait when a photo is opened while another is still closing
     await expect(page.locator('html')).not.toHaveAttribute('data-opening');
 });
 
-// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
-test.skip('a scrolled blurb stays where it is while it fades out', async ({ page }) => {
-    await open(page, 'harbour-dusk');
-
-    const scrolled = await page.locator('[data-panel=blurb]').evaluate((el) => {
-        el.innerHTML = '<p>Line</p>'.repeat(40);
-        el.scrollTop = 200;
-
-        dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }));
-
-        return [...document.querySelectorAll('.panel-ghost *')].map((e) => e.scrollTop).filter(Boolean);
-    });
-
-    expect(scrolled).toEqual([200]);
-});
-
 /** What the panels show right after an arrow key: the old ones on their way out, and the opacity of the new title. */
 const afterArrow = (page: Page) =>
     page.evaluate(() => {
@@ -557,10 +465,10 @@ test('changing the photo fades the old panels out, then the new ones in', async 
     await expect(page.locator('[data-panel=title]')).toHaveCSS('opacity', '1');
 });
 
-// Only Harbour at dusk has a blurb and camera settings, which trail with the date.
+// Only Harbour at dusk has camera settings, which trail with the date.
 for (const [key, from, sign, trailing] of [
     ['ArrowRight', 'harbour-dusk', 1, 1],
-    ['ArrowLeft', 'ridge-pano', -1, 3],
+    ['ArrowLeft', 'ridge-pano', -1, 2],
 ] as const) {
     test(`${key}: the panels drift the way the photo goes, the date after the title`, async ({ page }) => {
         await open(page, from);
@@ -588,7 +496,7 @@ for (const [key, from, sign, trailing] of [
                     oldTitle: at(100, '.panel-ghost h1'),
                     oldDate: at(100, '.panel-ghost time'),
                     title: at(200, '[data-panel=title] h1'),
-                    late: at(200, '[data-panel=title] time, [data-panel=blurb], [data-panel=camera]'),
+                    late: at(200, '[data-panel=title] time, [data-panel=camera]'),
                 };
             },
             [key, sign] as const,
@@ -631,7 +539,6 @@ test('black panels are set per photo, top and bottom apart, and turn white on a 
     await open(page, 'harbour-dusk');
     await expect.poll(() => look('site')).toBe(black);
     await expect.poll(() => look('title')).toBe(black);
-    expect(await look('blurb')).toBe(white);
     expect(await look('camera')).toBe(white);
 
     // Half way through the fade on the way to fit: still black, without a flash of white.

@@ -717,33 +717,16 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
 
     /** Puts a photo's details into the panels, the page title and the meta description. */
     function showInfo(p: ClientPhoto): void {
-        rescueFocus();
-
         renderPanels(root, p);
 
         document.title = `${p.title} – Václav Vančura Photography`;
 
-        setDescription(p.description);
-    }
-
-    /**
-     * Moves focus from a blurb link to the photo view, before the link is hidden or replaced and the focus lost. The header
-     * links need no help: they stay in the page and focusable (panels.ts).
-     */
-    function rescueFocus(): void {
-        if (root.querySelector('[data-bottom]')?.contains(document.activeElement)) {
-            root.tabIndex = -1;
-            root.focus({ preventScroll: true });
-        }
+        setDescription(p.alt);
     }
 
     /** Shows the info panels if the visitor wants them, but never on a fitted photo; animated if it is `zooming`. */
     function updatePanels(zooming = false): void {
         const visible = panelsVisible && mode === 'fill';
-
-        if (!visible) {
-            rescueFocus();
-        }
 
         endPanelZoom();
         endPanelZoom = () => {};
@@ -938,15 +921,6 @@ export function mountViewer(root: HTMLElement, photos: ClientPhoto[], startSlug:
                 holdStill();
             }
 
-            return;
-        }
-
-        // On the scrollbar of a long blurb, where it takes up space.
-        if (
-            e.target instanceof Element &&
-            e.target.matches('[data-panel=blurb]') &&
-            e.offsetX >= e.target.clientWidth
-        ) {
             return;
         }
 

@@ -1,7 +1,7 @@
 import type { Photo } from '../content/load';
-import { blurbToHtml, cameraLines, describe } from './text';
+import { cameraLines } from './text';
 
-/** What the browser gets for each photo (/photos.json): the display fields only, with the texts already prepared. */
+/** What the browser gets for each photo (/photos.json): the display fields only. */
 export type ClientPhoto = Pick<
     Photo,
     | 'slug'
@@ -18,9 +18,9 @@ export type ClientPhoto = Pick<
     | 'thumbhash'
     | 'sources'
     | 'thumbs'
-> & { blurbHtml?: string; camera: string[]; description: string };
+> & { camera: string[] };
 
-/** Prepares one photo for the browser: the blurb becomes safe HTML, camera and exposure become ready-made lines. */
+/** Prepares one photo for the browser: camera and exposure become ready-made lines. */
 export function toClientPhoto(p: Photo): ClientPhoto {
     return {
         slug: p.slug,
@@ -28,9 +28,7 @@ export function toClientPhoto(p: Photo): ClientPhoto {
         location: p.location,
         date: p.date,
         alt: p.alt,
-        ...(p.blurb ? { blurbHtml: blurbToHtml(p.blurb) } : {}),
         camera: cameraLines(p),
-        description: describe(p),
         width: p.width,
         height: p.height,
         hdr: p.hdr,

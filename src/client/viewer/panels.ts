@@ -8,9 +8,6 @@ const SMALL_TEXT = 'text-[0.8125rem] font-medium tracking-wide antialiased';
 /** Tailwind classes of the site header, on the grid page (index.astro, app.ts) and over a photo (`PANEL_CLASS.site`). */
 export const HEADER_CLASS = `flex justify-between uppercase select-none *:m-1 *:p-3 *:no-underline ${SMALL_TEXT} leading-4`;
 
-/** What the blurb and camera panels share. */
-const BOTTOM_PANEL = 'pointer-events-auto p-4 text-shadow-panel in-data-[panels=hidden]:invisible';
-
 /**
  * Tailwind classes of the info panels: no background, white text with a shadow (`panel-black` in global.css: black,
  * without one); positions never overlap down to 320 px
@@ -31,17 +28,11 @@ export const PANEL_CLASS = {
     // Not inline: it drifts when the photo changes, and `translate` skips inline elements.
     date: `${SMALL_TEXT} block leading-5 will-change-[translate]`,
 
-    // Blurb and camera: side by side, or stacked (camera above the blurb) up to and including 640 px. In px: rem would
-    // stack them on a phone held sideways with large text, where the stack reaches the title. The gaps take no
-    // input: a press there lands on the photo itself. One on a panel acts on the photo too (viewer.ts), but can scroll.
-    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex items-end justify-between leading-6 select-none max-[640.1px]:flex-col-reverse max-[640.1px]:items-stretch',
+    // Holds the camera panel at the right. The rest takes no input: a press there lands on the photo itself. One on the
+    // panel acts on the photo too (viewer.ts).
+    bottom: 'pointer-events-none absolute inset-x-0 bottom-0 mb-0.5 flex justify-end select-none',
 
-    // `hidden`: not shown until it has a better look (docs/decisions.md); remove the class to bring it back.
-    // The viewer root is touch-action: none; a long blurb must still scroll.
-    blurb: `${BOTTOM_PANEL} hidden max-h-[min(30vh,12rem)] max-w-160 touch-pan-y overflow-y-auto overscroll-contain text-balance`,
-
-    // shrink-0: beside a long blurb, the blurb wraps instead. ml-auto: on the right without a blurb too.
-    camera: `${BOTTOM_PANEL} ${SMALL_TEXT} ml-auto shrink-0 text-right leading-5`,
+    camera: `pointer-events-auto p-4 text-right text-shadow-panel in-data-[panels=hidden]:invisible ${SMALL_TEXT} leading-5`,
 
     // One line of the camera panel.
     line: 'whitespace-pre-wrap text-balance will-change-[translate]',
@@ -52,9 +43,7 @@ export const SITE_LINKS =
     `<a href="/photos"><span class="max-sm:hidden">Václav Vančura Photography</span><span class="sm:hidden">Vančura Photos</span> <span aria-hidden="true">&uarr;</span><span class="sr-only">All photos</span></a>` +
     `<a href="https://vancura.dev" rel="me author">&rarr; <span class="max-sm:hidden">vancura.dev</span><span class="sm:hidden">Dev</span></a>`;
 
-/**
- * Finds or creates the wrapper after the title panel. Blurb and camera share it so narrow screens can stack them.
- */
+/** Finds or creates the wrapper of the camera panel, after the title panel. */
 function bottom(root: HTMLElement, after: Element): HTMLElement {
     let el = root.querySelector<HTMLElement>('[data-bottom]');
 
@@ -69,9 +58,9 @@ function bottom(root: HTMLElement, after: Element): HTMLElement {
     return el;
 }
 
-/** Finds, creates or removes an optional panel so it matches the photo; blurb goes first, camera last. */
-function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, title: Element): HTMLElement | null {
-    let el = root.querySelector<HTMLElement>(`[data-panel=${name}]`);
+/** Finds, creates or removes the camera panel so it matches the photo. */
+function cameraPanel(root: HTMLElement, wanted: boolean, title: Element): HTMLElement | null {
+    let el = root.querySelector<HTMLElement>('[data-panel=camera]');
 
     if (!wanted) {
         el?.remove();
@@ -81,19 +70,19 @@ function panel(root: HTMLElement, name: 'blurb' | 'camera', wanted: boolean, tit
 
     if (!el) {
         el = document.createElement('div');
-        el.dataset['panel'] = name;
-        el.className = PANEL_CLASS[name];
+        el.dataset['panel'] = 'camera';
+        el.className = PANEL_CLASS.camera;
 
-        bottom(root, title)[name === 'blurb' ? 'prepend' : 'append'](el);
+        bottom(root, title).append(el);
     }
 
     return el;
 }
 
-/** The site header and the title are at the top of the screen, blurb and camera at the bottom. */
+/** The site header and the title are at the top of the screen, the camera at the bottom. */
 const isTop = (el: Element): boolean => el.matches('[data-panel=site], [data-panel=title]');
 
-/** Puts the photo's title, location and date, blurb and camera lines into the panels rendered by PhotoView.astro. */
+/** Puts the photo's title, location and date, and camera lines into the panels rendered by PhotoView.astro. */
 export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
     const title = root.querySelector('[data-panel=title]');
 
@@ -119,13 +108,7 @@ export function renderPanels(root: HTMLElement, p: ClientPhoto): void {
 
     heading?.nextElementSibling?.replaceWith(dateLine);
 
-    const blurb = panel(root, 'blurb', p.blurbHtml !== undefined, title);
-
-    if (blurb) {
-        blurb.innerHTML = p.blurbHtml ?? '';
-    } // pre-escaped by blurbToHtml at build time
-
-    const camera = panel(root, 'camera', p.camera.length > 0, title);
+    const camera = cameraPanel(root, p.camera.length > 0, title);
 
     if (camera) {
         camera.replaceChildren(
@@ -161,13 +144,13 @@ export function dimPanels(root: HTMLElement, amount: number): void {
 
 const all = (el: Element, selector: string): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(selector)];
 
-/** The two blocks that go with the photo: the title at the top, blurb and camera at the bottom. */
+/** The two blocks that go with the photo: the title at the top, the camera at the bottom. */
 const BLOCKS = '[data-panel=title], [data-bottom]';
 
 const LINES = '[data-panel=camera] > *';
 
 /** What a block falls apart into when some of it stays put. */
-const PIECES = `[data-panel=title] > *, [data-panel=blurb], ${LINES}`;
+const PIECES = `[data-panel=title] > *, ${LINES}`;
 
 /**
  * What can stay put when the photo changes: the location and date, then the camera lines from the bottom up, where they
@@ -337,8 +320,6 @@ export function crossfadePanels(
     const oldParts = candidates(ghost);
     const copies = parts(ghost, sameParts(ghost, next));
     const moving = movers(ghost, next);
-    const blurb = ghost.querySelector('[data-panel=blurb]');
-    const scrolled = root.querySelector('[data-panel=blurb]')?.scrollTop ?? 0;
 
     for (const el of ghost.querySelectorAll('[data-panel], [data-bottom]')) {
         el.removeAttribute('data-panel'); // only the real panels answer to these
@@ -347,7 +328,7 @@ export function crossfadePanels(
 
     render();
 
-    // The same text can still be at another height: on a phone the camera is above the blurb. Then it changes too.
+    // The same text can still be at another height: a longer title pushes the date down. Then it changes too.
     const staying = same.flatMap(({ index, top, shown }) => {
         const part = candidates(root)[index];
         const copy = oldParts[index];
@@ -362,10 +343,6 @@ export function crossfadePanels(
     });
 
     root.append(ghost);
-
-    if (blurb) {
-        blurb.scrollTop = scrolled; // a copy starts at the top
-    }
 
     for (const el of copies) {
         el.animate(

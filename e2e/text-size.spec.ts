@@ -16,7 +16,6 @@ test('all text follows a larger text size on a big screen', async ({ page }) => 
     await expect(page.locator('meta[name=text-scale]')).toHaveAttribute('content', 'scale');
     await expect(page.locator('[data-panel=title] time')).toHaveCSS('font-size', '26px');
     await expect(page.locator('[data-panel=site]')).toHaveCSS('font-size', '26px');
-    await expect(page.locator('[data-panel=blurb]')).toHaveCSS('font-size', '32px');
 });
 
 for (const [width, height] of [

@@ -2,7 +2,6 @@
 import PhotoView from '../../components/PhotoView.astro';
 import Base from '../../layouts/Base.astro';
 import { loadPhotos } from '../../lib/site';
-import { describe } from '../../lib/text';
 
 export async function getStaticPaths() {
     return (await loadPhotos()).map((photo) => ({ params: { slug: photo.slug }, props: { photo } }));
@@ -13,7 +12,7 @@ const { photo } = Astro.props;
 
 <Base
     title={`${photo.title} – Václav Vančura Photography`}
-    description={describe(photo)}
+    description={photo.alt}
     canonicalPath={`/photos/${photo.slug}`}
     ogImage={{ url: photo.og, alt: photo.alt }}
 >

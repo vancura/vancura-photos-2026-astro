@@ -2,7 +2,6 @@
 import PhotoView from '../components/PhotoView.astro';
 import Base from '../layouts/Base.astro';
 import { coverSizes, loadPhotos, srcset } from '../lib/site';
-import { describe } from '../lib/text';
 
 const photo = (await loadPhotos())[0];
 ---
@@ -10,7 +9,7 @@ const photo = (await loadPhotos())[0];
 {photo ? (
     <Base
         title={`Václav Vančura Photography – ${photo.title}`}
-        description={`Photography by Vaclav Vancura. Latest: ${photo.title}. ${describe(photo)}`}
+        description={`Photography by Vaclav Vancura. Latest: ${photo.title}. ${photo.alt}`}
         canonicalPath="/"
         ogImage={{ url: photo.og, alt: photo.alt }}
     >

@@ -109,19 +109,12 @@ test('the feed prefers the JPEG made for it', async () => {
     expect(html).toContain('<img src="https://img.vancura.photos/s-1600-feed.jpg"');
 });
 
-test('the feed shows place and date, then the blurb', async () => {
-    const html = await itemHtml({ location: 'Berlin & Prague', blurb: 'A *fine* day.' });
+test('the feed shows place and date under the image', async () => {
+    const html = await itemHtml({ location: 'Berlin & Prague' });
 
-    expect(html).toMatch(/><p>Berlin &amp; Prague, January 1, 2024<\/p><p>A <em>fine<\/em> day\.<\/p>$/);
+    expect(html).toMatch(/><p>Berlin &amp; Prague, January 1, 2024<\/p>$/);
 });
 
-test('a photo without place, date and blurb is only an image in the feed', async () => {
+test('a photo without place and date is only an image in the feed', async () => {
     expect(await itemHtml({ date: undefined } as unknown as Partial<Photo>)).toMatch(/^<img [^>]*>$/);
-});
-
-test('links in a blurb lead to the live site from a feed reader', async () => {
-    const html = await itemHtml({ blurb: 'See [the other one](/photos/x) and [this](https://example.com/a).' });
-
-    expect(html).toContain('<a href="https://vancura.photos/photos/x">');
-    expect(html).toContain('<a href="https://example.com/a">');
 });

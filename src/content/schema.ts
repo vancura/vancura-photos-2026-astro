@@ -36,9 +36,6 @@ export const PhotoMetaSchema = z
         /** Description for screen readers. May be empty in a draft only; loadSite checks that. */
         alt: z.string(),
 
-        /** Optional text shown with the photo; inline Markdown. An empty `blurb:` line reads as null and means none. */
-        blurb: z.preprocess((v) => v ?? undefined, z.string().optional()),
-
         /** The point to keep when the photo is cropped, as [x, y] fractions; `[0.5, 0.5]` is the centre. */
         focus: z.tuple([unit, unit]).default([0.5, 0.5]),
         camera: z.string().optional(),
@@ -61,7 +58,7 @@ export const PhotoMetaSchema = z
         /** Black text without a shadow in the panels at the top (site header, title), for a photo that is bright there. */
         top_panel_black: z.boolean().default(false),
 
-        /** The same for the panels at the bottom (blurb, camera). */
+        /** The same for the camera panel at the bottom. */
         bottom_panel_black: z.boolean().default(false),
 
         /** A draft is neither rendered nor published. */

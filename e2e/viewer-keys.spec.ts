@@ -29,7 +29,7 @@ test('ArrowRight moves to the next photo and replaces history', async ({ page })
     await expect(page).toHaveURL(/\/photos\/ridge-pano$/);
     await expect(page.getByRole('heading', { name: 'Ridge panorama' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'A long mountain ridge under a flat sky' })).toBeVisible();
-    await expect(page.locator('[data-panel=blurb], [data-panel=camera]')).toHaveCount(0);
+    await expect(page.locator('[data-panel=camera]')).toHaveCount(0);
     await expect(page).toHaveTitle('Ridge panorama – Václav Vančura Photography');
 
     expect(await page.evaluate(() => history.length)).toBe(length);

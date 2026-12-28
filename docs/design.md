@@ -121,8 +121,6 @@ location: Reine # optional, shown top left, before the date
 date: 2024-03-02 # optional, YYYY-MM-DD; shown top left as "March 2, 2024"; also the default sort key
 published: 2024-04-10 # optional, YYYY-MM-DD; the day it went online, used only by the RSS feed (`date` without it)
 alt: Snow-covered peaks reflected in a still fjord at dawn
-blurb: | # optional; RSS and descriptions, not over the photo for now; Markdown links allowed (no bold or italic)
-  Shot from the bridge at 6 am ...
 focus: [0.62, 0.40] # focal point, fractions of width/height; default [0.5, 0.5]
 camera: Fujifilm GFX100 II # all camera fields optional; shown bottom right when present
 lens: GF 45mm F2.8 R WR
@@ -132,7 +130,7 @@ aperture: 5.6
 iso: 100
 exposure_comp: -0.7
 top_panel_black: false # true = black text without a shadow at the top (header, title, date), for a bright sky
-bottom_panel_black: false # the same at the bottom (blurb, camera)
+bottom_panel_black: false # the same at the bottom (camera)
 draft: false # true = skipped by the pipeline and the build: no page, no images, no URL
 ```
 
@@ -292,13 +290,13 @@ the photo's static page; a static photo page whose own photo is in its markup ju
   when it ends. A slide to another photo fades the old panels out, then the new ones in; a jump and reduced motion do
   not.
 - The panels move with the photo's direction. On a slide to another photo the old title drifts 24 px the way the photo
-  goes while it fades out, and the new one drifts in from the side the new photo comes from. The date, the blurb and the
-  camera settings do the same 50 ms later. The site header stays in place: it is the same for every photo. Only past the
-  first or last photo it goes along, with a drag and with the nudge below, and an arrow key to another photo then slides
-  it home.
+  goes while it fades out, and the new one drifts in from the side the new photo comes from. The date and the camera
+  settings do the same 50 ms later. The site header stays in place: it is the same for every photo. Only past the first
+  or last photo it goes along, with a drag and with the nudge below, and an arrow key to another photo then slides it
+  home.
 - A location and date line and camera lines that both photos share (say the same place, day, camera and lens) stay in
   place on a slide and during a drag; only what differs moves and fades. Past the first or last photo all of it goes
-  along. A shared line that ends up at another height, as on a phone when the blurb below it changes, fades like the
+  along. A shared line that ends up at another height, as the date under a title that takes two lines, fades like the
   others.
 - The panels go along with a sideways drag, a little faster than the photo (as fast as the bar), and spring back with
   it. Let go as a swipe, the old ones go on with the old photo while they fade out.
@@ -327,8 +325,7 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 ### Info panels
 
 - Top left: title, then location and date on one line (`Reine, March 2, 2024`), or only the one the YAML has. Bottom
-  left: blurb (if any), hidden for now (see `decisions.md`). Bottom right: camera settings present in the YAML, with
-  `f/2.8` shown as `ƒ/2.8` (the YAML keeps the plain `f/`).
+  right: camera settings present in the YAML, with `f/2.8` shown as `ƒ/2.8` (the YAML keeps the plain `f/`).
 - No backgrounds. Text is plain white with a shadow, on HDR displays too: only photos are HDR. It cannot be selected.
 - Text follows the text size set on the visitor's device (`<meta name="text-scale">`, where the browser supports it), up
   to 5.5% of the screen's shorter side, or 16 px if that is more, so that larger text does not push the panels into each
@@ -364,15 +361,15 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 - RSS 2.0 feed at `/rss.xml` via `@astrojs/rss`, linked from every page with `<link rel="alternate">`.
 - One item per published photo, newest first: title, `published`, else `date`, as `pubDate` (none without either), link
-  to `/photos/<slug>`, a one-sentence description, and content with a 1600 px JPEG (`<img>` with `alt`), the place and
-  date as on the photo page, and the blurb. Every link is absolute, to `https://vancura.photos`. Readers without HDR
-  support show the SDR base.
+  to `/photos/<slug>`, the `alt` as description, and content with a 1600 px JPEG (`<img>` with `alt`), and the place and
+  date as on the photo page. Every link is absolute, to `https://vancura.photos`. Readers without HDR support show the
+  SDR base.
 - Sitemap lists `/`, `/photos` and every photo page.
 - Every page has a `<link rel="canonical">` to its own `https://vancura.photos/...` URL and a unique `<title>` and
   description. Titles use the site name, `Václav Vančura Photography`, after an en dash (the owner's choice):
   `<photo title> – <site name>`, `Photos – <site name>`, `Not found – <site name>`. The home page puts the name first:
   `<site name> – <newest photo's title>`. The feed's title and `og:site_name` are the site name alone. A photo page's
-  description is the blurb's first sentence, or the `alt` if there is no blurb.
+  description is its `alt`.
 - The home page and every photo page have an `og:image` with its width, height and alt text (the photo's `alt`).
 - Every page lets search engines show large image previews (`<meta name="robots" content="max-image-preview:large">`).
 - The owner verifies the site in Google Search Console with a DNS TXT record on Cloudflare (no code) and submits the

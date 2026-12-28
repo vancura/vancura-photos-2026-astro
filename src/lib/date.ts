@@ -1,4 +1,3 @@
-// Apart from text.ts so the client can format dates without bundling marked.
 const dateFormat = new Intl.DateTimeFormat('en-US', {
     day: 'numeric',
     month: 'long',

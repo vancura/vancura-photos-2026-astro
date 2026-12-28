@@ -139,13 +139,12 @@ wrong.
   the first and last one (owner, 2026-12-25). Its markup (`SITE_LINKS` in `panels.ts`) is apart from the grid page's: a
   changed label has to be changed in both.
 - Text in the info panels cannot be selected. (Owner, 2026-12-25.) A click, tap or drag on a panel acts on the photo
-  under it (owner, 2026-12-27; it did nothing before, which blocked the zoom); only links keep theirs. Not with
-  `pointer-events: none`: a long blurb must still scroll. Only the I key hides them now (owner, 2026-12-25), and zooming
-  out (owner, 2026-12-27). Hiding them, or changing the photo, while a blurb link has focus moves the focus to the photo
-  view.
-- The blurb is not shown over the photo until it has a better look. (Owner, 2026-12-28.) It stays in `photo.yaml`, the
-  RSS feed and the page descriptions. The panel is still built, with Tailwind's `hidden` in `PANEL_CLASS.blurb`
-  (`panels.ts`); removing that class brings it back, and the browser tests skipped for it have to come back too.
+  under it (owner, 2026-12-27; it did nothing before, which blocked the zoom); only links keep theirs. Only the I key
+  hides them now (owner, 2026-12-25), and zooming out (owner, 2026-12-27).
+- No blurbs. (Owner, 2026-12-28.) Photos had an optional short text at the bottom left; it was too busy on phones, and
+  the owner found blurbs odd in general. `photo.yaml` has no `blurb` any more, and the RSS feed and the page
+  descriptions use the `alt`. The nine texts are in git history (`git show 4668eb7:photos/<slug>/photo.yaml`). The
+  bottom left stays free for something else, probably related photos by tag, which needs tags first.
 - A photo that fails to load shows "This photo could not be loaded." instead of a blank page. Navigating to it requests
   the image again; there is no automatic retry while the visitor stays on it.
 - A slow photo shows a ring that fills up with its download, not a spinner. (Owner, 2026-12-26.) An `<img>` cannot tell
@@ -202,9 +201,9 @@ wrong.
 - A drag up resists and springs back like a drag past the last photo, to show that nothing is there yet. A view of
   related photos will use it later; dragging up also shows hidden panels, with a finger or a mouse (a touchscreen Mac
   may report a finger as a mouse), so that has to be settled then. (Owner, 2026-12-25.)
-- Client navigation updates the canonical link, the title and `<meta name="description">` (`ClientPhoto.description`,
-  filled by the same `describe` the static page uses; the grid and the entry page's own text are put back by
-  `src/client/app.ts`). The `og:` and `twitter:` tags stay as the entry page rendered them.
+- Client navigation updates the canonical link, the title and `<meta name="description">` (the photo's `alt`, as on the
+  static page; the grid and the entry page's own text are put back by `src/client/app.ts`). The `og:` and `twitter:`
+  tags stay as the entry page rendered them.
 - **Mouse cursors are images the browser draws** (CSS `cursor`), not an element that follows the mouse, which would lag
   and need code on every move. (Owner, 2026-12-25.)
 
@@ -226,16 +225,16 @@ wrong.
   names the code and tests use as hooks (`grid`, `grid-header`, `viewer-*`, `pending`, `animating`) stay; `grid` is
   excluded from Tailwind's scan (`@source not inline`) because it is also a utility name.
 - Fonts come from `fonts.vancura.dev` (`src/styles/fonts.css`), and only the weights the site uses are declared:
-  InnovatorGrotesk Regular (the default text font: blurbs and the 404 text) and Medium (header, date, camera panel), and
-  SwearDeck Medium (`font-serif`: photo titles and the headings of the 404 and "No photos yet" pages). There is no bold
-  and no italic, so avoid `**bold**` and `*emphasis*` in a blurb: the browser would fake both. (Owner, 2026-12-25;
-  before that all nine InnovatorGrotesk weights and SwearDeck Bold were declared.) The grid header, site name included,
-  is InnovatorGrotesk Medium in white 13 px (0.8125rem) capitals without underlines. (Owner, 2026-12-25.) Its class
-  string is `HEADER_CLASS` in `panels.ts`; the date and camera panel share its small type (`SMALL_TEXT`) in normal case.
-  `Base.astro` preloads InnovatorGrotesk Medium and SwearDeck Medium, the two on every photo page (the grid page
-  preloads SwearDeck without using it, the 404 page Medium); a preload must use the same URL as its `@font-face`, or the
-  file downloads twice. Local stand-in fonts are scaled to nearly the same width and the same line height, so text
-  hardly moves when the web font arrives. Cost if wrong: the preloads compete with the first photo.
+  InnovatorGrotesk Regular (the default text font: the 404 text) and Medium (header, date, camera panel), and SwearDeck
+  Medium (`font-serif`: photo titles and the headings of the 404 and "No photos yet" pages). There is no bold and no
+  italic, so use neither: the browser would fake both. (Owner, 2026-12-25; before that all nine InnovatorGrotesk weights
+  and SwearDeck Bold were declared.) The grid header, site name included, is InnovatorGrotesk Medium in white 13 px
+  (0.8125rem) capitals without underlines. (Owner, 2026-12-25.) Its class string is `HEADER_CLASS` in `panels.ts`; the
+  date and camera panel share its small type (`SMALL_TEXT`) in normal case. `Base.astro` preloads InnovatorGrotesk
+  Medium and SwearDeck Medium, the two on every photo page (the grid page preloads SwearDeck without using it, the 404
+  page Medium); a preload must use the same URL as its `@font-face`, or the file downloads twice. Local stand-in fonts
+  are scaled to nearly the same width and the same line height, so text hardly moves when the web font arrives. Cost if
+  wrong: the preloads compete with the first photo.
 - InnovatorGrotesk has no alpha, so the one in `Sony α7 III` comes from a local font (Arial, or Roboto on Android) at a
   fixed size. (Owner, 2026-12-25: it looks good, keep it.)
 - Shared colours go in `@theme` (`--color-tile`); Tailwind scans `src/` only.

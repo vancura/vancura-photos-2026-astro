@@ -712,7 +712,7 @@ for (const [name, dx, dy] of [
         }
 
         await page.mouse.up();
-        await expect.poll(() => panelOpacity(page)).toEqual([1, 1, 1, 1]);
+        await expect.poll(() => panelOpacity(page)).toEqual([1, 1, 1]);
     });
 }
 
@@ -722,14 +722,14 @@ test('the panels do not fade while dragging to another photo or down', async ({ 
     await page.mouse.down();
     await page.mouse.move(W * 0.4, H * 0.5, { steps: 5 });
 
-    expect(await panelOpacity(page)).toEqual([1, 1, 1, 1]);
+    expect(await panelOpacity(page)).toEqual([1, 1, 1]);
 
     await page.keyboard.press('Space');
     await page.mouse.up();
     await settled(page);
     await pullDown(page, H / 2);
 
-    expect(await panelOpacity(page)).toEqual([1, 1, 1, 1]);
+    expect(await panelOpacity(page)).toEqual([1, 1, 1]);
 });
 
 test('an arrow key during a drag down puts the viewer back and changes the photo', async ({ page }) => {
@@ -886,30 +886,6 @@ test.describe('touch', () => {
         await settled(page);
 
         expect(await viewerY(page)).toBe(0);
-    });
-
-    // Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
-    test.skip('a finger scrolls a long blurb and leaves the photo alone', async ({ page }) => {
-        await open(page, 'harbour-dusk');
-
-        const blurb = page.locator('[data-panel=blurb]');
-
-        await blurb.evaluate((el) => (el.innerHTML = '<p>Line</p>'.repeat(40)));
-
-        const b = await blurb.boundingBox();
-
-        if (!b) {
-            throw new Error('no blurb');
-        }
-
-        await swipe(page, [b.x + 30, b.y + b.height - 10], [b.x + 30, b.y + 10]);
-
-        await expect.poll(() => blurb.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-        await settled(page);
-
-        expect(await viewerY(page)).toBe(0);
-        expect(await mode(page)).toBe('fill');
-        await expect(page).toHaveURL(/\/photos\/harbour-dusk$/);
     });
 });
 

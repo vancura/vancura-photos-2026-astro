@@ -201,18 +201,3 @@ test('a drag that springs back leaves the same date and camera lines in place', 
     expect(lines).toEqual([0, 0, title]);
     expect(date).toBe(0);
 });
-
-// Skipped while the blurb panel is hidden (`PANEL_CLASS.blurb`).
-test.skip('on a phone, the same camera lines fade when the blurb under them goes away', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 700 });
-
-    const { now, old, date } = await afterKey(page, 'ArrowRight', 100);
-
-    expect(date).toBe(1);
-    expect(now.map((l) => l.opacity)).toEqual([0, 0, 0]);
-    expect(old).toHaveLength(3);
-
-    for (const line of old) {
-        expect(line.opacity).toBeGreaterThan(0);
-    }
-});

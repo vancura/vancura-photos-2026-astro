@@ -3,7 +3,7 @@ import { PANEL_CLASS, SITE_LINKS } from '../client/viewer/panels';
 import type { Photo } from '../content/load';
 import { placeAndDate } from '../lib/date';
 import { coverSizes, pickSource, placeholderUrl, srcset } from '../lib/site';
-import { blurbToHtml, cameraLines } from '../lib/text';
+import { cameraLines } from '../lib/text';
 
 interface Props {
     photo: Photo;
@@ -39,19 +39,13 @@ const bg = photo.thumbhash ? `background-image:url(${placeholderUrl(photo.thumbh
         <DateLine class={PANEL_CLASS.date} datetime={photo.date}>{placeAndDate(photo)}</DateLine>
     </header>
 
-    {(photo.blurb || camera.length > 0) && (
+    {camera.length > 0 && (
         <div data-bottom class={PANEL_CLASS.bottom}>
-            {photo.blurb && (
-                <div data-panel="blurb" class:list={[PANEL_CLASS.blurb, bottom]} set:html={blurbToHtml(photo.blurb)} />
-            )}
-
-            {camera.length > 0 && (
-                <div data-panel="camera" class:list={[PANEL_CLASS.camera, bottom]}>
-                    {camera.map((line) => (
-                        <div class={PANEL_CLASS.line}>{line}</div>
-                    ))}
-                </div>
-            )}
+            <div data-panel="camera" class:list={[PANEL_CLASS.camera, bottom]}>
+                {camera.map((line) => (
+                    <div class={PANEL_CLASS.line}>{line}</div>
+                ))}
+            </div>
         </div>
     )}
 </main>
