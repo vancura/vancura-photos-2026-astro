@@ -9,7 +9,7 @@
 /* `grid` is this site's own class (the photo grid), not Tailwind's display: grid utility. */
 @source not inline("grid");
 
-/* static: --color-tile is read through var() in grid.css and the grid page, never as a utility class.
+/* static: --color-tile is read through var() in grid.css, never as a utility class.
    --text-shadow-panel: three stacked shadows that fall down from the text, each lower and softer than the last. */
 @theme static {
     --font-sans:

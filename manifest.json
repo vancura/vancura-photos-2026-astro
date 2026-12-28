@@ -9,8 +9,16 @@
       "thumbhash": "lSgONQh3h4+HiIeHh4aId3h/ivd3",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/2022-12-13-320-3a57859b.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/2022-12-13-480-bd184956.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/2022-12-13-640-ea9e8789.jpg"
         },
         {
           "w": 960,
@@ -31,8 +39,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/2022-12-13-320-14ecaa47.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/2022-12-13-480-981472fd.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/2022-12-13-640-feaaae9e.avif"
         },
         {
           "w": 960,
@@ -44,7 +60,7 @@
         }
       ],
       "og": "https://img.vancura.photos/2022-12-13-og-514d26a4.jpg",
-      "inputHash": "e399a4dfa32b9acbd1a830f921f094bb7cdf53b84de4f4021a4200e9ae3d9ed2"
+      "inputHash": "0d54630f14578d67321a4985e312a3568aa28bc7f69ee7a2797179875584e1cc"
     },
     {
       "slug": "akamai",
@@ -54,8 +70,16 @@
       "thumbhash": "x/cFBAAEWph3l6Rqt2ZVE2DIBA==",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/akamai-320-e0a98879.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/akamai-480-debdbfc7.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/akamai-640-6deb132d.jpg"
         },
         {
           "w": 960,
@@ -72,8 +96,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/akamai-320-1af68186.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/akamai-480-b0895ba3.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/akamai-640-77c28652.avif"
         },
         {
           "w": 960,
@@ -85,18 +117,26 @@
         }
       ],
       "og": "https://img.vancura.photos/akamai-og-030bbe6f.jpg",
-      "inputHash": "6a540adaf4e1ae8653f521382464fd12da872dcacb3476b88339e26c76ce1e52"
+      "inputHash": "6e5de097e38f59fbd580100b99a426ace10ac5ad74f2653d7f9dd77e26055a61"
     },
     {
       "slug": "almost-spring",
       "width": 3979,
       "height": 4953,
       "hdr": false,
-      "thumbhash": "5vcJBgB5ePeXeKh3d313ipc4DLazCBk=",
+      "thumbhash": "5vcJBgB5ePeXeKh3d313ipc4sFyzCSg=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/almost-spring-320-ad3e774e.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/almost-spring-480-2696cbf2.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/almost-spring-640-b8eddc17.avif"
         },
         {
           "w": 960,
@@ -117,7 +157,7 @@
       ],
       "feed": "https://img.vancura.photos/almost-spring-1600-04de659e.jpg",
       "og": "https://img.vancura.photos/almost-spring-og-63d42f1e.jpg",
-      "inputHash": "4ff8cad8dca547b784a05c57f78f4d6a813ba87c4b9686468da6285ceb0f000b"
+      "inputHash": "e2543458a65781451c4c3caa36dfc1446e38baeeacb620c1a18e62b445a3d970"
     },
     {
       "slug": "angel-and-devil-in-prague",
@@ -127,8 +167,16 @@
       "thumbhash": "l+cJDwJ5d4iPiHh3hxh3d4eIqqkJap8D",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/angel-and-devil-in-prague-320-d6930528.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/angel-and-devil-in-prague-480-d0095012.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/angel-and-devil-in-prague-640-d01a43e9.jpg"
         },
         {
           "w": 960,
@@ -149,8 +197,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/angel-and-devil-in-prague-320-8b9da6bf.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/angel-and-devil-in-prague-480-612470b4.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/angel-and-devil-in-prague-640-9475ed34.avif"
         },
         {
           "w": 960,
@@ -162,7 +218,7 @@
         }
       ],
       "og": "https://img.vancura.photos/angel-and-devil-in-prague-og-99bb17f7.jpg",
-      "inputHash": "4b934567742412021940ad6091d4a92354d182fcb72b3d415d9713f496e040d8"
+      "inputHash": "5dcfeb61f5e8a8ba0a47f30b11292e4258a34390525757c392efdf348f7e2915"
     },
     {
       "slug": "berliner-dom",
@@ -172,8 +228,16 @@
       "thumbhash": "BwgGDgA4eId4hweXd3eId4hnF3hwgQc=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/berliner-dom-320-83f529e9.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/berliner-dom-480-c4a7ce3f.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/berliner-dom-640-2b391901.jpg"
         },
         {
           "w": 960,
@@ -194,8 +258,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/berliner-dom-320-325e699c.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/berliner-dom-480-1a302173.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/berliner-dom-640-3de50c0a.avif"
         },
         {
           "w": 960,
@@ -207,7 +279,7 @@
         }
       ],
       "og": "https://img.vancura.photos/berliner-dom-og-4bb3ae85.jpg",
-      "inputHash": "fd46e5fc988684e538281f93ab94ec4eec9a12caa46f644b9f543b102dff0065"
+      "inputHash": "cc941c316405cb6d1644404ae933f11e87f6b490349830a573516babac1a7481"
     },
     {
       "slug": "camel-pasa",
@@ -217,8 +289,16 @@
       "thumbhash": "UggKDQJol4l2CIdol4Z4d+WosGB1",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/camel-pasa-320-1aff8fb8.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/camel-pasa-480-e8e7027c.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/camel-pasa-640-ce6ab5cb.avif"
         },
         {
           "w": 960,
@@ -239,7 +319,7 @@
       ],
       "feed": "https://img.vancura.photos/camel-pasa-1600-bf7f86f7.jpg",
       "og": "https://img.vancura.photos/camel-pasa-og-0d2634fb.jpg",
-      "inputHash": "c9b7740054131d5953338b3689bc5f12ca531b6e7fbedc4b04a171534810ac6a"
+      "inputHash": "f4d7ee065bc840fdedf0881a818ae9f26df05289e5992b2c26c12b2118fc35d6"
     },
     {
       "slug": "chania",
@@ -249,8 +329,16 @@
       "thumbhash": "nLYFJwZ3d3d+h4iAiOiIJ4h8pAmnmnAK",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/chania-320-184ab515.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/chania-480-bc23d7c8.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/chania-640-a1b0d2b6.avif"
         },
         {
           "w": 960,
@@ -271,18 +359,26 @@
       ],
       "feed": "https://img.vancura.photos/chania-1600-3e0b0d4a.jpg",
       "og": "https://img.vancura.photos/chania-og-33d0d41b.jpg",
-      "inputHash": "9eaba92f6eb1d8a4a181ffe37683e937979506ab32aed860dd6b62c9abecc221"
+      "inputHash": "21b506d72cd1f648c4c6bb3fd0ef1f2b62e4c9062e87c5ade7ef509b3a6a01c8"
     },
     {
       "slug": "chondros-kavos",
       "width": 3888,
       "height": 3276,
       "hdr": true,
-      "thumbhash": "z/cFDoJ5eXePeId8hxh3p3eBeI+D9zg=",
+      "thumbhash": "z/cFDoJ5eXePeId8hyh3p3eBeI+D9zg=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/chondros-kavos-320-74b1f1ea.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/chondros-kavos-480-616eee2c.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/chondros-kavos-640-7dddbbc6.jpg"
         },
         {
           "w": 960,
@@ -303,8 +399,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/chondros-kavos-320-1c3b980d.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/chondros-kavos-480-8b6aee63.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/chondros-kavos-640-3f0eb559.avif"
         },
         {
           "w": 960,
@@ -316,7 +420,7 @@
         }
       ],
       "og": "https://img.vancura.photos/chondros-kavos-og-db38952d.jpg",
-      "inputHash": "f45f721b8c71dbb0d25eebabb3ef14546c68ac0bf4d3c2bc47bf2588015ce2d6"
+      "inputHash": "0b1841d1b9034c3120dc20a2eeb9af29d2574695646fd310bfca3a223c6e2c45"
     },
     {
       "slug": "downpour",
@@ -326,8 +430,16 @@
       "thumbhash": "nPcJDwB3p3dwiIeOd1d4eIeJVfpIx0AG",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/downpour-320-a4779f48.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/downpour-480-58df7508.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/downpour-640-48e22cfe.jpg"
         },
         {
           "w": 960,
@@ -348,8 +460,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/downpour-320-4b5036a2.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/downpour-480-97acd4c5.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/downpour-640-88861f91.avif"
         },
         {
           "w": 960,
@@ -361,7 +481,7 @@
         }
       ],
       "og": "https://img.vancura.photos/downpour-og-0f169987.jpg",
-      "inputHash": "080efe0f39044a151453d98db4983d674e2bf2ee2e47077ef5fae6fbd606aee3"
+      "inputHash": "5699f0ef6141ce4d258830a8c75c8d47664919ccbfb20d822956b637d89a1166"
     },
     {
       "slug": "dunes-of-leba",
@@ -371,8 +491,16 @@
       "thumbhash": "VRgKFwJHmGiMh3iAelaIp2d3dYUHVoUA",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/dunes-of-leba-320-6b44ad3d.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/dunes-of-leba-480-674181dc.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/dunes-of-leba-640-5b37d980.avif"
         },
         {
           "w": 960,
@@ -393,7 +521,7 @@
       ],
       "feed": "https://img.vancura.photos/dunes-of-leba-1600-46fc8945.jpg",
       "og": "https://img.vancura.photos/dunes-of-leba-og-442c9c1b.jpg",
-      "inputHash": "416e7322e028d9a5f5c94fcb5170a3d329b8d9f0f71242b25831b555a6905728"
+      "inputHash": "497d2e7a84370c57fc3cda5a064488e32784a86399734ca26571de0715eb248c"
     },
     {
       "slug": "election-night",
@@ -403,8 +531,16 @@
       "thumbhash": "zvcNDoKGh4h/h4h6d5h3h4h3d4CHB1g=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/election-night-320-c0b48238.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/election-night-480-78d4fae3.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/election-night-640-46a21a73.avif"
         },
         {
           "w": 960,
@@ -425,18 +561,26 @@
       ],
       "feed": "https://img.vancura.photos/election-night-1600-31dea1ea.jpg",
       "og": "https://img.vancura.photos/election-night-og-1554bfb9.jpg",
-      "inputHash": "761c212c1511d6de450913d164b42376508e51cd5c46fd461fda568f64c05450"
+      "inputHash": "8094e593762c93e6f6e28590567fbd28fe770ae2d8aa2399830ce0095201aa65"
     },
     {
       "slug": "erlabrunn-brucke",
       "width": 3988,
       "height": 6000,
       "hdr": true,
-      "thumbhash": "0TgGDQIoV3uGF4dYh3BZeDd+cPYH",
+      "thumbhash": "0TgGDQIoV3uGF4dYh3BZeCd+cPUH",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-320-62020bc9.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/erlabrunn-brucke-480-11587a33.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-640-fcd339ff.jpg"
         },
         {
           "w": 960,
@@ -457,8 +601,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-320-bd19c2d5.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/erlabrunn-brucke-480-1c77a368.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/erlabrunn-brucke-640-b9d04133.avif"
         },
         {
           "w": 960,
@@ -470,18 +622,26 @@
         }
       ],
       "og": "https://img.vancura.photos/erlabrunn-brucke-og-bdd77535.jpg",
-      "inputHash": "3bc0f28c6205e92e89e26d35e61db43d8cec982f72c56991d8266246e64287a1"
+      "inputHash": "ed89b9f9ca66ce599e8520c4356ab8c14e69d6d535498a6d46183ff5d0e8a76f"
     },
     {
       "slug": "heatwave-3",
       "width": 3633,
       "height": 3996,
       "hdr": true,
-      "thumbhash": "4/cFDgJbWwqUdehreHSaQrlFeHRQ+xk=",
+      "thumbhash": "4vcFDgJbWwqUdehreHSaQrlFeHRQ+xk=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/heatwave-3-320-a19948c1.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/heatwave-3-480-369aec87.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/heatwave-3-640-5951bd6d.jpg"
         },
         {
           "w": 960,
@@ -502,8 +662,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/heatwave-3-320-5df3777a.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/heatwave-3-480-390d0938.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/heatwave-3-640-b8e63b9e.avif"
         },
         {
           "w": 960,
@@ -515,7 +683,7 @@
         }
       ],
       "og": "https://img.vancura.photos/heatwave-3-og-9a0a4539.jpg",
-      "inputHash": "f6d7588110f44ce04b806910ddb7598b89e63165ce21e58b1c2f4e0daa2676f0"
+      "inputHash": "19fa039ff143cbd15e0573e9a76149d1696f72022e0f9c342e6467c89d9dad87"
     },
     {
       "slug": "high-voltage",
@@ -525,8 +693,16 @@
       "thumbhash": "DQgKDwIIpliIdohxiIh3l3h3aGDIB4cI",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/high-voltage-320-8c9234e4.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/high-voltage-480-19080740.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/high-voltage-640-7ea4b728.avif"
         },
         {
           "w": 960,
@@ -547,18 +723,26 @@
       ],
       "feed": "https://img.vancura.photos/high-voltage-1600-87936cfe.jpg",
       "og": "https://img.vancura.photos/high-voltage-og-8ab5b80a.jpg",
-      "inputHash": "36f65781ce4a42eae650a27535130204a894fedf18a150d8b3db487716cdd68a"
+      "inputHash": "3b12f5ad58712d3dd3f810150690fde64fdf58d3265b14f0bb90281b5719add8"
     },
     {
       "slug": "horizon-22-1",
       "width": 2620,
       "height": 3851,
       "hdr": false,
-      "thumbhash": "zvcNDQBphnd4B5ZZZ4inmEqEz1L5",
+      "thumbhash": "z/cNDQBphnd4B5ZZZ4inmEqEz1L5",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/horizon-22-1-320-6c93b6db.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/horizon-22-1-480-7d06f571.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/horizon-22-1-640-43435118.avif"
         },
         {
           "w": 960,
@@ -579,7 +763,7 @@
       ],
       "feed": "https://img.vancura.photos/horizon-22-1-1600-c0e38202.jpg",
       "og": "https://img.vancura.photos/horizon-22-1-og-3864324f.jpg",
-      "inputHash": "51dd26cb04d05f6b48e4b80d9c2e095d58d639de1ec099beec6fb910c9d1f9db"
+      "inputHash": "8d54bb649cb74316b411ffc6f8d9567da2b37662e5bc35803d65459d462efff3"
     },
     {
       "slug": "horizon-22-2",
@@ -589,8 +773,16 @@
       "thumbhash": "l/cRC4B1eHdvh6d3qAGaCKE=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/horizon-22-2-320-073edc79.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/horizon-22-2-480-171fa254.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/horizon-22-2-640-c5dc8c8f.avif"
         },
         {
           "w": 960,
@@ -611,18 +803,26 @@
       ],
       "feed": "https://img.vancura.photos/horizon-22-2-1600-122c3f5b.jpg",
       "og": "https://img.vancura.photos/horizon-22-2-og-77f522fb.jpg",
-      "inputHash": "b9111d1a84347471f1c30daedb1ae31f499191efe4a6b54d0a5a495c9001b064"
+      "inputHash": "6fb4f98bb86a345b55aa19d2d35f3299ed5f7869bf835fa0dc63687966ccf9f2"
     },
     {
       "slug": "jewish-museum-berlin",
       "width": 3843,
       "height": 6066,
       "hdr": true,
-      "thumbhash": "w/cFBAAniHcI14a4iFgIp4dwSQ==",
+      "thumbhash": "xPcFBAAniHcI14a4iFgHt3dwSQ==",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/jewish-museum-berlin-320-d9cce56f.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/jewish-museum-berlin-480-224e79e4.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/jewish-museum-berlin-640-abe8858e.jpg"
         },
         {
           "w": 960,
@@ -643,8 +843,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/jewish-museum-berlin-320-814f53c9.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/jewish-museum-berlin-480-2d0f955b.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/jewish-museum-berlin-640-0b5b153a.avif"
         },
         {
           "w": 960,
@@ -656,7 +864,7 @@
         }
       ],
       "og": "https://img.vancura.photos/jewish-museum-berlin-og-8cd9b389.jpg",
-      "inputHash": "31c58e48572104931a9887f945c800d0ac608f4d28e9fdf1aeb1c735dff6db66"
+      "inputHash": "7c41f8afa3c2bcaf1dce73518f450c3605887d335517924b1804a45223b34918"
     },
     {
       "slug": "just-dont-trust-them",
@@ -666,8 +874,16 @@
       "thumbhash": "SfcFDoQDiUt3d4iRa2aYl1h4CYqCkDg=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/just-dont-trust-them-320-cbffd6bd.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/just-dont-trust-them-480-c5e7b273.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/just-dont-trust-them-640-5a87e6b4.jpg"
         },
         {
           "w": 960,
@@ -688,8 +904,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/just-dont-trust-them-320-dbd10cbb.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/just-dont-trust-them-480-340ab8d4.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/just-dont-trust-them-640-0645de14.avif"
         },
         {
           "w": 960,
@@ -701,18 +925,26 @@
         }
       ],
       "og": "https://img.vancura.photos/just-dont-trust-them-og-e8b73fd2.jpg",
-      "inputHash": "a2e32da7d4923e893db745d26b174ac40d3ad7299184dcb2061410512fbf3232"
+      "inputHash": "8f033ccc963dbb1c3d0ab57ab277c48697d4ef927e200cec76d419f07773b177"
     },
     {
       "slug": "klasterecky-viadukt",
       "width": 3466,
       "height": 4034,
       "hdr": true,
-      "thumbhash": "zvcNBgAGi8ZXiHhoh4p3h6iH+ZSjD7U=",
+      "thumbhash": "DvgNBgAGi7ZXiHhoh4p3h6iHfBAOWJo=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/klasterecky-viadukt-320-73d1bd73.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/klasterecky-viadukt-480-ac854323.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/klasterecky-viadukt-640-0edb6f3c.jpg"
         },
         {
           "w": 960,
@@ -733,8 +965,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/klasterecky-viadukt-320-3f5545bd.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/klasterecky-viadukt-480-72ad0586.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/klasterecky-viadukt-640-9f17abb4.avif"
         },
         {
           "w": 960,
@@ -746,18 +986,26 @@
         }
       ],
       "og": "https://img.vancura.photos/klasterecky-viadukt-og-ee3ac7ee.jpg",
-      "inputHash": "bf640c8290e45b1d2b39c07f978f8e609b0ced45e9e73907502010a2bc606150"
+      "inputHash": "f6e5acaeb082dec7214e2c7b5206cb4ddb2e1b245c7cb7995a1c5ae9d3228e5b"
     },
     {
       "slug": "la-defense-1",
       "width": 3971,
       "height": 2570,
       "hdr": false,
-      "thumbhash": "7/cBBYBZWJ0vWXmAlOh3gWtftPc3",
+      "thumbhash": "7/cBBYBZWJ0vWXmAlOh3gWtftPdH",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/la-defense-1-320-e9f5b175.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/la-defense-1-480-60fd184c.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/la-defense-1-640-290483c7.avif"
         },
         {
           "w": 960,
@@ -778,7 +1026,7 @@
       ],
       "feed": "https://img.vancura.photos/la-defense-1-1600-4e7d12f1.jpg",
       "og": "https://img.vancura.photos/la-defense-1-og-37c97292.jpg",
-      "inputHash": "7fa00099f680e81232a51ec6a0b19bb9a89ea1f905341e83fc5fbcab3e48865c"
+      "inputHash": "ae851d568975329ee574a5334b09dab9924c08633561c37d0506811ae2d82a34"
     },
     {
       "slug": "last-light",
@@ -788,8 +1036,16 @@
       "thumbhash": "SggKFwJ3iHiPd3eHiFeHeHeIiPYoaH4A",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/last-light-320-afc0006b.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/last-light-480-e30ecfdc.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/last-light-640-cf7aa4e6.jpg"
         },
         {
           "w": 960,
@@ -810,8 +1066,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/last-light-320-9965e9e4.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/last-light-480-bbaf206c.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/last-light-640-17302613.avif"
         },
         {
           "w": 960,
@@ -823,18 +1087,26 @@
         }
       ],
       "og": "https://img.vancura.photos/last-light-og-641e485a.jpg",
-      "inputHash": "1853a69116615c9a03c2d7cb9772ff4f804874316db297e10f645a4cfa84a523"
+      "inputHash": "2bed5f28a01ac48200b543e13333203fc7cb8f358aaf34cf49efd86d4fedc122"
     },
     {
       "slug": "last-train-to-rakovnik",
       "width": 6683,
       "height": 5839,
       "hdr": true,
-      "thumbhash": "y+cFLoZKiHeMeIeEeAiYZ4Z7eHCIB3c=",
+      "thumbhash": "y+cFLoZKiHeMeIeEeAiIZ4Z7eHCIB3c=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-320-67a75b74.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/last-train-to-rakovnik-480-4c442d61.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-640-c2cef975.jpg"
         },
         {
           "w": 960,
@@ -855,8 +1127,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-320-975bac35.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/last-train-to-rakovnik-480-fa75f1ac.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/last-train-to-rakovnik-640-c2461730.avif"
         },
         {
           "w": 960,
@@ -868,7 +1148,7 @@
         }
       ],
       "og": "https://img.vancura.photos/last-train-to-rakovnik-og-c101378c.jpg",
-      "inputHash": "1f47dbbe3fc0238a341c0ffc43523c68a4ac1cd4953b515583cdb52cb192501b"
+      "inputHash": "239bfc06aebd4c6206b6396ac4431312da5a840cf293d9c95e9b8d6008b6ca09"
     },
     {
       "slug": "memorial-to-the-murdered-jews-of-europe",
@@ -878,8 +1158,16 @@
       "thumbhash": "0vcJDQKOeI91d3aJmId4eK948ZoX",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/memorial-to-the-murdered-jews-of-europe-320-14044bf6.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/memorial-to-the-murdered-jews-of-europe-480-f2332970.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/memorial-to-the-murdered-jews-of-europe-640-98d548f9.avif"
         },
         {
           "w": 960,
@@ -900,18 +1188,26 @@
       ],
       "feed": "https://img.vancura.photos/memorial-to-the-murdered-jews-of-europe-1600-cf5cb476.jpg",
       "og": "https://img.vancura.photos/memorial-to-the-murdered-jews-of-europe-og-b48d7651.jpg",
-      "inputHash": "b6cc35fcf14bcdd67afdc6819901a5c767043fd72180bed390a2056ae04c326a"
+      "inputHash": "e692fb1559749ba0446b60ef254698d9e1ad0532110552ae04babd09b5832727"
     },
     {
       "slug": "noise-4",
       "width": 3519,
       "height": 5939,
       "hdr": true,
-      "thumbhash": "yAcGDAAJl1aIiIM6h3kGnYRwNw==",
+      "thumbhash": "yAcGDAAJl1aIiIM6h3kGnYRwRw==",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/noise-4-320-648507e3.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/noise-4-480-c0dbacaf.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/noise-4-640-ddddb085.jpg"
         },
         {
           "w": 960,
@@ -932,8 +1228,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/noise-4-320-35beb1b9.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/noise-4-480-1aead78d.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/noise-4-640-a2c03154.avif"
         },
         {
           "w": 960,
@@ -945,7 +1249,7 @@
         }
       ],
       "og": "https://img.vancura.photos/noise-4-og-0ae05dbb.jpg",
-      "inputHash": "c1d1b21b77060be2dc27f8df11b61da70021dec1c3f55ff27523c91ff32ac4c0"
+      "inputHash": "5bb3141a3c54067b9082b7a70270d2d522f2b1da7d1c8d470298af26d9be2b68"
     },
     {
       "slug": "ok-0680",
@@ -955,8 +1259,16 @@
       "thumbhash": "ITsODgB2d/d3d3eIeHd3iHeHcoowugk=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/ok-0680-320-82f83321.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/ok-0680-480-40ffe4ab.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/ok-0680-640-81d36ab4.avif"
         },
         {
           "w": 960,
@@ -977,18 +1289,26 @@
       ],
       "feed": "https://img.vancura.photos/ok-0680-1600-b261872f.jpg",
       "og": "https://img.vancura.photos/ok-0680-og-804382b1.jpg",
-      "inputHash": "9a0c7e31d7b8059b8fe0dc97f27e3f312e4ab0d78491d0bbe4cbb216667706c6"
+      "inputHash": "1d9f371827e1da24ee07097fd5100bd54e36a99675a0bb111c921dccc6dc2db3"
     },
     {
       "slug": "ostravice",
       "width": 4078,
       "height": 5426,
       "hdr": false,
-      "thumbhash": "F/gJBQBodomHB3nXd3VoqPy0a/9F",
+      "thumbhash": "FwgKBQBodomHB3nXd3VoqOU8bzCO",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/ostravice-320-089352c5.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/ostravice-480-8982eae1.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/ostravice-640-554b1222.avif"
         },
         {
           "w": 960,
@@ -1009,7 +1329,7 @@
       ],
       "feed": "https://img.vancura.photos/ostravice-1600-cb921388.jpg",
       "og": "https://img.vancura.photos/ostravice-og-b8ed32d3.jpg",
-      "inputHash": "07343ea00fa97d85f56ada19f906a16ee90fc9ed287afd4fbea4e93f0c9071f9"
+      "inputHash": "d086599700d917cf65f22aa1d4ade4ae97e5846cfebd9d9f897f57af27d8a4d3"
     },
     {
       "slug": "perseids",
@@ -1019,8 +1339,16 @@
       "thumbhash": "zecFBQB3d3yHB3doiIV4iH+l1KgJ",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/perseids-320-51376b4e.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/perseids-480-2a6973c6.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/perseids-640-06a65870.avif"
         },
         {
           "w": 960,
@@ -1041,18 +1369,26 @@
       ],
       "feed": "https://img.vancura.photos/perseids-1600-f8af3eda.jpg",
       "og": "https://img.vancura.photos/perseids-og-5ad7ba50.jpg",
-      "inputHash": "96daab44818586fc1fb589075fd2e4692ec73e06fc90df10f8ab3217468b908c"
+      "inputHash": "bac5122590c4c8e01e8f4108ccfee0269057d86bd93e78dd4f58d8d45940dc18"
     },
     {
       "slug": "pinkas-synagogue",
       "width": 5915,
       "height": 3507,
       "hdr": false,
-      "thumbhash": "GPgJBIBlaYZgZ4eGqXedT7lE9w==",
+      "thumbhash": "GAgKBIBlaYZgZ4eGqXdwaAbyyQ==",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/pinkas-synagogue-320-dd954b88.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/pinkas-synagogue-480-fcb8b1c1.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/pinkas-synagogue-640-3bdde682.avif"
         },
         {
           "w": 960,
@@ -1073,7 +1409,7 @@
       ],
       "feed": "https://img.vancura.photos/pinkas-synagogue-1600-39f65fb7.jpg",
       "og": "https://img.vancura.photos/pinkas-synagogue-og-2712fbfa.jpg",
-      "inputHash": "f11b6e3c84e45c03c5a2acb85fef935fbb0b270bfab1c8f06cc800d8dd08cb0d"
+      "inputHash": "94bdc9f9278d53fada6667e693b15de4d48d2f451929d8f7429b4afc70a78fd5"
     },
     {
       "slug": "pod",
@@ -1083,8 +1419,16 @@
       "thumbhash": "z/cFB4D+SIibdoZ7dRaHuGh39psM0HwD",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/pod-320-7655ef82.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/pod-480-6eab566c.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/pod-640-e8b75cb6.jpg"
         },
         {
           "w": 960,
@@ -1105,8 +1449,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/pod-320-8999f02f.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/pod-480-3655d6d7.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/pod-640-981d86b9.avif"
         },
         {
           "w": 960,
@@ -1118,7 +1470,7 @@
         }
       ],
       "og": "https://img.vancura.photos/pod-og-78d72cef.jpg",
-      "inputHash": "0eaa93ce073a6ff152a0dcbe7cf96156e37e51906db6a7be261047137f45bfa4"
+      "inputHash": "91ed869877b00b9ef14f8704d6cd0e48859a028cb0884e1e531d3cd124488027"
     },
     {
       "slug": "railways-1",
@@ -1128,8 +1480,16 @@
       "thumbhash": "0tYFJYaodniPeXeLaLiJfWdweAZ3",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/railways-1-320-53309dd8.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/railways-1-480-0244df40.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/railways-1-640-ff8d0002.jpg"
         },
         {
           "w": 960,
@@ -1150,8 +1510,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/railways-1-320-0eb51700.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/railways-1-480-f24f7d53.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/railways-1-640-04002331.avif"
         },
         {
           "w": 960,
@@ -1163,18 +1531,26 @@
         }
       ],
       "og": "https://img.vancura.photos/railways-1-og-21ab8357.jpg",
-      "inputHash": "b879f211a308472e7c74853139b2b1c9327009e4b6ee61abeff398939802b26e"
+      "inputHash": "450dbbfd49bd11cdbb627520700b22b0eb9d246d5539e1380ac921edbd57983a"
     },
     {
       "slug": "railways-2",
       "width": 2645,
       "height": 2856,
       "hdr": true,
-      "thumbhash": "0vcFDwLSfGeXqGivVLh4xndoaQmJhpAH",
+      "thumbhash": "0vcFDgLSfHeJivZKhYtnfIeWlpBoCHk=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/railways-2-320-141967ac.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/railways-2-480-14a2994b.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/railways-2-640-c7a60889.jpg"
         },
         {
           "w": 960,
@@ -1195,8 +1571,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/railways-2-320-59e894c2.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/railways-2-480-224746b6.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/railways-2-640-30b4096e.avif"
         },
         {
           "w": 960,
@@ -1208,18 +1592,26 @@
         }
       ],
       "og": "https://img.vancura.photos/railways-2-og-adee8227.jpg",
-      "inputHash": "fc9f62d30755d0fc6aad0f3e418b8a6f1cc1070c696552bd70fb7f4b7cdd8bc0"
+      "inputHash": "e4a29ea7cbc5dd77ff955a0dc9d16fd894fbb6e6d9226d2f13f69fd764e5dade"
     },
     {
       "slug": "rauchpause",
       "width": 5201,
       "height": 4000,
       "hdr": false,
-      "thumbhash": "CAgGDYAzbKWAmHeIWSiZaYKgCxia",
+      "thumbhash": "CAgGDYAzbKWAmHeIWSiZeYKgCxia",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/rauchpause-320-fe21ff70.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/rauchpause-480-cbb348fe.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/rauchpause-640-4951669b.avif"
         },
         {
           "w": 960,
@@ -1240,7 +1632,7 @@
       ],
       "feed": "https://img.vancura.photos/rauchpause-1600-ec230ed4.jpg",
       "og": "https://img.vancura.photos/rauchpause-og-2cd1be2a.jpg",
-      "inputHash": "7ba5d39454ef539ee109691e12c322eb0dc29bc94579eded37ca0cbc3e953a82"
+      "inputHash": "ed0c5d32ff421b99dcf5614c3336b155b53646e37c29b1411f7cd79fdd542e81"
     },
     {
       "slug": "rybnik-svet",
@@ -1250,8 +1642,16 @@
       "thumbhash": "2fcJBIA1eHd7h3eQeIhXdUAjBw==",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/rybnik-svet-320-085206a5.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/rybnik-svet-480-514b5427.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/rybnik-svet-640-f2960fd0.avif"
         },
         {
           "w": 960,
@@ -1272,7 +1672,7 @@
       ],
       "feed": "https://img.vancura.photos/rybnik-svet-1600-c5b74b2e.jpg",
       "og": "https://img.vancura.photos/rybnik-svet-og-d36c1f58.jpg",
-      "inputHash": "129431640d0b55233dbba93e8148583104740d73e00f32f66ff3877e2f4b2ebd"
+      "inputHash": "062dc39a170dfe9b4415a5bf47d8b1a4f2e4d45714d1481d3e9ac6e8883c10d6"
     },
     {
       "slug": "shinda",
@@ -1282,8 +1682,16 @@
       "thumbhash": "DggGBwAEi2d8hoaSandoaHh294ppv5YI",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/shinda-320-f2324673.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/shinda-480-7ba513ce.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/shinda-640-c1103c42.avif"
         },
         {
           "w": 960,
@@ -1304,18 +1712,26 @@
       ],
       "feed": "https://img.vancura.photos/shinda-1600-fae297a6.jpg",
       "og": "https://img.vancura.photos/shinda-og-74135dc6.jpg",
-      "inputHash": "88c2a263f9896fd073a22f56761936a0a058521af56cff3d34be7742dfea09e6"
+      "inputHash": "eb703d6ac8cf87b7c314c292d40263d094711525923a254d66b376cda1920c0b"
     },
     {
       "slug": "signal-festival-2025-2",
       "width": 3903,
       "height": 5918,
       "hdr": true,
-      "thumbhash": "iOcFDQI6g694V4dHd4iXiPMxWg2l",
+      "thumbhash": "iOcFDQI6c694V4dHd4iXiPMxWg2l",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/signal-festival-2025-2-320-8e95a641.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/signal-festival-2025-2-480-1ee2ba03.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/signal-festival-2025-2-640-8dea51c2.jpg"
         },
         {
           "w": 960,
@@ -1336,8 +1752,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/signal-festival-2025-2-320-69334d85.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/signal-festival-2025-2-480-d4f96c2a.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/signal-festival-2025-2-640-895d6977.avif"
         },
         {
           "w": 960,
@@ -1349,7 +1773,7 @@
         }
       ],
       "og": "https://img.vancura.photos/signal-festival-2025-2-og-a23e8aeb.jpg",
-      "inputHash": "3127d84d920377ea0125a98f7595bc0ac3df509b8cd7d54e37e24a7d0b4b9475"
+      "inputHash": "758ce046d4dc1051cff45441b6f9ab1c24e52aa6889245fc6419fbf3080b7692"
     },
     {
       "slug": "slippery-road",
@@ -1359,8 +1783,16 @@
       "thumbhash": "0ucJDgJYeQmHeJeHh4d4eId4FopQsBg=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/slippery-road-320-aa4b6115.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/slippery-road-480-c3df9984.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/slippery-road-640-793be58a.jpg"
         },
         {
           "w": 960,
@@ -1381,8 +1813,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/slippery-road-320-1054e26e.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/slippery-road-480-545492f8.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/slippery-road-640-5c660cb3.avif"
         },
         {
           "w": 960,
@@ -1394,7 +1834,7 @@
         }
       ],
       "og": "https://img.vancura.photos/slippery-road-og-7c715be2.jpg",
-      "inputHash": "5f286e4bf068cf2d97f0af74df4391eb273793f685a4b166b6f611d8041de884"
+      "inputHash": "28e3976af905635d4710f31a4c088bab016639288056b9b094f3ca83b82012e9"
     },
     {
       "slug": "standing-with-ukraine",
@@ -1404,8 +1844,16 @@
       "thumbhash": "CQgGDoI4qFeAeYd5iHeIV4eJaHCLBbc=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/standing-with-ukraine-320-2d94b465.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/standing-with-ukraine-480-d91485d9.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/standing-with-ukraine-640-786c6a82.jpg"
         },
         {
           "w": 960,
@@ -1426,8 +1874,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/standing-with-ukraine-320-1b6f6475.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/standing-with-ukraine-480-8c88c577.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/standing-with-ukraine-640-e7755fa8.avif"
         },
         {
           "w": 960,
@@ -1439,18 +1895,26 @@
         }
       ],
       "og": "https://img.vancura.photos/standing-with-ukraine-og-70f61be5.jpg",
-      "inputHash": "8239778ee43e1db3d8613a6c9e9f3306a2c4524a6332ef44c41b07be493c0dcb"
+      "inputHash": "531fffb7749dba4a7d01b6fce0aa42d286b39206011f2d1126a3aa6411137eda"
     },
     {
       "slug": "street-show",
       "width": 4326,
       "height": 3653,
       "hdr": true,
-      "thumbhash": "CwgGDoIHt1l5hHqEhlmYZ6hkc5hQqQg=",
+      "thumbhash": "CggGDoIHt1l5hHqEhlmYZ6hkc5hQqQg=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/street-show-320-a415e07a.jpg"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/street-show-480-c12d62ce.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/street-show-640-6ede2d62.jpg"
         },
         {
           "w": 960,
@@ -1471,8 +1935,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/street-show-320-a582b643.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/street-show-480-6b7ca5bd.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/street-show-640-e45ee5fc.avif"
         },
         {
           "w": 960,
@@ -1484,7 +1956,7 @@
         }
       ],
       "og": "https://img.vancura.photos/street-show-og-f64ed32e.jpg",
-      "inputHash": "c5e532f2b1378137fae2cd8ce81858fe3d2997e1fc7b0c0460608f617e02d49e"
+      "inputHash": "37b15442de3c28abb8ee57d1ab1bba5d0dfa531cf9116d83c759d464eaa5e3bb"
     },
     {
       "slug": "summer-2025-memories-2",
@@ -1494,8 +1966,16 @@
       "thumbhash": "UecJHYJBh3hvd3eIZ6eIpb9z8SwH",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/summer-2025-memories-2-320-0659a4d8.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/summer-2025-memories-2-480-14e01bf8.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/summer-2025-memories-2-640-71696a53.jpg"
         },
         {
           "w": 960,
@@ -1516,8 +1996,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/summer-2025-memories-2-320-63dfa1e3.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/summer-2025-memories-2-480-fc7c5ada.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/summer-2025-memories-2-640-43ed7f9d.avif"
         },
         {
           "w": 960,
@@ -1529,18 +2017,26 @@
         }
       ],
       "og": "https://img.vancura.photos/summer-2025-memories-2-og-b8e63056.jpg",
-      "inputHash": "917183911fcd9e3d68783501f287d3b07dcf6156afa180c1652911ae5cae7780"
+      "inputHash": "ec813acabeea8842480ff771d27bc1bd1c3203ffef1ebaf0c8ba9e338891a977"
     },
     {
       "slug": "that-way",
       "width": 2400,
       "height": 2400,
       "hdr": false,
-      "thumbhash": "4/cJDwJoeId8iHh0eEh4+JdiXATKEqAM",
+      "thumbhash": "4/cJDwJoeId8iHh0eEh4+JdiXATKIqAM",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/that-way-320-14b16508.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/that-way-480-b0fac009.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/that-way-640-b9c6c087.avif"
         },
         {
           "w": 960,
@@ -1557,18 +2053,26 @@
       ],
       "feed": "https://img.vancura.photos/that-way-1600-7881e0e7.jpg",
       "og": "https://img.vancura.photos/that-way-og-485b4f7a.jpg",
-      "inputHash": "54217b55729744055b330796b15807d1557ce5a60814263a19fecada8612e1b1"
+      "inputHash": "5dcb10439ea5740afbc09421663fdc3296a48ebe967eef95bcae88b067a810e0"
     },
     {
       "slug": "the-shard",
       "width": 2588,
       "height": 3124,
       "hdr": false,
-      "thumbhash": "9PcFBgDnKPdHp2h4iIiId4h3eImfBkg=",
+      "thumbhash": "9PcFBgDnKPdHp2h4iIiId4h3eYuPBzg=",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/the-shard-320-54fdfbcc.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/the-shard-480-0eaa6b98.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/the-shard-640-ed0032e1.avif"
         },
         {
           "w": 960,
@@ -1589,7 +2093,7 @@
       ],
       "feed": "https://img.vancura.photos/the-shard-1600-15adff52.jpg",
       "og": "https://img.vancura.photos/the-shard-og-c4e6f8dd.jpg",
-      "inputHash": "27ed29f74468b1dd1c344f52ef94d3da61870588f83b3f5a435501f7ed3b2abc"
+      "inputHash": "eef53dc9ec03f79b39eff9af797a60066ed4cc372539eafa451fcd17e87522df"
     },
     {
       "slug": "tiger-like",
@@ -1599,8 +2103,16 @@
       "thumbhash": "z/cJDwIKhoiYaId0eYh4d4h3hkA3CHQB",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/tiger-like-320-3db68bb0.jpg"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/tiger-like-480-c25cc10b.jpg"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/tiger-like-640-bae9febe.jpg"
         },
         {
           "w": 960,
@@ -1621,8 +2133,16 @@
       ],
       "thumbs": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/tiger-like-320-c680c8a0.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/tiger-like-480-2dec7429.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/tiger-like-640-079a386b.avif"
         },
         {
           "w": 960,
@@ -1634,7 +2154,7 @@
         }
       ],
       "og": "https://img.vancura.photos/tiger-like-og-72ea29ac.jpg",
-      "inputHash": "820b6d098e929d4d9c4c5ed176369f3b8779f6bcccb9045a89a02e129b21ee5c"
+      "inputHash": "850a788caea7438c3a0453e6c4223eb8338114c252ebadbb15bb6233efb11501"
     },
     {
       "slug": "trosky",
@@ -1644,8 +2164,16 @@
       "thumbhash": "mtgNFQCIiJ9413i3d3mHd4aQtv/a",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/trosky-320-d3c2b281.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/trosky-480-89f3f2fb.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/trosky-640-aad7e533.avif"
         },
         {
           "w": 960,
@@ -1666,7 +2194,7 @@
       ],
       "feed": "https://img.vancura.photos/trosky-1600-3f8aa995.jpg",
       "og": "https://img.vancura.photos/trosky-og-a36ddda0.jpg",
-      "inputHash": "c843e6f1de2916e00d7d0c7f7291b8e8230c2c369416fd18006f3ee817329311"
+      "inputHash": "1b05e32c934a9d78a00adf02e05aac2a9c5bb7d95c3fbb6e13fe4c3b9a4b2e00"
     },
     {
       "slug": "verticals-1",
@@ -1676,8 +2204,16 @@
       "thumbhash": "lucFFQKQin2Ex4i1d6Wnh3+F92d4",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/verticals-1-320-5b6add1d.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/verticals-1-480-2aeb23c3.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/verticals-1-640-1344d055.avif"
         },
         {
           "w": 960,
@@ -1698,7 +2234,7 @@
       ],
       "feed": "https://img.vancura.photos/verticals-1-1600-681d1205.jpg",
       "og": "https://img.vancura.photos/verticals-1-og-1a67279b.jpg",
-      "inputHash": "055a43cf42ce24cf299c8f559fe45fff01c4884db9b4550e4bcb9ddca2c36a6c"
+      "inputHash": "5631a31781d54c7746e5dd5519cdcfe8de2ea9080d82b6d5bad0e0ac9181037b"
     },
     {
       "slug": "vyletni-restaurace-vodnik",
@@ -1708,8 +2244,16 @@
       "thumbhash": "2ucNJwKId3aLiIiPiLh313aGeIcIV4QA",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/vyletni-restaurace-vodnik-320-0cf37ad6.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/vyletni-restaurace-vodnik-480-9a4987d1.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/vyletni-restaurace-vodnik-640-0fbf49d6.avif"
         },
         {
           "w": 960,
@@ -1726,7 +2270,7 @@
       ],
       "feed": "https://img.vancura.photos/vyletni-restaurace-vodnik-1600-3ebe10bd.jpg",
       "og": "https://img.vancura.photos/vyletni-restaurace-vodnik-og-dcb92cff.jpg",
-      "inputHash": "74335302e7d0969ccc41c8be304c37785192173d70cc1f6eef2b35de05cf83f3"
+      "inputHash": "71577636557e5da4dc9133ff260cddbc6eba3b5e0ad7f536293306024fc4d71c"
     },
     {
       "slug": "vysehrad",
@@ -1736,8 +2280,16 @@
       "thumbhash": "mRgeHgKGd/h3iIh5eIZ4d4h3hn9Y+IY=",
       "sources": [
         {
+          "w": 320,
+          "url": "https://img.vancura.photos/vysehrad-320-a6e111f5.avif"
+        },
+        {
           "w": 480,
           "url": "https://img.vancura.photos/vysehrad-480-e2fdc8e1.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/vysehrad-640-4a8e866a.avif"
         },
         {
           "w": 960,
@@ -1758,18 +2310,26 @@
       ],
       "feed": "https://img.vancura.photos/vysehrad-1600-e647ef68.jpg",
       "og": "https://img.vancura.photos/vysehrad-og-29d7dd56.jpg",
-      "inputHash": "3078c4ef0b79d117cf71de1d9a30e297112a4a44aec03eecfacdbf4ac68ae25f"
+      "inputHash": "19ed01ff1bf175fc41cd8586bf45e6884da2d39f365d1451a69db6c159aa2fb5"
     },
     {
       "slug": "well-deserved-view",
       "width": 2303,
       "height": 2303,
       "hdr": false,
-      "thumbhash": "n+cVFwB3eIh/d3iJiFd4d3d3iVf3aX8P",
+      "thumbhash": "n+cVFwB3iIh/d3iJiFd4d3d3iVf3aX8P",
       "sources": [
+        {
+          "w": 320,
+          "url": "https://img.vancura.photos/well-deserved-view-320-a3b4fba2.avif"
+        },
         {
           "w": 480,
           "url": "https://img.vancura.photos/well-deserved-view-480-a8b706be.avif"
+        },
+        {
+          "w": 640,
+          "url": "https://img.vancura.photos/well-deserved-view-640-f263ecf4.avif"
         },
         {
           "w": 960,
@@ -1786,7 +2346,7 @@
       ],
       "feed": "https://img.vancura.photos/well-deserved-view-1600-40ca0d11.jpg",
       "og": "https://img.vancura.photos/well-deserved-view-og-30a03717.jpg",
-      "inputHash": "aacb24da93c3855f5a18a95cc0155489ba743f0e8de3aa40ed37b4a4eb6ece5f"
+      "inputHash": "39cbcfcdec4013a861163458053ba1c4dacdabae5b65278db47f100eb7dc973e"
     }
   ]
 }

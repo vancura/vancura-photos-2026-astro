@@ -42,7 +42,7 @@ wrong.
   it, with the same settings as an SDR photo's small files, listed as `thumbs` in the manifest; an SDR photo has none,
   because its small `sources` already are such files. At 960 px, eight HDR photos took 579 KB instead of 1219 KB as
   gain-map JPEGs, each with a higher SSIM. Quality 60 took 377 KB but lost texture (0.904 against 0.941 on
-  `tiger-like`). The viewer still gets the HDR files. Cost: three more files per HDR photo in R2.
+  `tiger-like`). The viewer still gets the HDR files. Cost: five more files per HDR photo in R2.
 - No AVIF with a gain map, so none for HDR in the viewer: a Safari bug with AVIF gain maps (WebKit 295354) has no public
   fix, and it needs another encoder.
 - The RSS feed shows a 1600 px JPEG, because some feed readers cannot show AVIF: sharp in a reader's column on a 2x
@@ -100,12 +100,27 @@ wrong.
   leave a ragged row. Cost if wrong: slightly ragged rows.
 - The static grid stays invisible until the client layout sets `data-layout` (a `<noscript>` style and a 2 s CSS
   fallback reveal it anyway). Without that, the grid jumped on load (CLS 0.9 with 24 photos). Cost: LCP waits for the
-  module script.
+  module script, but on a slow phone the largest image arrives later than the script.
 - Only one visible `main` landmark on the page at a time.
-- The first grid tile loads with `fetchpriority="high"`.
-- `/photos` scores 97 on mobile Lighthouse with a simulated LCP of 2.6 s, 0.1 s over the 2.5 s target; accepted. The
-  remaining lever is a smaller tile size (a 320 px ladder step: pipeline change, re-render, re-upload). Revisit if
-  Search Console's real-visitor data shows a slow grid.
+- Of the first six grid tiles only the widest loads with `fetchpriority="high"` (owner, 2026-12-27): it is most likely
+  the largest image on the first screen. Marking the first tile too, as before, cost 0.5-0.8 s on a desktop over a slow
+  link.
+- The static grid carries each photo's thumbhash (`data-thumbhash`), not the placeholder image made from it; the client
+  draws them when it lays the grid out (owner, 2026-12-27). As images they were 127 of the page's 137 KB with 47 photos,
+  2.5 KB more per photo, and they were hidden until the script ran anyway. Cost: without JavaScript the tiles are plain
+  until their photos load.
+- `/photos` scores 99-100 on mobile Lighthouse with a simulated LCP of 1.8-2.0 s with 47 photos, under the 2.5 s target.
+  (A local build, images served locally too, 2026-12-28.) To compare changes, slow the connection itself down, with a
+  proxy: Chrome's own throttling shares it equally between files and ignores their priority. Revisit if Search Console's
+  real-visitor data shows a slow grid.
+- Photos are also rendered at 320 and 640 px, for the grid (owner, 2026-12-27). In Chromium with 47 photos, together
+  with the next point, the whole grid went from 1441 to 765 KB on a 1x desktop, 2572 to 2080 KB at iPhone size and 3662
+  to 2335 KB on a 2x laptop. A 720 px step alone was estimated to change little: tiles that use the 480 px file would
+  move up to it. Cost: 140 more files in R2, 5.4 MB.
+- A grid photo keeps the file it has if that has at least 80% of the pixels its tile needs (owner, 2026-12-27). The
+  static page guesses each tile's width, and one to four of the first six photos used to load a second time, at another
+  size, once the client laid the grid out. A photo still on its way is judged when it arrives: until then Chrome leaves
+  `currentSrc` empty.
 - With the info panels hidden, the title and the header links stay available to screen readers (visually clipped), and
   hiding announces "Info hidden. Press I to show."
 - The focus outline is switched by the site (`src/client/focus-outline.ts`), not left to `:focus-visible` alone, which

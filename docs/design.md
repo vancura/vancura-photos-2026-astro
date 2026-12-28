@@ -168,7 +168,7 @@ For each photo:
 
 1. Validate the folder and `photo.yaml` (create the YAML if missing, see above).
 2. Decode sources at 16 bits per channel. HDR: PQ-encoded Display P3 PNG (reject any other cicp). SDR: Display P3 TIFF.
-3. For each width in the ladder (480, 960, 1600, 2560, 3840; never upscale beyond the source width):
+3. For each width in the ladder (320, 480, 640, 960, 1600, 2560, 3840; never upscale beyond the source width):
    - Resize both renditions at 16 bits.
    - Quantise the SDR rendition to 8 bits with dithering (this is where banding is prevented).
    - HDR photos: encode with libultrahdr (API-1: raw HDR intent + raw SDR intent), SDR base tagged Display P3. The gain
@@ -340,9 +340,9 @@ the photo's static page; a static photo page whose own photo is in its markup ju
 
 - Justified layout computed with Flickr's `justified-layout` package from the stored ratios; target row height around
   240 px desktop / 160 px phone (tunable). Recomputed on resize.
-- Every tile renders immediately as a placeholder of the right size (thumbhash, or grey if missing). Images load lazily
-  (`loading="lazy"`, `srcset` picking 480 or 960 by tile size and DPR). Virtualise rows if the grid grows past a few
-  hundred photos.
+- Every tile shows at once as a placeholder of the right size (thumbhash, drawn by the client, or grey if missing).
+  Images load lazily (`loading="lazy"`, `srcset` picking 320 to 1600 by tile size and DPR; a file with 80% of the tile's
+  pixels is kept). Virtualise rows if the grid grows past a few hundred photos.
 - Tiles always show in SDR, at full brightness. No hover effect; keyboard focus shows only the outline.
 - Keyboard: one tile in the tab order at a time (roving tabindex), visible focus outline. Left/Right move in reading
   order; Up/Down move to the tile in the row above/below whose horizontal centre is nearest. Enter or Space opens the

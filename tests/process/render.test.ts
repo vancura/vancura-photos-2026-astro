@@ -64,7 +64,7 @@ test('hdr source yields every ladder width with a gain map, P3 ICC, no EXIF', as
 
     const sizes = files.filter((f) => f.width !== 'og');
 
-    expect(sizes.map((f) => f.width)).toEqual([480, 960, 1600, 2560, 3000]);
+    expect(sizes.map((f) => f.width)).toEqual([320, 480, 640, 960, 1600, 2560, 3000]);
 
     for (const f of sizes) {
         const m = await sharp(f.bytes).metadata();
@@ -85,7 +85,7 @@ test('sdr source yields files without gain map, and no GPS survives', async () =
     const { files } = await renderPhoto(source, meta);
     const sizes = files.filter((f) => f.width !== 'og');
 
-    expect(sizes.map((f) => f.width)).toEqual([480, 960, 1600, 1800]);
+    expect(sizes.map((f) => f.width)).toEqual([320, 480, 640, 960, 1600, 1800]);
 
     for (const f of files) {
         const m = await sharp(f.bytes).metadata();
@@ -191,7 +191,9 @@ test('sdr source yields 10-bit AVIF at every width, in unshifted colours', async
     const { files } = await renderPhoto(source, meta);
 
     expect(files.map((f) => f.name.replace(/-[0-9a-f]{8}\./, '.'))).toEqual([
+        'fixture-320.avif',
         'fixture-480.avif',
+        'fixture-640.avif',
         'fixture-960.avif',
         'fixture-1600.avif',
         'fixture-1800.avif',
@@ -216,14 +218,16 @@ test('hdr source gets a half-size gain map up to 1600 px and a full-size one abo
     const { files } = await renderPhoto(await fixtureHdrPair(1800, 1200), meta);
     const widths = await Promise.all(files.filter((f) => f.width !== 'og').map((f) => gainMapWidth(f.bytes)));
 
-    expect(widths).toEqual([240, 480, 800, 1800]);
+    expect(widths).toEqual([160, 240, 320, 480, 800, 1800]);
 }, 60_000);
 
 test('hdr source also yields SDR AVIF thumbnails up to 1600 px, an sdr source none', async () => {
     const { thumbs = [] } = await renderPhoto(await fixtureHdrPair(1800, 1200), meta);
 
     expect(thumbs.map((f) => f.name.replace(/-[0-9a-f]{8}\./, '.'))).toEqual([
+        'fixture-320.avif',
         'fixture-480.avif',
+        'fixture-640.avif',
         'fixture-960.avif',
         'fixture-1600.avif',
     ]);

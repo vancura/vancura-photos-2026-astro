@@ -23,6 +23,9 @@ export type GridHandle = {
 
 const MIN_ROWS = 2;
 
+/** The share of a tile's pixels that its file must have. */
+const SHARP_ENOUGH = 0.8;
+
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] satisfies ArrowKey[];
 
 const isArrow = (key: string): key is ArrowKey => ARROWS.includes(key);
@@ -36,7 +39,7 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
     a.href = urlFor({ kind: 'photo', slug: p.slug });
     a.dataset['slug'] = p.slug;
     a.dataset['later'] = ''; // see `load` in mountGrid
-    a.style.backgroundImage = placeholder(p.thumbhash);
+    a.dataset['thumbhash'] = p.thumbhash;
 
     const img = document.createElement('img');
 
@@ -58,6 +61,25 @@ function tileFor(p: ClientPhoto): HTMLAnchorElement {
     a.append(img);
 
     return a;
+}
+
+/**
+ * Lets srcset pick the file for a tile `width` CSS pixels wide, unless `img` has one that will do: the static page
+ * guesses the tiles' widths, and a slightly better file is not worth a second download.
+ */
+function fitFile(img: HTMLImageElement, width: number): void {
+    if (img.loading === 'eager' && !img.complete) {
+        return; // Chrome does not tell which file is on its way; the load event calls again
+    }
+
+    const file = img.complete && img.srcset.split(', ').find((s) => s.startsWith(`${img.currentSrc} `));
+    const pixels = file ? Number.parseInt(file.slice(img.currentSrc.length), 10) : 0; // "<url> 960w"
+    const sizes = `${Math.ceil(width)}px`;
+
+    // Setting the same sizes again would fire another load event, and so on forever
+    if (pixels < width * devicePixelRatio * SHARP_ENOUGH && img.sizes !== sizes) {
+        img.sizes = sizes;
+    }
 }
 
 /**
@@ -88,9 +110,21 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
 
     for (const a of tiles) {
         a.tabIndex = -1;
+        a.style.backgroundImage = placeholder(a.dataset['thumbhash'] ?? ''); // 5 KB each: too much for the static page
     }
 
     let boxes: Box[] = [];
+
+    imgs.forEach((img, i) => {
+        img.addEventListener('load', () => {
+            const box = boxes[i];
+
+            if (box) {
+                fitFile(img, box.width);
+            }
+        });
+    });
+
     let width = -1;
     let windowWidth = -1;
     let frame = 0;
@@ -152,7 +186,7 @@ export function mountGrid(root: HTMLElement, photos: ClientPhoto[] | null): Grid
                 height: `${b.height}px`,
             });
 
-            img.sizes = `${Math.ceil(b.width)}px`; // srcset picks the source for the tile's real width
+            fitFile(img, b.width);
         });
     }
 

@@ -1,9 +1,15 @@
 ---
 import { HEADER_CLASS } from '../../client/viewer/panels';
 import Base from '../../layouts/Base.astro';
-import { loadPhotos, pickSource, placeholderUrl, srcset } from '../../lib/site';
+import { loadPhotos, pickSource, srcset } from '../../lib/site';
 
 const photos = await loadPhotos();
+
+// The first photos load at once. The widest of them is likely the largest image on the first screen (LCP): it alone is
+// urgent, as a second urgent one slows it down.
+const EAGER = 6;
+const ratios = photos.slice(0, EAGER).map((p) => p.width / p.height);
+const widest = ratios.indexOf(Math.max(...ratios));
 
 // Before the client lays the grid out (and without JS), a tile is about ratio x row height wide, as in the flex CSS.
 const sizes = (r: number) =>
@@ -35,7 +41,8 @@ const sizes = (r: number) =>
             <a
                 href={`/photos/${p.slug}`}
                 data-slug={p.slug}
-                style={`--ratio:${p.width / p.height};${p.thumbhash ? `background-image:url(${placeholderUrl(p.thumbhash)})` : 'background:var(--color-tile)'}`}
+                data-thumbhash={p.thumbhash}
+                style={`--ratio:${p.width / p.height}`}
             >
                 <img
                     src={pickSource(p.thumbs ?? p.sources, 0)?.url}
@@ -44,8 +51,8 @@ const sizes = (r: number) =>
                     alt={p.alt}
                     width={p.width}
                     height={p.height}
-                    loading={i < 6 ? 'eager' : 'lazy'}
-                    fetchpriority={i === 0 ? 'high' : undefined}
+                    loading={i < EAGER ? 'eager' : 'lazy'}
+                    fetchpriority={i === widest ? 'high' : undefined}
                 />
             </a>
         ))}
