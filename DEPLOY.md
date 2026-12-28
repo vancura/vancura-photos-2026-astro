@@ -91,8 +91,9 @@ for both photos; the image bytes should stay the same, so the file names and R2 
 
 Worker settings that matter (`wrangler.jsonc`):
 
-- `assets.html_handling: "drop-trailing-slash"` - pages answer at `/photos/clean-sky`, and `/photos/clean-sky/`
-  redirects there. The default (`auto-trailing-slash`) redirected every canonical URL with a 307.
+- `assets.html_handling: "drop-trailing-slash"` - pages answer at `/photos/last-train-to-rakovnik`, and
+  `/photos/last-train-to-rakovnik/` redirects there. The default (`auto-trailing-slash`) redirected every canonical URL
+  with a 307.
 - `assets.not_found_handling: "404-page"` - unknown paths get `404.html` with status 404.
 - `public/_headers` - security headers on every response (HSTS, nosniff, referrer and permissions policies, a CSP that
   forbids framing, plugins and base-URL changes and upgrades insecure requests), and `/_astro/*` cached for a year
@@ -130,7 +131,7 @@ Cloudflare IP with `--resolve`:
 
 ```bash
 IP=$(dig +short vancura.photos @aurora.ns.cloudflare.com | head -1)
-for p in / /photos /photos/clean-sky /photos/clean-sky/ /berlin /rss.xml /sitemap-index.xml /nope; do
+for p in / /photos /photos/last-train-to-rakovnik /photos/last-train-to-rakovnik/ /berlin /rss.xml /sitemap-index.xml /nope; do
   printf "%s %s\n" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve vancura.photos:443:$IP "https://vancura.photos$p")" "$p"
 done
 ```
