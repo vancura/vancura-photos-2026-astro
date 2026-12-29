@@ -256,7 +256,9 @@ wrong.
 
 - No contact page: the grid header links to the owner's site, `https://vancura.dev`, and `/contact` redirects there
   (301). (Owner, 2026-12-25.) That link, and a `<link>` in the head of every page, carry `rel="me author"`: the same
-  person, and the author of these pages. `<meta name="author">` gives the name.
+  person, and the author of these pages. `<meta name="author">` gives the name. A second `<link rel="me">` in the head
+  points to `https://mastodon.design/@vancura`: Mastodon verifies the site only through a direct link back to the
+  profile.
 - URLs never end in a slash: Astro `trailingSlash: 'never'`, Workers `html_handling: drop-trailing-slash`, RSS links and
   GUIDs without a slash (fixed before anyone subscribed, since changing GUIDs later re-announces every item).
 - `astro dev` gets a small Vite plugin (`devServer` in `astro.config.mjs`) so that it matches the built site: it
