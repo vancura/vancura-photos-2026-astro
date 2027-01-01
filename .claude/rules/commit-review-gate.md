@@ -49,5 +49,10 @@ until it is fixed:
 - **Generated paths are exempt**: `manifest.json`, which only `pnpm run process` writes, so a commit of only it passes
   unreviewed - while no other tracked path is changed and no untracked file sits outside `.gitignore`. There is no
   env-var bypass.
+- **Unresolved directories block.** The gate does not expand globs or variables and does not run the command, so a
+  `git commit` or `gh pr create` in a directory it cannot find (`cd bt-842-*`, `cd "$DIR"`, one the same command
+  creates) or one that comes from a `$(...)` is refused, reviewed or not. After a `cd "$(...)"` every later one in the
+  same command or subshell is refused too, even after a `cd` to a written-out path. Write the path out, or `cd` in a
+  separate call.
 - **Fail mode.** A missing or stale marker blocks (exit 2). An internal error (git missing, unparsable payload, no
   `HEAD`) allows the command with a `review-gate: internal error` note on stderr, so a gate bug cannot stop all work.

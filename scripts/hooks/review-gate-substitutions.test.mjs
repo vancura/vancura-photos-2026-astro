@@ -142,7 +142,7 @@ describe('review-gate command substitutions', () => {
 
         // A subshell restores the directory, and a reviewed branch passes.
         assert.equal(commit(repo, `(cd "$(mktemp -d)"); ${PR_CREATE}`).status, 0);
-        assert.equal(commit(repo, `cd "$(git rev-parse --show-toplevel)" && ${COMMIT}`).status, 0);
+        assert.equal(commit(repo, `cd "$(git rev-parse --show-toplevel)" && ${COMMIT}`).status, 2);
     });
 
     test('fails closed when a substitution opened in a heredoc body never closes', () => {
